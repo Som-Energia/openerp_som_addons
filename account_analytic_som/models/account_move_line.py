@@ -22,12 +22,23 @@ class AccountMoveLine(osv.osv):
         return result
 
     def get_default_analytic_account(self, cursor, uid, line_id, context=None):
-        """Resolve the default using the entry line's accounting date."""
+        """Resolve the default using the accounting date and billed tariff."""
         line = self.browse(cursor, uid, line_id, context=context)
+        tariff_id = False
+        if line.move_id:
+            # Use the invoice's own entry, excluding collections and group moves.
+            invoice_obj = self.pool.get("giscedata.facturacio.factura")
+            invoice_ids = invoice_obj.search(
+                cursor, uid, [("move_id", "=", line.move_id.id)],
+                limit=2, context=context,
+            )
+            if len(invoice_ids) == 1:
+                invoice = invoice_obj.browse(cursor, uid, invoice_ids[0], context=context)
+                tariff_id = invoice.tarifa_acces_id.id
         rule = self.pool.get("account.analytic.default").account_get(
             cursor, uid, account_id=line.account_id.id,
             partner_id=line.partner_id.id, product_id=line.product_id.id,
-            user_id=uid, date=line.date, context=context,
+            user_id=uid, date=line.date, access_tariff_id=tariff_id, context=context,
         )
         return rule.analytic_id.id if rule and rule.analytic_id else False
 

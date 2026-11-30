@@ -33,6 +33,25 @@ accounting account.
   their existing `account_get()` calls use the shared matching behavior.
    The two invoice return fixes from ERP PR #142 remain separate.
 
+## Analytic defaults by access tariff
+
+In **Analytic Defaults**, select an **Access Tariff** for the relevant ledger
+accounts. The journal entry uses the tariff recorded on the electricity
+invoice. Matching tariff rules gain one point in the existing ranking.
+Rules without a tariff remain eligible and are the only candidates when the
+caller has no tariff. Collections and grouped payment entries fall back to
+those rules.
+
+| Access Tariff | Analytic Account |
+| --- | --- |
+| 2.0TD | 010107-Vendes 2.0 |
+| 3.0TD | 010108-Vendes 3.0 |
+| 6.1TD | 010109-Vendes 6.1 |
+
+Upgrade `account_analytic_som` to add the field and views. Integrations can call
+`account.move.line.get_default_analytic_account()` to resolve a default for an
+existing entry line without writing to it.
+
 ## Reassign analytics on a posted entry
 
 Select one posted journal entry and open **Actions → Reassign entry analytics...**.
@@ -41,7 +60,7 @@ click **Apply analytics**. Canceling does not change the entry.
 
 - Proposals use the item's explicit analytic account, otherwise the current
   `account.analytic.default` rule, evaluated using the item's accounting date,
-  accounting account, partner, product and current user.
+  accounting account, partner, product, billed tariff and current user.
 - Leaving a choice empty applies the current default, if any. It does not force
   an empty analytic assignment when a default exists.
 - Confirmation stores the resolved assignments locally and uses the standard

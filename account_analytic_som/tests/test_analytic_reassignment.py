@@ -128,6 +128,41 @@ class TestAnalyticReassignment(testing.OOTestCaseWithCursor):
         source = self.line_obj.browse(self.cursor, self.uid, self.line_ids[1])
         self.assertFalse(source.analytic_account_id)
 
+    def test_invoice_entry_uses_billed_tariff_and_falls_back_to_generic_rule(self):
+        self._default()
+        cr, uid = self.cursor, self.uid
+        data_obj = self.openerp.pool.get("ir.model.data")
+        invoice_obj = self.openerp.pool.get("giscedata.facturacio.factura")
+        invoice_id = data_obj.get_object_reference(
+            cr, uid, "giscedata_facturacio", "factura_0001"
+        )[1]
+        invoice = invoice_obj.browse(cr, uid, invoice_id)
+        tariff_id = data_obj.get_object_reference(
+            cr, uid, "giscedata_polissa", "tarifa_20TD"
+        )[1]
+        self.default_obj.create(cr, uid, {
+            "account_id": self.account_id, "analytic_id": self.other_analytic_id,
+            "access_tariff_id": tariff_id,
+            "date_start": self.date, "date_stop": self.date,
+        })
+        line_id = self.line_ids[0]
+        self.assertEqual(
+            self.line_obj.get_default_analytic_account(cr, uid, line_id), self.analytic_id
+        )
+        self.openerp.pool.get("account.invoice").write(
+            cr, uid, [invoice.invoice_id.id], {"move_id": self.move_id}
+        )
+        self.assertEqual(
+            self.line_obj.get_default_analytic_account(cr, uid, line_id), self.analytic_id
+        )
+        invoice_obj.write(cr, uid, [invoice_id], {"tarifa_acces_id": tariff_id})
+        self.assertEqual(
+            self.line_obj.get_default_analytic_account(cr, uid, line_id), self.other_analytic_id
+        )
+        self.assertEqual(self.default_obj.account_get(
+            cr, uid, account_id=self.account_id, date=self.date,
+        ).analytic_id.id, self.analytic_id)
+
     def test_blank_uses_default_and_rebuilds_analytics_without_reposting(self):
         self._default()
         self.move_obj.apply_analytic_assignments(
