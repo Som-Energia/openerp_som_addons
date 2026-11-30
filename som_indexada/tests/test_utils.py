@@ -32,7 +32,8 @@ class TestCalculateNewIndexedPrices(unittest.TestCase):
         for factor, power_price, rates in zip(
                 [old_factor, new_factor], [20, 40], tax_rates):
             key = 'k_old' if not tax_results else 'k_new'
-            factor = (factor_change or {}).get(key, factor)
+            if key in (factor_change or {}):
+                factor = factor_change[key] / 1000
             base = 100 + 1015 * factor + power_price
             tax_results.append((
                 base * (1 + rates.get('IE', 0))
@@ -71,14 +72,33 @@ class TestCalculateNewIndexedPrices(unittest.TestCase):
         self.assertAlmostEqual(result['f_nova_kwh'], 0.007)
         self._assert_estimation(result, 105.075, 107.105)
 
-    def test_factor_changes_override_pricelist_in_kwh(self):
+    def test_factor_changes_in_mwh_override_pricelist_in_kwh(self):
         result = self._calculate_prices(
-            0.005, 0.007, {'k_old': 0.011, 'k_new': 0.013}
+            0.005, 0.007, {'k_old': 11, 'k_new': 13}
         )
 
         self.assertAlmostEqual(result['f_antiga_kwh'], 0.011)
         self.assertAlmostEqual(result['f_nova_kwh'], 0.013)
         self._assert_estimation(result, 111.165, 113.195)
+
+    def test_csv_and_pricelist_factors_produce_the_same_estimation(self):
+        pricelist = self._calculate_prices(0.008548, 0.010082)
+        imported = self._calculate_prices(
+            0.005, 0.007, {'k_old': 8.548, 'k_new': 10.082}
+        )
+        for key in [
+                'f_antiga_kwh', 'f_nova_kwh',
+                'import_energia_anual_antiga', 'import_energia_anual_nova',
+                'import_total_anual_antiga_amb_impost', 'import_total_anual_nova_amb_impost']:
+            self.assertAlmostEqual(imported[key], pricelist[key])
+        self.assertEqual(imported['f_antiga'], 8.548)
+        self.assertEqual(imported['f_nova'], 10.082)
+
+    def test_zero_and_partial_imported_factors_keep_their_units(self):
+        result = self._calculate_prices(0.005, 0.007, {'k_old': 0})
+        self.assertEqual(result['f_antiga_kwh'], 0)
+        self.assertEqual(result['f_nova_kwh'], 0.007)
+        self._assert_estimation(result, 100, 107.105)
 
     def test_decimal_factors_keep_precision(self):
         result = self._calculate_prices(0.0055, 0.00725)

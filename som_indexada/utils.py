@@ -144,8 +144,9 @@ def calculate_new_indexed_prices(cursor, uid, pol, context=None):
     f_antiga = fs.get('k_old', dict_preus_antiga.get('factor_k', 0))
     f_nova = fs.get('k_new', dict_preus_nova.get('factor_k', 0))
 
-    f_antiga_kwh = f_antiga  # it's already in kwh
-    f_nova_kwh = f_nova  # it's already in kwh
+    # CSV campaign values are EUR/MWh; pricelist factors are already EUR/kWh.
+    f_antiga_kwh = f_antiga / 1000 if 'k_old' in fs else f_antiga
+    f_nova_kwh = f_nova / 1000 if 'k_new' in fs else f_nova
 
     # Preus energia
     indexada_consum_tipus = eval(
