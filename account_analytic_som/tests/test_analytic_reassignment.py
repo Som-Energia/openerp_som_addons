@@ -145,6 +145,18 @@ class TestAnalyticReassignment(testing.OOTestCaseWithCursor):
             "access_tariff_id": tariff_id,
             "date_start": self.date, "date_stop": self.date,
         })
+        competing_tariff_id = data_obj.get_object_reference(
+            cr, uid, "giscedata_polissa", "tarifa_30TD"
+        )[1]
+        competing_analytic_id = self.analytic_obj.create(
+            cr, uid, {"name": "Competing tariff analytic"}
+        )
+        # This rule would win if the tariff condition did not exclude it.
+        self.default_obj.create(cr, uid, {
+            "account_id": self.account_id, "analytic_id": competing_analytic_id,
+            "access_tariff_id": competing_tariff_id, "sequence": -1,
+            "user_id": uid, "date_start": self.date, "date_stop": self.date,
+        })
         line_id = self.line_ids[0]
         self.assertEqual(
             self.line_obj.get_default_analytic_account(cr, uid, line_id), self.analytic_id
@@ -160,8 +172,12 @@ class TestAnalyticReassignment(testing.OOTestCaseWithCursor):
             self.line_obj.get_default_analytic_account(cr, uid, line_id), self.other_analytic_id
         )
         self.assertEqual(self.default_obj.account_get(
-            cr, uid, account_id=self.account_id, date=self.date,
+            cr, uid, account_id=self.account_id, date=self.date, user_id=uid,
         ).analytic_id.id, self.analytic_id)
+        invoice_obj.write(cr, uid, [invoice_id], {"tarifa_acces_id": competing_tariff_id})
+        self.assertEqual(
+            self.line_obj.get_default_analytic_account(cr, uid, line_id), competing_analytic_id
+        )
 
     def test_blank_uses_default_and_rebuilds_analytics_without_reposting(self):
         self._default()
