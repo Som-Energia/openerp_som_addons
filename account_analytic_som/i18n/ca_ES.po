@@ -12,6 +12,16 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: account_analytic_som
+#: field:account.analytic.default,access_tariff_id:0
+msgid "Access Tariff"
+msgstr "Tarifa d’accés"
+
+#. module: account_analytic_som
+#: help:account.analytic.default,access_tariff_id:0
+msgid "Matches the access tariff recorded on the electricity invoice."
+msgstr "Coincideix amb la tarifa d’accés registrada a la factura d’electricitat."
+
+#. module: account_analytic_som
 #: field:wizard.reassign.move.analytics.line,wizard_id:0
 msgid "Wizard"
 msgstr "Assistent"
