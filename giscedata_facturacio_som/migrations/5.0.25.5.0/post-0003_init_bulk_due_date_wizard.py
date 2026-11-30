@@ -16,7 +16,7 @@ def up(cursor, installed_version):
     references = data.search(cursor, 1, [
         ("module", "=", module), ("model", "=", "ir.model.access"),
         ("name", "in", ["access_wizard_bulk_due_dates_line_" + suffix
-                       for suffix in ["r", "w", "u"]]),
+                        for suffix in ["r", "w", "u"]]),
     ])
     for reference in data.browse(cursor, 1, references):
         obsolete = access.search(cursor, 1, [
