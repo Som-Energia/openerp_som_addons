@@ -350,7 +350,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
     def _assert_rejected_without_accounting(self, operation, ids):
         factura_obj = self.openerp.pool.get("giscedata.facturacio.factura")
         before = self._accounting_state(ids)
-        with mock.patch.object(factura_obj, "defer_payment", wraps=factura_obj.defer_payment) as defer:
+        with mock.patch.object(
+            factura_obj, "defer_payment", wraps=factura_obj.defer_payment
+        ) as defer:
             with self.assertRaises(osv.except_osv):
                 operation()
             defer.assert_not_called()
@@ -453,6 +455,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         original_check = factura_obj.check_perm
         for denied_operation in ["read", "write"]:
             before = self._accounting_state(ids)
+
             def check(cursor, uid, operation, **kwargs):
                 if operation == denied_operation:
                     raise osv.except_osv("Access denied", "Test permission restriction")
@@ -540,7 +543,8 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
             "data_inici": "2016-05-01", "data_final": "2016-05-31",
         })
         rows = wizard_obj.default_get(
-            self.cursor, self.uid, ["grid_order"], context=dict(context, active_ids=list(reversed(ids)))
+            self.cursor, self.uid, ["grid_order"],
+            context=dict(context, active_ids=list(reversed(ids)))
         )["grid_order"]
         self.assertEqual(json.loads(rows), sorted(ids))
 
@@ -633,7 +637,8 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         )
         return (
             pool.get("account.invoice").read(self.cursor, self.uid, invoice_ids, [
-                "date_due", "state", "residual", "reconciled", "journal_id", "move_id", "payment_ids",
+                "date_due", "state", "residual", "reconciled",
+                "journal_id", "move_id", "payment_ids",
             ]),
             pool.get("account.move").read(self.cursor, self.uid, sorted(move_ids), [
                 "name", "journal_id", "date", "state", "line_id",
@@ -672,7 +677,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
             self._date_values(ids, [new_date, False, equal_date]), journal_id=journals[0]
         ))
         before = self._skipped_accounting_state(ids[1:])
-        with mock.patch.object(factura_obj, "defer_payment", wraps=factura_obj.defer_payment) as defer:
+        with mock.patch.object(
+            factura_obj, "defer_payment", wraps=factura_obj.defer_payment
+        ) as defer:
             self.assertIs(wizard_obj.modificar(self.cursor, self.uid, [wizard_id]), True)
             self.assertEqual(defer.call_count, 1)
             self.assertEqual(defer.call_args[0][2:], (ids[0], journals[0], new_date))
@@ -701,7 +708,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         reconcile_ids = reconcile_obj.search(self.cursor, self.uid, [])
         wizard_obj = self.openerp.pool.get("wizard.modificar.data.venc.bulk")
         self.assertFalse(wizard_obj.browse(self.cursor, self.uid, wizard_id).journal_id)
-        with mock.patch.object(factura_obj, "defer_payment", wraps=factura_obj.defer_payment) as defer:
+        with mock.patch.object(
+            factura_obj, "defer_payment", wraps=factura_obj.defer_payment
+        ) as defer:
             self.assertIs(wizard_obj.modificar(self.cursor, self.uid, [wizard_id]), True)
             defer.assert_not_called()
         self.assertEqual((self._accounting_state(ids), self._skipped_accounting_state(ids)), before)
@@ -786,6 +795,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
                 for group in groups
             ]
             before = wizard_obj.read(self.cursor, self.uid, wizard_ids, summary_fields)
+
             def fail_later(cursor, uid, factura_id, journal_id, due_date, context=None):
                 if factura_id == ids[0]:
                     return real_defer(
@@ -812,12 +822,15 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         fields = ["state", "info", "selected_count", "updated_count", "unchanged_count"]
         before = wizard_obj.read(self.cursor, self.uid, wizard_ids, fields)
         real_write = wizard_obj.write
+
         def fail_second_summary(cursor, uid, ids_to_write, values, context=None):
             if ids_to_write == [wizard_ids[1]]:
                 raise osv.except_osv("Test failure", "Summary publication failed")
             return real_write(cursor, uid, ids_to_write, values, context=context)
         with mock.patch.object(wizard_obj, "write", side_effect=fail_second_summary):
-            with mock.patch.object(factura_obj, "defer_payment", wraps=factura_obj.defer_payment) as defer:
+            with mock.patch.object(
+                factura_obj, "defer_payment", wraps=factura_obj.defer_payment
+            ) as defer:
                 with self.assertRaises(osv.except_osv):
                     wizard_obj.modificar(self.cursor, self.uid, wizard_ids)
                 defer.assert_not_called()
@@ -837,7 +850,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         self.assertNotEqual(source_journal, alternate_journal)
         for mixed in [False, True]:
             if mixed:
-                factura_obj.write(self.cursor, self.uid, [ids[1]], {"journal_id": alternate_journal})
+                factura_obj.write(
+                    self.cursor, self.uid, [ids[1]], {"journal_id": alternate_journal}
+                )
             expected = False if mixed else source_journal
             defaults = wizard_obj.default_get(
                 self.cursor, self.uid, ["journal_id", "use_original_journal"], context=context
@@ -892,7 +907,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         expected_journals = source_journals if use_original else [common_journal] * 2
         move_obj = self.openerp.pool.get("account.move")
         before_moves = set(move_obj.search(self.cursor, self.uid, []))
-        with mock.patch.object(factura_obj, "defer_payment", wraps=factura_obj.defer_payment) as defer:
+        with mock.patch.object(
+            factura_obj, "defer_payment", wraps=factura_obj.defer_payment
+        ) as defer:
             self.assertIs(wizard_obj.modificar(self.cursor, self.uid, [wizard_id]), True)
             self.assertEqual(defer.call_count, 2)
             self.assertEqual(
@@ -902,7 +919,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         new_moves = set(move_obj.search(self.cursor, self.uid, [])) - before_moves
         self.assertEqual(len(new_moves), 2)
         self.assertEqual(
-            sorted(move.journal_id.id for move in move_obj.browse(self.cursor, self.uid, list(new_moves))),
+            sorted(move.journal_id.id for move in move_obj.browse(
+                self.cursor, self.uid, list(new_moves)
+            )),
             sorted(expected_journals)
         )
         for index, factura in enumerate(self._facturas(ids)):
@@ -1000,6 +1019,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         real_defer = factura_obj.defer_payment
         observed = []
         original_detail = u"Later invoice rejected: échéance invàlida"
+
         def fail_later(cursor, uid, factura_id, journal_id, due_date, context=None):
             self.assertIs(cursor, self.cursor)
             if factura_id == ids[0]:
@@ -1059,6 +1079,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         before_read = self._skipped_accounting_state(ids)
         real_write = wizard_obj.write
         observed = []
+
         def fail_second_report(cursor, uid, ids_to_write, values, context=None):
             if ids_to_write == [wizard_ids[1]]:
                 self.assertEqual([item.date_due for item in self._facturas(ids)], [new_date] * 2)
@@ -1089,7 +1110,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
             # must escape, never a misleading successful-restoration message.
             with mock.patch.object(self.cursor, "savepoint", wraps=self.cursor.savepoint) as save:
                 try:
-                    with mock.patch.object(wizard_obj, "write", side_effect=RuntimeError("Report failed")):
+                    with mock.patch.object(
+                        wizard_obj, "write", side_effect=RuntimeError("Report failed")
+                    ):
                         with mock.patch.object(
                             self.cursor, method, side_effect=RuntimeError("Cleanup failed")
                         ):
@@ -1101,6 +1124,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
                     name = save.call_args[0][0]
                     self.cursor.rollback(savepoint=name)
                     self.cursor.release(name)
+
         class FailedMemoryRestore(dict):
             def update(self, *args, **kwargs):
                 raise RuntimeError("Memory restoration failed")
@@ -1181,7 +1205,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         self.cursor.savepoint(savepoint)
         try:
             for index, factura_id in enumerate(ids):
-                context = {"active_model": "giscedata.facturacio.factura", "active_ids": [factura_id]}
+                context = {
+                    "active_model": "giscedata.facturacio.factura", "active_ids": [factura_id],
+                }
                 wizard_id = reference.create(self.cursor, self.uid, {
                     "journal_id": journals[index], "nova_data": dates[index],
                 }, context=context)
@@ -1248,7 +1274,9 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         ], journals, use_original=True)
         remaining = [row["id"] for row in outcome["graph"]["account_move_reconcile"]]
         self.assertFalse(set(("existing", item) for item in old_reconciles).intersection(remaining))
-        self.assertTrue(any(row["id"][0] == "created" for row in outcome["graph"]["account_move_reconcile"]))
+        self.assertTrue(any(
+            row["id"][0] == "created" for row in outcome["graph"]["account_move_reconcile"]
+        ))
 
     def test_equivalence_guard_detects_reference_wizard_maturity_drift(self):
         # Synthetic sensitivity check ONLY: ordinary equivalence tests above
@@ -1259,6 +1287,7 @@ class TestWizardBulkDueDates(testing.OOTestCaseWithCursor):
         real_modificar = reference.modificar
         drift_date = (invoice_date + timedelta(days=200)).isoformat()
         observed = []
+
         def drift(cursor, uid, wizard_ids, context=None):
             result = real_modificar(cursor, uid, wizard_ids, context=context)
             payment_ids = self._facturas(ids)[0].invoice_id.move_line_id_payment_get()

@@ -39,7 +39,9 @@ class WizardModificarDataVencBulk(osv.osv_memory):
                 or any(not isinstance(item, integer_types) or isinstance(item, bool)
                        for item in factura_ids)
                 or len(set(factura_ids)) != len(factura_ids)):
-            raise osv.except_osv(_(u"Selecció invàlida"), _(u"Seleccioneu factures sense duplicats."))
+            raise osv.except_osv(
+                _(u"Selecció invàlida"), _(u"Seleccioneu factures sense duplicats.")
+            )
         if len(factura_ids) > MAX_INVOICES:
             raise osv.except_osv(
                 _(u"Selecció invàlida"), _(u"Seleccioneu com a màxim 12 factures per lot.")
@@ -61,7 +63,8 @@ class WizardModificarDataVencBulk(osv.osv_memory):
         contracts = set(row["polissa_id"][0] for row in rows if row["polissa_id"])
         if len(contracts) != 1 or any(not row["polissa_id"] for row in rows):
             raise osv.except_osv(
-                _(u"Selecció invàlida"), _(u"Totes les factures han de pertànyer al mateix contracte.")
+                _(u"Selecció invàlida"),
+                _(u"Totes les factures han de pertànyer al mateix contracte.")
             )
         return sorted(rows, key=lambda row: (
             row["data_inici"] or "", row["data_final"] or "", row["id"]
@@ -70,7 +73,9 @@ class WizardModificarDataVencBulk(osv.osv_memory):
     def _context_rows(self, cursor, uid, context):
         if (not context or context.get("active_model", "giscedata.facturacio.factura")
                 != "giscedata.facturacio.factura"):
-            raise osv.except_osv(_(u"Selecció invàlida"), _(u"Seleccioneu factures d'electricitat."))
+            raise osv.except_osv(
+                _(u"Selecció invàlida"), _(u"Seleccioneu factures d'electricitat.")
+            )
         return self._source_rows(cursor, uid, context.get("active_ids"), context=context)
 
     def default_get(self, cursor, uid, fields_list, context=None):
@@ -96,7 +101,10 @@ class WizardModificarDataVencBulk(osv.osv_memory):
         rows = self._context_rows(cursor, uid, context)
         grid = self._grid_values(rows)
         if vals.get("grid_revision") and vals["grid_revision"] != grid["grid_revision"]:
-            raise osv.except_osv(_(u"Selecció modificada"), _(u"Torneu a obrir el formulari abans d'editar les dates."))
+            raise osv.except_osv(
+                _(u"Selecció modificada"),
+                _(u"Torneu a obrir el formulari abans d'editar les dates.")
+            )
         requested = self._slot_dates(vals, len(rows))
         values = dict(vals, selected_count=len(rows),
                       polissa_id=rows[0]["polissa_id"][0],
@@ -118,7 +126,8 @@ class WizardModificarDataVencBulk(osv.osv_memory):
             for wizard in self.browse(cursor, uid, ids, context=context):
                 if vals["selected_count"] != len(wizard.selected_factura_ids):
                     raise osv.except_osv(
-                        _(u"Selecció protegida"), _(u"No es pot canviar el nombre de factures seleccionades.")
+                        _(u"Selecció protegida"),
+                        _(u"No es pot canviar el nombre de factures seleccionades.")
                     )
         values = dict(vals)
         if any(name.startswith("slot_") for name in vals):
@@ -157,7 +166,9 @@ class WizardModificarDataVencBulk(osv.osv_memory):
             if name in vals:
                 value = vals[name] or False
                 if slot > count and value:
-                    raise osv.except_osv(_(u"Fila sense ús"), _(u"Aquesta fila no té cap factura seleccionada."))
+                    raise osv.except_osv(
+                        _(u"Fila sense ús"), _(u"Aquesta fila no té cap factura seleccionada.")
+                    )
                 if slot <= count:
                     requested[slot] = value
         return requested
@@ -166,7 +177,9 @@ class WizardModificarDataVencBulk(osv.osv_memory):
         selected_ids = [factura.id for factura in wizard.selected_factura_ids]
         rows = self._source_rows(cursor, uid, selected_ids, context=context)
         if rows[0]["polissa_id"][0] != wizard.polissa_id.id:
-            raise osv.except_osv(_(u"Selecció invàlida"), _(u"El contracte seleccionat ha canviat."))
+            raise osv.except_osv(
+                _(u"Selecció invàlida"), _(u"El contracte seleccionat ha canviat.")
+            )
         if context and ("active_ids" in context or "active_model" in context):
             context_rows = self._context_rows(cursor, uid, context)
             if set(row["id"] for row in context_rows) != set(selected_ids):
@@ -209,7 +222,8 @@ class WizardModificarDataVencBulk(osv.osv_memory):
             )
             if False in required or set(visible) != required:
                 raise osv.except_osv(
-                    _(u"Diari obligatori"), _(u"Seleccioneu un diari vàlid per als canvis sol·licitats.")
+                    _(u"Diari obligatori"),
+                    _(u"Seleccioneu un diari vàlid per als canvis sol·licitats.")
                 )
         return journals
 
@@ -271,8 +285,8 @@ class WizardModificarDataVencBulk(osv.osv_memory):
                 _(u"El lot ha fallat"),
                 _(u"%(stage)s: %(error)s\n"
                   u"S'ha desfet tot el lot; no s'ha modificat cap factura.") % {
-                      "stage": stage, "error": text_type(error),
-                  }
+                    "stage": stage, "error": text_type(error),
+                }
             )
         cursor.release(savepoint)
         return True
