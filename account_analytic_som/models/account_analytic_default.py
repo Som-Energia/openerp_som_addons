@@ -23,7 +23,7 @@ class AccountAnalyticDefault(osv.osv):
     @classmethod
     def best_index_get(cls, rule):
         index = super(AccountAnalyticDefault, cls).best_index_get(rule)
-        return index + int(bool(rule.access_tariff_id))
+        return index + int(bool(rule.account_id)) + int(bool(rule.access_tariff_id))
 
     _columns = {
         "access_tariff_id": fields.many2one(

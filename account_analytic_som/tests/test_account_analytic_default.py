@@ -83,8 +83,8 @@ class TestAnalyticDefaultMatching(testing.OOTestCaseWithCursor):
 
         self.assertEqual(rule.id, self.product_rule_id)
 
-    def test_sequence_still_breaks_equal_score_ties(self):
-        generic_rule_id = self.default_obj.create(
+    def test_account_default_beats_generic_default_with_lower_sequence(self):
+        self.default_obj.create(
             self.cursor, self.uid, {
                 "analytic_id": self.product_analytic_id, "sequence": -1,
             }
@@ -93,7 +93,28 @@ class TestAnalyticDefaultMatching(testing.OOTestCaseWithCursor):
             self.cursor, self.uid, account_id=self.account_id, product_id=False
         )
 
-        self.assertEqual(rule.id, generic_rule_id)
+        self.assertEqual(rule.id, self.account_rule_id)
+
+    def test_sequence_breaks_ties_between_account_and_access_tariff_rules(self):
+        data_obj = self.openerp.pool.get("ir.model.data")
+        tariff_id = data_obj.get_object_reference(
+            self.cursor, self.uid, "giscedata_polissa", "tarifa_20TD"
+        )[1]
+        tariff_rule_id = self.default_obj.create(
+            self.cursor, self.uid, {
+                "access_tariff_id": tariff_id,
+                "analytic_id": self.product_analytic_id,
+            }
+        )
+        for sequence, expected_rule_id in ((-1, tariff_rule_id), (1, self.account_rule_id)):
+            self.default_obj.write(
+                self.cursor, self.uid, [tariff_rule_id], {"sequence": sequence}
+            )
+            rule = self.default_obj.account_get(
+                self.cursor, self.uid, account_id=self.account_id,
+                product_id=False, access_tariff_id=tariff_id,
+            )
+            self.assertEqual(rule.id, expected_rule_id)
 
     def test_distribution_domain_is_preserved(self):
         domain = self.default_obj.domain_get(

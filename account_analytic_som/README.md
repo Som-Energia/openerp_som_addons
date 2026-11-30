@@ -26,7 +26,7 @@ accounting account.
   excludes product-specific rules when the caller explicitly passes
   `product_id=False`; matching products and generic rules remain eligible.
   Omitting `product_id` preserves unrestricted product lookup.
-- Preserves the parent's ranking, sequence tie-breaking, date filters, analytic
+- Preserves sequence tie-breaking, date filters, analytic
    distribution constraints and lack of company filtering. Manual entry onchanges
    still use the current date.
 - Does not replace invoice onchanges, inline list editing or import/create APIs;
@@ -37,7 +37,8 @@ accounting account.
 
 In **Analytic Defaults**, select an **Access Tariff** for the relevant ledger
 accounts. The journal entry uses the tariff recorded on the electricity
-invoice. Matching tariff rules gain one point in the existing ranking.
+invoice. A rule gains one point for specifying a ledger account and one for
+specifying an access tariff. The lowest sequence wins when scores tie.
 Rules without a tariff remain eligible and are the only candidates when the
 caller has no tariff. Collections and grouped payment entries fall back to
 those rules.
