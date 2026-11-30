@@ -100,10 +100,14 @@
             <field name="type">form</field>
             <field name="inherit_id" ref="giscedata_crm_leads_switching.giscedata_crm_leads_view_form"/>
             <field name="arch" type="xml">
+                <xpath expr="//group[@name='activation_process']/group[field[@name='atr_proces_name']]" position="attributes">
+                    <attribute name="col">16</attribute>
+                    <attribute name="colspan">16</attribute>
+                </xpath>
                 <xpath expr="//field[@name='atr_proces_name']" position="attributes">
                     <attribute name="colspan">16</attribute>
                 </xpath>
-                <xpath expr="//field[@name='atr_proces_name']/following-sibling::label[1]" position="replace"/>
+                <xpath expr="//field[@name='atr_proces_name']/preceding-sibling::label[1]" position="replace"/>
             </field>
         </record>
     </data>
