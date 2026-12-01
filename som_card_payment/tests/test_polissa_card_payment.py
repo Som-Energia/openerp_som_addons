@@ -710,7 +710,9 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
         )
         self.assertEqual(retry["status"], "no-op")
 
-    def _assert_recurring_card_replacement(self, original_expiry, reuse_replacement=False):
+    def _assert_recurring_card_replacement(
+        self, original_expiry, reuse_replacement=False, shared_card=False
+    ):
         self._ensure_modcontractual_for_polissa()
         self.polissa_obj.wkf_activa(self.cursor, self.uid, [self.polissa_id])
         polissa = self.polissa_obj.browse(self.cursor, self.uid, self.polissa_id)
@@ -735,6 +737,16 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
         self.modcontractual_obj.write(
             self.cursor, self.uid, [polissa.modcontractual_activa.id], original_payment
         )
+        other_polissa_id = False
+        if shared_card:
+            other_polissa_id = self.polissa_obj.copy(
+                self.cursor, self.uid, self.polissa_id,
+                default={"name": "SHARED-CARD-TEST", "state": "esborrany"},
+            )
+            self.polissa_obj.write(
+                self.cursor, self.uid, [other_polissa_id],
+                dict(original_payment, pagador=partner_id),
+            )
         card_fields = ["active", "partner_id", "token", "cof_txnid", "masked_number", "expiry_date"]
         original_card = self.card_obj.read(self.cursor, self.uid, original_id, card_fields)
         replacement_data = {
@@ -782,7 +794,7 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
             self.assertEqual(getattr(polissa.creditcard, field_name), value)
         self.assertEqual(polissa.creditcard.partner_id.id, partner_id)
         self.assertTrue(polissa.creditcard.active)
-        original_card["active"] = False
+        original_card["active"] = shared_card
         self.assertEqual(
             self.card_obj.read(self.cursor, self.uid, original_id, card_fields), original_card
         )
@@ -791,6 +803,14 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
             self.cursor, self.uid, mock.Mock(polissa_id=polissa)
         )
         self.assertEqual(next_card.id, replacement_id)
+        if shared_card:
+            other_polissa = self.polissa_obj.browse(self.cursor, self.uid, other_polissa_id)
+            self.assertEqual(other_polissa.creditcard.id, original_id)
+            self.assertEqual(other_polissa.pagador.id, partner_id)
+            other_next_card = factura_obj._get_recurrent_card_for_factura(
+                self.cursor, self.uid, mock.Mock(polissa_id=other_polissa)
+            )
+            self.assertEqual(other_next_card.id, original_id)
         modcon_domain = [("polissa_id", "=", self.polissa_id)]
         before_retry = self.modcontractual_obj.search(self.cursor, self.uid, modcon_domain)
 
@@ -822,6 +842,11 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
     def test_convert_to_recurring_card_replaces_card_with_existing_payer_card(self):
         self._assert_recurring_card_replacement(
             "12/%02d" % ((date.today().year + 1) % 100), reuse_replacement=True
+        )
+
+    def test_convert_to_recurring_card_keeps_shared_card_active(self):
+        self._assert_recurring_card_replacement(
+            "12/%02d" % ((date.today().year + 1) % 100), shared_card=True
         )
 
     def test_recurring_card_result_is_partial_for_remitted_noop_contract(self):
