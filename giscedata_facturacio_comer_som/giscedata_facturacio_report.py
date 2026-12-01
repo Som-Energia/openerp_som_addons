@@ -2314,18 +2314,27 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         sup_territorials_tec_271_comer_obj = fact.pool.get(
             "giscedata.suplements.territorials.2013.tec271.comer"
         )
-        text = sup_territorials_tec_271_comer_obj.get_info_text(self.cursor, self.uid, cups)
-        if text:
-            text = text.format(distribuidora=pol.distribuidora.name)
+        if sup_territorials_tec_271_comer_obj:
+            text = sup_territorials_tec_271_comer_obj.get_info_text(self.cursor, self.uid, cups)
+            if text:
+                text = text.format(distribuidora=pol.distribuidora.name)
 
-        data = {
-            "is_visible": fact.has_tec271_line(),
-            "distri_name": pol.distribuidora.name,
-            "html_table": sup_territorials_tec_271_comer_obj.get_info_html(
-                self.cursor, self.uid, cups
-            ),
-            "text": text,
-        }
+            data = {
+                "is_visible": fact.has_tec271_line(),
+                "distri_name": pol.distribuidora.name,
+                "html_table": sup_territorials_tec_271_comer_obj.get_info_html(
+                    self.cursor, self.uid, cups
+                ),
+                "text": text,
+            }
+        else:
+            data = {
+                "is_visible": False,
+                "distri_name": "Deprecated",
+                "html_table": "",
+                "text": "",
+            }
+
         return data
 
     def get_component_amount_destination_data(self, fact, pol):
