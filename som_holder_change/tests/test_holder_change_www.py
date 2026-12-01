@@ -61,8 +61,12 @@ class TestHolderChangeWww(testing.OOTestCase):
         self.polissa = self.polissa_obj.browse(
             self.cursor, self.uid, self.polissa_id
         )
+        self.pricelist_id = self.imd_obj.get_object_reference(
+            self.cursor, self.uid, "giscedata_facturacio", "pricelist_tarifas_electricidad"
+        )[1]
         self.polissa_obj.write(
-            self.cursor, self.uid, self.polissa_id, {"state": "activa"}
+            self.cursor, self.uid, self.polissa_id,
+            {"state": "activa", "llista_preu": self.pricelist_id},
         )
         lang_obj = self.openerp.pool.get("res.lang")
         if not lang_obj.search(self.cursor, self.uid, [("code", "=", "ca_ES")]):
@@ -481,19 +485,12 @@ class TestHolderChangeWww(testing.OOTestCase):
         def prepare_request(cursor, uid, request_id, context=None):
             self.request_obj.prepare(cursor, uid, request_id, context=context)
 
-        pricelist_id = self.imd_obj.get_object_reference(
-            self.cursor, self.uid, "giscedata_facturacio", "pricelist_tarifas_electricidad"
-        )[1]
-        pricelist = self.openerp.pool.get("product.pricelist").browse(
-            self.cursor, self.uid, pricelist_id
-        )
         mock.patch.dict(config.options, {"default_lang": "ca_ES"}).start()
-        with mock.patch.object(self.polissa_obj, "escull_llista_preus", return_value=pricelist):
-            with mock.patch.object(
-                self.www_obj, "_prepare_stored_request", side_effect=prepare_request
-            ):
-                with mock.patch.object(holder_change_reports.PuppeteerParser, "render") as render:
-                    response = self.www_obj.create_request(self.cursor, self.uid, payload)
+        with mock.patch.object(
+            self.www_obj, "_prepare_stored_request", side_effect=prepare_request
+        ):
+            with mock.patch.object(holder_change_reports.PuppeteerParser, "render") as render:
+                response = self.www_obj.create_request(self.cursor, self.uid, payload)
         self.assertTrue(response["success"], response)
         render.assert_not_called()
         request = self.request_obj.read(
@@ -504,6 +501,49 @@ class TestHolderChangeWww(testing.OOTestCase):
             self.assertIn(snapshot["card_placeholder"], document["html"])
             self.assertIn(request["contract_number"], document["html"])
         self.assertIn("**** **** ****", snapshot["documents"][0]["html"])
+
+    def test_transfer_preserves_current_price_list_in_reports_and_execution(self):
+        self._check_preserved_price_list(subrogation=False)
+
+    def test_subrogation_preserves_current_price_list_in_reports_and_execution(self):
+        self._check_preserved_price_list(subrogation=True)
+
+    def _check_preserved_price_list(self, subrogation):
+        payload = self.payload()
+        if subrogation:
+            payload["especial_cases"]["reason_death"] = True
+            payload["attachments"] = [{
+                "filename": "death-certificate.pdf", "category": "holder_change_death",
+                "datas": "JVBERi0xLjQ=",
+            }]
+        report_price_lists = []
+
+        def check_report(cursor, uid, ids, data, context=None):
+            if self.local_service.call_args[0][0] != "report.report_mandato":
+                contract = self.polissa_obj.browse(cursor, uid, ids[0])
+                report_price_lists.append(contract.llista_preu.id)
+            return b"%PDF-document", "pdf"
+
+        self.local_service.return_value.create.side_effect = check_report
+        response = self.www_obj.create_request(self.cursor, self.uid, payload)
+        self.assertTrue(response["success"], response)
+        self.assertEqual(report_price_lists, [self.pricelist_id])
+        self.queue_request(response["request_id"])
+        execution = self.request_obj.execute(self.cursor, self.uid, response["request_id"])
+        contract = self.polissa_obj.browse(
+            self.cursor, self.uid, execution["result_polissa_id"]
+        )
+        self.assertEqual(contract.llista_preu.id, self.pricelist_id)
+
+    def test_missing_contract_price_list_returns_explicit_preparation_error(self):
+        self.polissa_obj.write(
+            self.cursor, self.uid, [self.polissa_id], {"llista_preu": False}
+        )
+        response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        self.assertFalse(response["success"], response)
+        self.assertEqual(response["code"], "SIMULATION_ERROR")
+        self.assertIn("price list", response["error"])
+        self.local_service.return_value.create.assert_not_called()
 
     def test_card_data_rejects_missing_snapshot_without_simulating(self):
         payload = self.payload()
@@ -2200,6 +2240,278 @@ class TestHolderChangeWww(testing.OOTestCase):
             self.assertEqual(self.polissa_obj.read(
                 self.cursor, self.uid, self.polissa_id, list(old_contract.keys())
             ), old_contract)
+
+    def test_holder_fields_are_initialized_from_payload_and_edits_preserve_original(self):
+        payload = self.payload()
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertEqual(request.titular_nom, payload["contract_owner"]["name"])
+        self.assertEqual(request.titular_email, payload["contract_owner"]["email"])
+        self.assertEqual(request.titular_id_municipi.id,
+                         payload["contract_owner"]["address"]["city_id"])
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com", "titular_phone": "612345678",
+        })
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertTrue(request.documents_pending)
+        self.assertFalse(request.contract_pdf)
+        self.assertFalse(request.mandate_pdf)
+        self.assertFalse(request.report_snapshot)
+        self.assertEqual(request.payload["contract_owner"], payload["contract_owner"])
+        self.assertEqual(request.holder_edited_by.id, self.uid)
+        audit_ids = self.openerp.pool.get("ir.attachment").search(
+            self.cursor, self.uid,
+            [("res_model", "=", "som.holder.change.request"), ("res_id", "=", request_id),
+             ("description", "=", "Holder data correction")],
+        )
+        self.assertEqual(len(audit_ids), 1)
+
+    def test_unchanged_holder_fields_do_not_invalidate_documents(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        self.request_obj.write(self.cursor, self.uid, [result["request_id"]], {
+            "titular_email": self.payload()["contract_owner"]["email"],
+        })
+        request = self.request_obj.browse(self.cursor, self.uid, result["request_id"])
+        self.assertFalse(request.documents_pending)
+        self.assertTrue(request.contract_pdf)
+
+    def test_dirty_holder_cannot_sign_queue_or_execute_before_regenerating(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = result["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+        with self.assertRaises(osv.except_osv):
+            self.www_obj.sign_request(
+                self.cursor, self.uid, request_id, self.polissa.cups.name
+            )
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.write(self.cursor, self.uid, [request_id], {"state": "queued"})
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.send_sign_email(self.cursor, self.uid, [request_id])
+
+    def test_regeneration_uses_corrected_data_in_reports_signature_and_execution(self):
+        payload = self.payload()
+        payload["contract_owner"]["vat"] = "76543210S"
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_nom": "Corregida", "titular_email": "corrected@example.com",
+        })
+
+        def check_report(cursor, uid, ids, data, context=None):
+            if self.local_service.call_args[0][0] != "report.report_mandato":
+                contract = self.polissa_obj.browse(cursor, uid, ids[0])
+                self.assertEqual(contract.titular.name, "Nova Titular, Corregida")
+                self.assertEqual(contract.direccio_notificacio.email, "corrected@example.com")
+            return b"%PDF-corrected", "pdf"
+
+        self.local_service.return_value.create.side_effect = check_report
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+        self.assertEqual(request.state, "awaiting_signature")
+        self.assertTrue(request.contract_pdf)
+        signature = self.www_obj._signature_process_values(self.cursor, self.uid, request)
+        self.assertEqual(signature["recipients"][0][2]["email"], "corrected@example.com")
+        self.queue_request(request_id)
+        execution = self.request_obj.execute(self.cursor, self.uid, request_id)
+        contract = self.polissa_obj.browse(self.cursor, self.uid, execution["result_polissa_id"])
+        self.assertEqual(contract.titular.name, "Nova Titular, Corregida")
+        self.assertEqual(contract.direccio_notificacio.email, "corrected@example.com")
+
+    def test_failed_regeneration_keeps_request_dirty_and_can_be_retried(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = result["request_id"]
+        with mock.patch.object(
+            self.request_obj, "_simulate_holder_change", side_effect=ValueError("broken report")
+        ):
+            self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertEqual(request.state, "validation_error")
+        self.assertTrue(request.documents_pending)
+        self.assertFalse(request.contract_pdf)
+        self.assertIn("broken report", request.error_message)
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+
+    def test_card_regeneration_rebuilds_snapshot_without_replacing_payment_data(self):
+        payload = self.payload()
+        payload.update(payment_type="tpv", payment_authorization_accepted=True)
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        card = {
+            "creditcard_token": "paid-token", "creditcard_masked_number": "**** 1234",
+            "creditcard_expiry_date": "12/30", "creditcard_cof_txnid": "paid-cof",
+        }
+        self.www_obj.add_payment_card_data(
+            self.cursor, self.uid, request_id, self.polissa.cups.name, card
+        )
+        old = self.request_obj.browse(self.cursor, self.uid, request_id).report_snapshot
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+        self.assertEqual(request.state, "awaiting_signature")
+        self.assertNotEqual(request.report_snapshot["card_placeholder"], old["card_placeholder"])
+        for field, value in card.items():
+            self.assertEqual(getattr(request, field), value)
+        self.assertEqual(self.simulate_holder_change.call_count, 2)
+
+    def test_correction_creates_new_address_without_mutating_existing_member(self):
+        payload, partner_id, address_id = self.already_member_payload()
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+        self.queue_request(request_id)
+        execution = self.request_obj.execute(self.cursor, self.uid, request_id)
+        contract = self.polissa_obj.browse(self.cursor, self.uid, execution["result_polissa_id"])
+        self.assertEqual(contract.titular.id, partner_id)
+        self.assertNotEqual(contract.direccio_notificacio.id, address_id)
+        self.assertEqual(contract.direccio_notificacio.email, "corrected@example.com")
+        self.assertEqual(self.openerp.pool.get("res.partner.address").browse(
+            self.cursor, self.uid, address_id
+        ).email, "socia@example.com")
+
+    def test_existing_holder_identity_cannot_silently_overwrite_shared_partner(self):
+        payload, partner_id, address_id = self.already_member_payload()
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.write(self.cursor, self.uid, [result["request_id"]], {
+                "titular_nom": "Una altra persona",
+            })
+
+    def test_preparing_queued_and_completed_requests_cannot_be_edited(self):
+        for state in ("preparing", "queued", "completed"):
+            request_id = self.request_obj.create(self.cursor, self.uid, {
+                "polissa_id": self.polissa_id, "cups": self.polissa.cups.name,
+                "owner_change_type": "T", "payload": self.payload(), "state": state,
+            })
+            with self.assertRaises(osv.except_osv):
+                self.request_obj.write(self.cursor, self.uid, [request_id], {
+                    "titular_email": "corrected@example.com",
+                })
+
+    def test_signature_must_be_canceled_before_correcting_data(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = result["request_id"]
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        process_id = process_obj.create(self.cursor, self.uid, {
+            "subject": "Correction test", "provider": "signaturit", "status": "doing",
+            "signature_id": "remote-test", "signature_url": "https://example.com/old",
+        })
+        self.request_obj.write(
+            self.cursor, self.uid, [request_id], {"signature_process_id": process_id}
+        )
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.write(self.cursor, self.uid, [request_id], {
+                "titular_email": "corrected@example.com",
+            })
+
+        def cancel(cursor, uid, ids, context=None):
+            process_obj.write(cursor, uid, ids, {"status": "canceled"}, context=context)
+
+        with mock.patch.object(process_obj, "update"):
+            with mock.patch.object(process_obj, "cancel", side_effect=cancel) as cancellation:
+                self.request_obj.cancel_signature_for_correction(
+                    self.cursor, self.uid, [request_id]
+                )
+                cancellation.assert_called_once()
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.signature_process_id)
+        self.assertTrue(request.documents_pending)
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+
+    def test_completed_signature_cannot_be_reopened(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        process_id = process_obj.create(self.cursor, self.uid, {
+            "subject": "Signed correction test", "provider": "signaturit", "status": "completed",
+        })
+        self.request_obj.write(self.cursor, self.uid, [result["request_id"]], {
+            "signature_process_id": process_id,
+        })
+        with mock.patch.object(process_obj, "cancel") as cancellation:
+            with self.assertRaises(osv.except_osv):
+                self.request_obj.cancel_signature_for_correction(
+                    self.cursor, self.uid, [result["request_id"]]
+                )
+            cancellation.assert_not_called()
+
+    def test_unsuccessful_remote_cancellation_does_not_unlock_request(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        process_id = process_obj.create(self.cursor, self.uid, {
+            "subject": "Cancellation failed", "provider": "signaturit", "status": "doing",
+            "signature_id": "remote-pending",
+        })
+        self.request_obj.write(self.cursor, self.uid, [result["request_id"]], {
+            "signature_process_id": process_id,
+        })
+        with mock.patch.object(process_obj, "update"):
+            with mock.patch.object(process_obj, "cancel"):
+                with self.assertRaises(osv.except_osv):
+                    self.request_obj.cancel_signature_for_correction(
+                        self.cursor, self.uid, [result["request_id"]]
+                    )
+        request = self.request_obj.browse(self.cursor, self.uid, result["request_id"])
+        self.assertEqual(request.signature_process_id.id, process_id)
+        self.assertFalse(request.documents_pending)
+
+    def test_regeneration_rejects_incomplete_holder_data(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        self.request_obj.write(self.cursor, self.uid, [result["request_id"]], {
+            "titular_email": False,
+        })
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.regenerate_documents(
+                self.cursor, self.uid, [result["request_id"]]
+            )
+        self.simulate_holder_change.assert_called_once()
+
+    def test_regeneration_before_card_data_still_waits_for_payment(self):
+        payload = self.payload()
+        payload.update(payment_type="tpv", payment_authorization_accepted=True)
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+        self.assertEqual(request.state, "awaiting_payment")
+        self.assertTrue(request.report_snapshot)
+        self.assertFalse(request.contract_pdf)
+        self.render_card_reports.assert_not_called()
+
+    def test_new_holder_vat_cannot_change_after_card_data_is_received(self):
+        payload = self.payload()
+        payload["contract_owner"]["vat"] = "76543210S"
+        payload.update(payment_type="tpv", payment_authorization_accepted=True)
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        request_id = result["request_id"]
+        self.www_obj.add_payment_card_data(
+            self.cursor, self.uid, request_id, self.polissa.cups.name, {
+                "creditcard_token": "paid-token", "creditcard_masked_number": "**** 1234",
+                "creditcard_expiry_date": "12/30", "creditcard_cof_txnid": "paid-cof",
+            },
+        )
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.write(self.cursor, self.uid, [request_id], {
+                "titular_vat": "12345678Z",
+            })
 
     def payload(self):
         return {

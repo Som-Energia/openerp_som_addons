@@ -19,7 +19,7 @@ from ..models import holder_change_payload
 
 CUPS_RE = re.compile(r"^ES[0-9]{16}[A-Z]{2}(?:[0-9][A-Z])?$")
 ACTIVE_REQUEST_STATES = (
-    "received", "awaiting_payment", "awaiting_signature", "queued",
+    "received", "preparing", "awaiting_payment", "awaiting_signature", "queued",
 )
 
 
@@ -156,10 +156,11 @@ class SomHolderChangeWww(osv.osv_memory):
         )
         process_obj = self.pool.get("giscedata.signatura.process")
         request_obj = self.pool.get("som.holder.change.request")
+        request_obj._check_current_documents(request)
         if request.signature_process_id and request.signature_process_id.signature_url:
             return {"url": self._localized_signature_url(
                 request.signature_process_id.signature_url,
-                holder_change_payload.contract_owner(request.payload)["lang"],
+                request.lang,
             )}
         document_context = dict(context, bin_size=False)
         ready = False
@@ -195,6 +196,7 @@ class SomHolderChangeWww(osv.osv_memory):
                     request = request_obj.browse(
                         registration_cursor, uid, request_id, context=document_context
                     )
+                    request_obj._check_current_documents(request)
                     if request.signature_process_id:
                         process_id = request.signature_process_id.id
                     elif request.state != "awaiting_signature" or not request.contract_pdf:
@@ -225,6 +227,15 @@ class SomHolderChangeWww(osv.osv_memory):
                     self._wait_for_signature_documents(
                         signature_cursor, uid, process_id, context=context
                     )
+                    request_obj._lock_requests(signature_cursor, [request_id])
+                    current_request = request_obj.browse(
+                        signature_cursor, uid, request_id, context=context
+                    )
+                    request_obj._check_current_documents(current_request)
+                    if (current_request.signature_process_id.id != process_id
+                            or current_request.state != "awaiting_signature"):
+                        raise osv.except_osv(_("Signature error"), _(
+                            "The request is not ready for signing."))
                     signature_cursor.execute(
                         "SELECT id FROM giscedata_signatura_process WHERE id = %s FOR UPDATE",
                         (process_id,),
@@ -247,7 +258,7 @@ class SomHolderChangeWww(osv.osv_memory):
             cursor, uid, process_obj, process_id, context=context
         )
         return {"url": self._localized_signature_url(
-            signature_url, holder_change_payload.contract_owner(request.payload)["lang"]
+            signature_url, request.lang
         )}
 
     @job(queue="leads", timeout=300)
@@ -320,6 +331,7 @@ class SomHolderChangeWww(osv.osv_memory):
             (request_id,),
         )
         request = self._get_request(cursor, uid, request_id, cups, context=context)
+        request_obj._check_current_documents(request)
         if request.state == "queued":
             return {"success": True, "request_id": request_id, "state": "queued"}
         if request.state == "completed":
@@ -599,7 +611,7 @@ class SomHolderChangeWww(osv.osv_memory):
             "som_holder_change",
             "email_signature_process_holder_change",
         )[1]
-        contract_owner = holder_change_payload.contract_owner(request.payload)
+        contract_owner = self.pool.get("som.holder.change.request")._contract_owner(request)
         files = [(0, 0, {"doc_file": request.contract_pdf,
                   "filename": "contract-with-summary.pdf"})]
         if request.mandate_pdf:
@@ -614,7 +626,11 @@ class SomHolderChangeWww(osv.osv_memory):
             "data": "{}",
             "all_signed": True,
             "recipients": [(0, 0, {
-                "name": contract_owner["name"],
+                "name": (
+                    holder_change_payload.holder_full_name(contract_owner)
+                    if request.payload.get("linked_member") == "already_member"
+                    else contract_owner["name"]
+                ),
                 "email": contract_owner["email"],
             })],
             "files": files,

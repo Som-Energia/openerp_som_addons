@@ -16,7 +16,7 @@ def normalize_holder_vat(contract_owner):
 
 
 def holder_full_name(contract_owner):
-    if not is_individual_holder(contract_owner):
+    if not is_individual_holder(contract_owner) or not contract_owner.get("surname"):
         return contract_owner["name"]
     return "{}, {}".format(
         contract_owner["surname"], contract_owner["name"]

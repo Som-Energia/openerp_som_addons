@@ -4,6 +4,263 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: view:som.holder.change.request:0
+msgid "Documents pendents de regenerar."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Revisa les dades i regenera els documents a Documents i signatura."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Les dades estan bloquejades perquè hi ha una signatura preparada."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Per corregir-les, cancel·la la signatura a Documents i signatura."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Error de la petició"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Identificació i representació"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Contacte i idioma"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Adreça"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Darrera correcció de dades"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Documents i signatura"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "1. Generar i revisar documents"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Els documents no estan actualitzats. Regenera'ls per poder-los revisar i signar."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Referències dels documents"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "2. Preparar i enviar la signatura"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Pagament amb targeta"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Tramitació i seguiment"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Resultat de la tramitació"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Intents de tramitació"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Notificacions"
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing contract price list"
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The current contract needs a price list before preparing the holder change."
+msgstr ""
+
+#: selection:som.holder.change.request,state:0
+msgid "Preparing documents"
+msgstr ""
+
+#: field:som.holder.change.request,titular_nom:0
+msgid "Holder name / company name"
+msgstr ""
+
+#: field:som.holder.change.request,titular_cognoms:0
+msgid "Holder surnames"
+msgstr ""
+
+#: field:som.holder.change.request,titular_vat:0
+msgid "Holder VAT"
+msgstr ""
+
+#: field:som.holder.change.request,titular_email:0
+msgid "Holder email"
+msgstr ""
+
+#: field:som.holder.change.request,titular_phone:0
+msgid "Holder phone"
+msgstr ""
+
+#: field:som.holder.change.request,lang:0
+msgid "Holder language"
+msgstr ""
+
+#: field:som.holder.change.request,persona_nom:0
+msgid "Representative name"
+msgstr ""
+
+#: field:som.holder.change.request,persona_firmant_vat:0
+msgid "Representative VAT"
+msgstr ""
+
+#: field:som.holder.change.request,titular_nv:0
+msgid "Holder street"
+msgstr ""
+
+#: field:som.holder.change.request,titular_pnp:0
+msgid "Holder street number"
+msgstr ""
+
+#: field:som.holder.change.request,titular_bq:0
+msgid "Holder block"
+msgstr ""
+
+#: field:som.holder.change.request,titular_es:0
+msgid "Holder staircase"
+msgstr ""
+
+#: field:som.holder.change.request,titular_pt:0
+msgid "Holder floor"
+msgstr ""
+
+#: field:som.holder.change.request,titular_pu:0
+msgid "Holder door"
+msgstr ""
+
+#: field:som.holder.change.request,titular_zip:0
+msgid "Holder postal code"
+msgstr ""
+
+#: field:som.holder.change.request,titular_state_id:0
+msgid "Holder province"
+msgstr ""
+
+#: field:som.holder.change.request,titular_id_municipi:0
+msgid "Holder municipality"
+msgstr ""
+
+#: field:som.holder.change.request,documents_pending:0
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Documents pending regeneration"
+msgstr ""
+
+#: field:som.holder.change.request,holder_edited_by:0
+msgid "Holder data edited by"
+msgstr ""
+
+#: field:som.holder.change.request,holder_edited_at:0
+msgid "Holder data edited at"
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder data has changed. Regenerate the documents before continuing."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data locked"
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data cannot be edited while preparing, processing or after completion."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Cancel the signature before correcting the holder data."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Save holder data separately from workflow changes."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "To correct an existing holder's identity, update their partner record and create a new request. Contact details can be corrected here."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder VAT cannot change after receiving card payment data."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid holder data"
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Complete the holder name, VAT, contact details, language and address."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder email is invalid."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder municipality does not belong to the selected province."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Only a request awaiting signature can be reopened for correction."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Signed documents cannot be reopened for correction."
+msgstr ""
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The signature could not be canceled. Holder data remains locked."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Nou titular"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Regenerar documents"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Les dades han canviat. Cal regenerar els documents abans de signar o tramitar."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Cancel·lar signatura i corregir dades"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Vols cancel·lar la signatura pendent? L'enllaç anterior deixarà de ser vàlid i caldrà regenerar els documents i tornar-los a signar."
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Preparar signatura"
+msgstr ""
+
+#: view:som.holder.change.request:0
+msgid "Vols preparar la signatura dels documents actuals? No s'enviarà cap correu automàticament."
+msgstr ""
+
 #: code:addons/som_holder_change/models/holder_change_request.py:0
 msgid "The activated contract payer does not match the card holder."
 msgstr ""

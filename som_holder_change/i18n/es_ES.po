@@ -5,6 +5,263 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: view:som.holder.change.request:0
+msgid "Documents pendents de regenerar."
+msgstr "Documentos pendientes de regenerar."
+
+#: view:som.holder.change.request:0
+msgid "Revisa les dades i regenera els documents a Documents i signatura."
+msgstr "Revisa los datos y regenera los documentos en Documentos y firma."
+
+#: view:som.holder.change.request:0
+msgid "Les dades estan bloquejades perquè hi ha una signatura preparada."
+msgstr "Los datos están bloqueados porque hay una firma preparada."
+
+#: view:som.holder.change.request:0
+msgid "Per corregir-les, cancel·la la signatura a Documents i signatura."
+msgstr "Para corregirlos, cancela la firma en Documentos y firma."
+
+#: view:som.holder.change.request:0
+msgid "Error de la petició"
+msgstr "Error de la petición"
+
+#: view:som.holder.change.request:0
+msgid "Identificació i representació"
+msgstr "Identificación y representación"
+
+#: view:som.holder.change.request:0
+msgid "Contacte i idioma"
+msgstr "Contacto e idioma"
+
+#: view:som.holder.change.request:0
+msgid "Adreça"
+msgstr "Dirección"
+
+#: view:som.holder.change.request:0
+msgid "Darrera correcció de dades"
+msgstr "Última corrección de datos"
+
+#: view:som.holder.change.request:0
+msgid "Documents i signatura"
+msgstr "Documentos y firma"
+
+#: view:som.holder.change.request:0
+msgid "1. Generar i revisar documents"
+msgstr "1. Generar y revisar documentos"
+
+#: view:som.holder.change.request:0
+msgid "Els documents no estan actualitzats. Regenera'ls per poder-los revisar i signar."
+msgstr "Los documentos no están actualizados. Regenéralos para poder revisarlos y firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Referències dels documents"
+msgstr "Referencias de los documentos"
+
+#: view:som.holder.change.request:0
+msgid "2. Preparar i enviar la signatura"
+msgstr "2. Preparar y enviar la firma"
+
+#: view:som.holder.change.request:0
+msgid "Pagament amb targeta"
+msgstr "Pago con tarjeta"
+
+#: view:som.holder.change.request:0
+msgid "Tramitació i seguiment"
+msgstr "Tramitación y seguimiento"
+
+#: view:som.holder.change.request:0
+msgid "Resultat de la tramitació"
+msgstr "Resultado de la tramitación"
+
+#: view:som.holder.change.request:0
+msgid "Intents de tramitació"
+msgstr "Intentos de tramitación"
+
+#: view:som.holder.change.request:0
+msgid "Notificacions"
+msgstr "Notificaciones"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing contract price list"
+msgstr "Falta la lista de precios del contrato"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The current contract needs a price list before preparing the holder change."
+msgstr "El contrato actual debe tener una lista de precios antes de preparar el cambio de titular."
+
+#: selection:som.holder.change.request,state:0
+msgid "Preparing documents"
+msgstr "Preparando documentos"
+
+#: field:som.holder.change.request,titular_nom:0
+msgid "Holder name / company name"
+msgstr "Nombre / razón social del titular"
+
+#: field:som.holder.change.request,titular_cognoms:0
+msgid "Holder surnames"
+msgstr "Apellidos del titular"
+
+#: field:som.holder.change.request,titular_vat:0
+msgid "Holder VAT"
+msgstr "NIF del titular"
+
+#: field:som.holder.change.request,titular_email:0
+msgid "Holder email"
+msgstr "Correo del titular"
+
+#: field:som.holder.change.request,titular_phone:0
+msgid "Holder phone"
+msgstr "Teléfono del titular"
+
+#: field:som.holder.change.request,lang:0
+msgid "Holder language"
+msgstr "Idioma del titular"
+
+#: field:som.holder.change.request,persona_nom:0
+msgid "Representative name"
+msgstr "Nombre de la persona representante"
+
+#: field:som.holder.change.request,persona_firmant_vat:0
+msgid "Representative VAT"
+msgstr "NIF de la persona representante"
+
+#: field:som.holder.change.request,titular_nv:0
+msgid "Holder street"
+msgstr "Calle del titular"
+
+#: field:som.holder.change.request,titular_pnp:0
+msgid "Holder street number"
+msgstr "Número"
+
+#: field:som.holder.change.request,titular_bq:0
+msgid "Holder block"
+msgstr "Bloque"
+
+#: field:som.holder.change.request,titular_es:0
+msgid "Holder staircase"
+msgstr "Escalera"
+
+#: field:som.holder.change.request,titular_pt:0
+msgid "Holder floor"
+msgstr "Piso"
+
+#: field:som.holder.change.request,titular_pu:0
+msgid "Holder door"
+msgstr "Puerta"
+
+#: field:som.holder.change.request,titular_zip:0
+msgid "Holder postal code"
+msgstr "Código postal"
+
+#: field:som.holder.change.request,titular_state_id:0
+msgid "Holder province"
+msgstr "Provincia"
+
+#: field:som.holder.change.request,titular_id_municipi:0
+msgid "Holder municipality"
+msgstr "Municipio"
+
+#: field:som.holder.change.request,documents_pending:0
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Documents pending regeneration"
+msgstr "Documentos pendientes de regenerar"
+
+#: field:som.holder.change.request,holder_edited_by:0
+msgid "Holder data edited by"
+msgstr "Datos del titular corregidos por"
+
+#: field:som.holder.change.request,holder_edited_at:0
+msgid "Holder data edited at"
+msgstr "Fecha de corrección del titular"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder data has changed. Regenerate the documents before continuing."
+msgstr "Los datos del titular han cambiado. Regenere los documentos antes de continuar."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data locked"
+msgstr "Datos del titular bloqueados"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data cannot be edited while preparing, processing or after completion."
+msgstr "No se pueden editar los datos mientras se preparan documentos, se tramita la petición o ya se ha completado."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Cancel the signature before correcting the holder data."
+msgstr "Cancele la firma antes de corregir los datos del titular."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Save holder data separately from workflow changes."
+msgstr "Guarde los datos del titular por separado de los cambios de tramitación."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "To correct an existing holder's identity, update their partner record and create a new request. Contact details can be corrected here."
+msgstr "Para corregir la identidad de un titular existente, actualice su ficha y cree una petición nueva. Aquí puede corregir los datos de contacto."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder VAT cannot change after receiving card payment data."
+msgstr "No se puede cambiar el NIF del titular después de recibir los datos de pago con tarjeta."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid holder data"
+msgstr "Datos del titular incorrectos"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Complete the holder name, VAT, contact details, language and address."
+msgstr "Complete el nombre, NIF, datos de contacto, idioma y dirección del titular."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder email is invalid."
+msgstr "El correo del titular no es válido."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder municipality does not belong to the selected province."
+msgstr "El municipio del titular no pertenece a la provincia seleccionada."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Only a request awaiting signature can be reopened for correction."
+msgstr "Solo se puede reabrir para corregir una petición pendiente de firma."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Signed documents cannot be reopened for correction."
+msgstr "No se pueden reabrir para corregir los documentos ya firmados."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The signature could not be canceled. Holder data remains locked."
+msgstr "No se ha podido cancelar la firma. Los datos del titular siguen bloqueados."
+
+#: view:som.holder.change.request:0
+msgid "Nou titular"
+msgstr "Nuevo titular"
+
+#: view:som.holder.change.request:0
+msgid "Regenerar documents"
+msgstr "Regenerar documentos"
+
+#: view:som.holder.change.request:0
+msgid "Les dades han canviat. Cal regenerar els documents abans de signar o tramitar."
+msgstr "Los datos han cambiado. Hay que regenerar los documentos antes de firmar o tramitar."
+
+#: view:som.holder.change.request:0
+msgid "Cancel·lar signatura i corregir dades"
+msgstr "Cancelar firma y corregir datos"
+
+#: view:som.holder.change.request:0
+msgid "Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."
+msgstr "¿Quieres validar los datos actuales y regenerar los documentos? Habrá que volver a firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Vols cancel·lar la signatura pendent? L'enllaç anterior deixarà de ser vàlid i caldrà regenerar els documents i tornar-los a signar."
+msgstr "¿Quieres cancelar la firma pendiente? El enlace anterior dejará de ser válido y habrá que regenerar los documentos y volver a firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Preparar signatura"
+msgstr "Preparar firma"
+
+#: view:som.holder.change.request:0
+msgid "Vols preparar la signatura dels documents actuals? No s'enviarà cap correu automàticament."
+msgstr "¿Quieres preparar la firma de los documentos actuales? No se enviará ningún correo automáticamente."
+
 #: code:addons/som_holder_change/models/holder_change_request.py:0
 msgid "The activated contract payer does not match the card holder."
 msgstr "El pagador del contrato activado no coincide con el titular de la tarjeta."

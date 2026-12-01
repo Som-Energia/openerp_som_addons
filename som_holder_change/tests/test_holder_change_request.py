@@ -2,6 +2,9 @@
 from __future__ import absolute_import
 
 import os
+import json
+
+from lxml import etree
 
 from osv import osv
 
@@ -27,6 +30,104 @@ class TestHolderChangeRequest(testing.OOTestCase):
 
     def tearDown(self):
         self.txn.stop()
+
+    def test_form_groups_actions_with_documents_and_keeps_warnings_visible(self):
+        view_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "views", "holder_change_request_view.xml",
+        )
+        form = etree.parse(view_path).xpath(
+            "//record[@id='view_holder_change_request_form']/field[@name='arch']/form"
+        )[0]
+        self.assertEqual(
+            [page.get("string") for page in form.xpath("./notebook/page")],
+            [u"Nou titular", u"Documents i signatura", u"Pagament i sòcia",
+             u"Tramitació i seguiment"],
+        )
+        documents_page = form.xpath("./notebook/page")[1]
+        for name in (
+            "contract_pdf", "mandate_pdf", "contract_number", "mandate_number",
+            "signature_process_id",
+        ):
+            self.assertEqual(len(documents_page.xpath(".//field[@name='%s']" % name)), 1)
+        self.assertEqual(
+            [button.get("name") for button in documents_page.xpath(".//button")],
+            ["regenerate_documents", "prepare_signature", "send_sign_email",
+             "cancel_signature_for_correction"],
+        )
+        self.assertFalse(form.xpath("./notebook/page[1]//button"))
+        for name in ("documents_pending", "error_code", "error_message"):
+            nodes = form.xpath(".//field[@name='%s']" % name)
+            self.assertEqual(len(nodes), 1)
+            self.assertFalse(nodes[0].xpath("ancestor::notebook"))
+        self.assertEqual(
+            len(form.xpath("./notebook/page[4]//button[@name='check_signature_and_execute']")),
+            1,
+        )
+
+    def test_web_form_json_attrs_and_button_visibility(self):
+        view_id = self.imd_obj.get_object_reference(
+            self.cursor, self.uid, "som_holder_change", "view_holder_change_request_form"
+        )[1]
+        # A reused test DB does not automatically reload XML on disk.
+        view_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "views", "holder_change_request_view.xml",
+        )
+        form = etree.parse(view_path).xpath(
+            "//record[@id='view_holder_change_request_form']/field[@name='arch']/form"
+        )[0]
+        self.openerp.pool.get("ir.ui.view").write(
+            self.cursor, self.uid, [view_id], {"arch": etree.tostring(form)}
+        )
+        result = self.request_obj.fields_view_get_json_attrs(
+            self.cursor, self.uid, view_id=view_id, view_type="form"
+        )
+        tree = etree.fromstring(result["arch"])
+        for state in (
+            "received", "preparing", "validation_error", "awaiting_payment",
+            "awaiting_signature", "queued", "completed", "execution_error",
+        ):
+            for signature in (False, 42):
+                for pending in (False, True):
+                    values = {
+                        "state": state, "signature_process_id": signature,
+                        "documents_pending": pending,
+                    }
+                    for name, expected in (
+                        ("regenerate_documents", not signature and state in (
+                            "received", "validation_error", "awaiting_payment",
+                            "awaiting_signature",
+                        )),
+                        ("prepare_signature", not signature and not pending
+                         and state == "awaiting_signature"),
+                        ("cancel_signature_for_correction",
+                         bool(signature) and state == "awaiting_signature"),
+                        ("send_sign_email", bool(signature) and not pending
+                         and state == "awaiting_signature"),
+                        ("check_signature_and_execute", bool(signature) and not pending
+                         and state == "awaiting_signature"),
+                    ):
+                        button = tree.xpath("//button[@name='{}']".format(name))[0]
+                        visible = True
+                        for node in button.xpath("ancestor-or-self::*[@json_attrs]"):
+                            rules = json.loads(node.get("json_attrs")).get("invisible")
+                            if not rules:
+                                continue
+                            matches = []
+                            for rule in rules["rules"]:
+                                value = values[rule["field"]]
+                                if rule["operator"] == "!=":
+                                    matches.append(value != rule["value"])
+                                elif rule["operator"] == "=":
+                                    matches.append(value == rule["value"])
+                                elif rule["operator"] == "not in":
+                                    matches.append(value not in rule["value"])
+                                else:
+                                    self.fail("Unexpected operator: {}".format(rule["operator"]))
+                            if all(matches):
+                                visible = False
+                        self.assertEqual(visible, expected, (name, values))
 
     def test_create_sets_received_state(self):
         request_id = self.request_obj.create(
@@ -87,7 +188,7 @@ class TestHolderChangeRequest(testing.OOTestCase):
         for status in ("wait", "doing"):
             signature = mock.Mock(id=42, status=status, signature_url="https://sign.example/42")
             signature.template_id.id = 7
-            request = mock.Mock(signature_process_id=signature)
+            request = mock.Mock(signature_process_id=signature, documents_pending=False)
             with mock.patch.object(self.request_obj, "browse", return_value=request):
                 with mock.patch.object(signature_obj, "send_poweremail") as generate:
                     with mock.patch.object(signature_obj, "create") as create:

@@ -5,6 +5,7 @@ import base64
 import json
 import logging
 import pooler
+from copy import deepcopy
 from datetime import datetime
 from uuid import uuid4
 
@@ -18,6 +19,8 @@ from tools.translate import _
 
 from . import holder_change_payload
 from . import holder_change_reports
+from . import holder_change_holder
+from ..www import holder_change_validation
 
 
 logger = logging.getLogger(__name__)
@@ -29,10 +32,14 @@ IMMUTABLE_FIELDS = frozenset([
     "owner_change_type",
     "payload",
     "report_snapshot",
+    "documents_pending",
+    "holder_edited_by",
+    "holder_edited_at",
 ])
 
 REQUEST_STATES = [
     ("received", "Received"),
+    ("preparing", "Preparing documents"),
     ("awaiting_payment", "Awaiting payment"),
     ("validation_error", "Validation error"),
     ("awaiting_signature", "Awaiting signature"),
@@ -43,6 +50,7 @@ REQUEST_STATES = [
 
 STATE_TRANSITIONS = {
     "received": ("awaiting_payment", "awaiting_signature", "validation_error"),
+    "preparing": ("awaiting_payment", "awaiting_signature", "validation_error"),
     "awaiting_payment": ("awaiting_signature",),
     "awaiting_signature": ("queued",),
     "queued": ("awaiting_signature", "completed", "execution_error"),
@@ -88,7 +96,9 @@ class SomHolderChangeRequest(osv.osv):
         return True
 
     def send_sign_email(self, cursor, uid, ids, context=None):
+        self._lock_requests(cursor, ids)
         request = self.browse(cursor, uid, self._one_id(ids), context=context)
+        self._check_current_documents(request)
         signature = request.signature_process_id
         if not signature:
             raise osv.except_osv(_("Signature required"), _(
@@ -118,30 +128,17 @@ class SomHolderChangeRequest(osv.osv):
 
     def prepare(self, cursor, uid, request_id, context=None):
         request_id = self._one_id(request_id)
+        self._lock_requests(cursor, [request_id])
         request = self.browse(cursor, uid, request_id, context=context)
         if request.state not in ("received", "validation_error", "awaiting_payment"):
             raise osv.except_osv(_("Invalid request state"), _(
                 "The request cannot be prepared in its current state."))
-        if self._payment_method(request) == "tpv":
+        if self._payment_method(request) == "tpv" and not request.documents_pending:
             if request.creditcard_token:
                 return self._finalize_card_reports(cursor, uid, request_id, context=context)
             if request.report_snapshot:
                 return True
-        self._reserve_references(cursor, uid, request_id, context=context)
-        # The isolated simulation cursor must see the stable reserved references.
-        cursor.commit()
-        reports = self._simulate_holder_change(cursor, uid, request_id, context=context)
-        request = self.browse(cursor, uid, request_id, context=context)
-        state = "awaiting_payment" if self._payment_method(
-            request) == "tpv" and not request.creditcard_token else "awaiting_signature"
-        super(SomHolderChangeRequest, self).write(
-            cursor,
-            uid,
-            [request_id],
-            dict(reports, state=state, error_code=False, error_message=False),
-            context=context,
-        )
-        return True
+        return self._prepare_documents(cursor, uid, request_id, context=context)
 
     def set_card_data(self, cursor, uid, request_id, card_values, context=None):
         request_id = self._one_id(request_id)
@@ -150,6 +147,7 @@ class SomHolderChangeRequest(osv.osv):
             (request_id,),
         )
         request = self.browse(cursor, uid, request_id, context=context)
+        self._check_current_documents(request)
         if self._payment_method(request) != "tpv":
             raise osv.except_osv(_("Invalid payment method"), _(
                 "The request does not use card payment."))
@@ -225,6 +223,7 @@ class SomHolderChangeRequest(osv.osv):
                 "switching_id": request.switching_id.id,
                 "result_polissa_id": request.result_polissa_id.id,
             }
+        self._check_current_documents(request)
         if request.state != "queued":
             raise osv.except_osv(
                 _("Invalid request state"), _("The request has not been signed."))
@@ -326,7 +325,12 @@ class SomHolderChangeRequest(osv.osv):
                 _("Immutable request"),
                 _("The request identity, payload and prepared reports cannot be modified."),
             )
+        if holder_change_holder.HOLDER_FIELDS.intersection(values):
+            return self._write_holder_data(cursor, uid, ids, values, context=context)
         if "state" in values:
+            if values["state"] == "queued":
+                for request in self.browse(cursor, uid, ids, context=context):
+                    self._check_current_documents(request)
             for request in self.browse(cursor, uid, ids, context=context):
                 if values["state"] == request.state:
                     continue
@@ -600,6 +604,10 @@ class SomHolderChangeRequest(osv.osv):
     def _m1_values(
         self, cursor, uid, request, partner_id, address_id, payment_values, context=None
     ):
+        pricelist = request.polissa_id.llista_preu
+        if not pricelist:
+            raise osv.except_osv(_("Missing contract price list"), _(
+                "The current contract needs a price list before preparing the holder change."))
         vat_kind = self.pool.get("res.partner").get_vat_type(
             cursor, uid, partner_id, context=context
         )
@@ -611,14 +619,16 @@ class SomHolderChangeRequest(osv.osv):
                 cursor, uid, request, context=context
             ) else "exists",
             "change_retail_tariff": False,
-            "retail_tariff": False,
+            # M1 uses this value for the new contract even when no tariff
+            # change was requested. False would discard its current prices.
+            "retail_tariff": pricelist.id,
             "activacio_cicle": "A",
             "owner": partner_id,
             "pagador": partner_id,
             "contact": partner_id,
             "cnae": request.polissa_id.cnae.id,
             "vat": holder_change_payload.normalize_holder_vat(
-                holder_change_payload.contract_owner(request.payload)
+                self._contract_owner(request)
             )[2:],
             "vat_kind": vat_kind,
             "direccio_pagament": address_id,
@@ -761,8 +771,15 @@ class SomHolderChangeRequest(osv.osv):
 
     def _create_holder(self, cursor, uid, request, context=None):
         if request.payload.get("linked_member") == "already_member":
-            return request.payload["resolved_holder"]["partner_id"]
-        contract_owner = request.payload["contract_owner"]
+            partner_id = request.payload["resolved_holder"]["partner_id"]
+            if request.holder_edited_at:
+                self.pool.get("res.partner").write(
+                    cursor, uid, [partner_id],
+                    {"lang": self._holder_language(cursor, uid, request, context=context)},
+                    context=context,
+                )
+            return partner_id
+        contract_owner = self._contract_owner(request)
         vat = holder_change_payload.normalize_holder_vat(contract_owner)
         partner_obj = self.pool.get("res.partner")
         values = {
@@ -778,30 +795,48 @@ class SomHolderChangeRequest(osv.osv):
             cursor, uid, [("vat", "=", vat)], limit=1, context=context
         )
         if partner_ids:
+            if request.holder_edited_at:
+                partner_obj.write(
+                    cursor, uid, partner_ids, {"lang": values["lang"]}, context=context
+                )
             return partner_ids[0]
         return partner_obj.create(cursor, uid, values, context=context)
 
     def _holder_language(self, cursor, uid, request, context=None):
-        language = holder_change_payload.contract_owner(request.payload)["lang"]
+        language = self._contract_owner(request)["lang"]
         language_ids = self.pool.get("res.lang").search(
             cursor, uid, [("code", "=", language)], limit=1, context=context
         )
         return language if language_ids else request.polissa_id.titular.lang
 
     def _create_holder_address(self, cursor, uid, request, partner_id, context=None):
-        if request.payload.get("linked_member") == "already_member":
+        if (request.payload.get("linked_member") == "already_member"
+                and not request.holder_edited_at):
             return request.payload["resolved_holder"]["address_id"]
-        contract_owner = request.payload["contract_owner"]
+        contract_owner = self._contract_owner(request)
         address = contract_owner["address"]
         address_obj = self.pool.get("res.partner.address")
+        domain = [
+            ("partner_id", "=", partner_id),
+            ("nv", "=", address["street"]),
+            ("pnp", "=", address["number"]),
+        ]
+        if request.holder_edited_at:
+            # Never silently discard corrected contacts or mutate shared addresses.
+            domain.extend([
+                ("email", "=", contract_owner["email"]),
+                ("phone", "=", contract_owner["phone"]),
+                ("zip", "=", address["postal_code"]),
+                ("state_id", "=", address["state_id"]),
+                ("id_municipi", "=", address["city_id"]),
+            ])
+            domain.extend((field, "=", address.get(key) or False) for field, key in (
+                ("pt", "floor"), ("es", "stair"), ("pu", "door"), ("bq", "block"),
+            ))
         address_ids = address_obj.search(
             cursor,
             uid,
-            [
-                ("partner_id", "=", partner_id),
-                ("nv", "=", address["street"]),
-                ("pnp", "=", address["number"]),
-            ],
+            domain,
             limit=1,
             context=context,
         )
@@ -954,9 +989,7 @@ class SomHolderChangeRequest(osv.osv):
                 "partner_id": partner_id,
                 "country_id": country_id,
                 "acc_country_id": country_id,
-                "state_id": holder_change_payload.contract_owner(
-                    request.payload
-                )["address"]["state_id"],
+                "state_id": self._contract_owner(request)["address"]["state_id"],
             })
             bank_id = bank_obj.create(cursor, uid, values, context=context)
         values = self.pool.get("giscedata.polissa")._get_enginyers_payment_values(
@@ -1309,7 +1342,12 @@ class SomHolderChangeRequest(osv.osv):
                 "phone": address.phone or address.mobile,
                 "address": {
                     "name": address.name,
-                    "street": address.street,
+                    "street": address.nv or address.street,
+                    "number": address.pnp,
+                    "floor": address.pt,
+                    "stair": address.es,
+                    "door": address.pu,
+                    "block": address.bq,
                     "postal_code": address.zip,
                     "country_id": address.country_id.id,
                     "state_id": address.state_id.id,
@@ -1330,7 +1368,7 @@ class SomHolderChangeRequest(osv.osv):
             if self._payment_method(request) != "tpv":
                 continue
             contract = request.switching_id.polissa_ref_id
-            owner = holder_change_payload.contract_owner(request.payload)
+            owner = self._contract_owner(request)
             if contract.pagador.vat != holder_change_payload.normalize_holder_vat(owner):
                 raise osv.except_osv(_("Invalid card data"), _(
                     "The activated contract payer does not match the card holder."))
@@ -1361,6 +1399,255 @@ class SomHolderChangeRequest(osv.osv):
                 self.pool.get("giscedata.polissa.modcontractual").write(
                     cursor, uid, contract.modcontractual_activa.id, values, context=context
                 )
+        return True
+
+    def create(self, cursor, uid, values, context=None):
+        values = values.copy()
+        holder_values = holder_change_holder.initial_values(values.get("payload", {}))
+        # RPC callers cannot supply working data different from the received payload.
+        values.update(holder_values)
+        values["documents_pending"] = False
+        values["holder_edited_by"] = False
+        values["holder_edited_at"] = False
+        return super(SomHolderChangeRequest, self).create(
+            cursor, uid, values, context=context
+        )
+
+    def _contract_owner(self, request):
+        return holder_change_holder.owner_values(request)
+
+    def _check_current_documents(self, request):
+        if request.documents_pending:
+            raise osv.except_osv(_("Documents pending regeneration"), _(
+                "The holder data has changed. Regenerate the documents before continuing."))
+
+    def _lock_requests(self, cursor, ids):
+        if not isinstance(ids, (list, tuple)):
+            ids = [ids]
+        if not ids:
+            return
+        cursor.execute(
+            "SELECT id FROM som_holder_change_request WHERE id IN %s ORDER BY id FOR UPDATE",
+            (tuple(ids),),
+        )
+
+    def _check_holder_editable(self, request):
+        if request.state not in (
+            "received", "validation_error", "awaiting_payment", "awaiting_signature",
+        ):
+            raise osv.except_osv(_("Holder data locked"), _(
+                "Holder data cannot be edited while preparing, processing or after completion."))
+        if request.signature_process_id:
+            raise osv.except_osv(_("Holder data locked"), _(
+                "Cancel the signature before correcting the holder data."))
+
+    def _write_holder_data(self, cursor, uid, ids, values, context=None):
+        if set(values).difference(holder_change_holder.HOLDER_FIELDS):
+            raise osv.except_osv(_("Holder data locked"), _(
+                "Save holder data separately from workflow changes."))
+        self._lock_requests(cursor, ids)
+        for request in self.browse(
+            cursor, uid, ids if isinstance(ids, (list, tuple)) else [ids], context=context
+        ):
+            current = self.read(cursor, uid, request.id, list(values), context=context)
+            changed = {}
+            for field, value in values.items():
+                old = current[field]
+                if isinstance(old, (tuple, list)):
+                    old = old[0]
+                if (old or False) != (value or False):
+                    changed[field] = value
+            if not changed:
+                continue
+            self._check_holder_editable(request)
+            if holder_change_holder.IDENTITY_FIELDS.intersection(changed):
+                original = holder_change_holder.received_owner(request.payload)
+                if original.get("vat"):
+                    partner_ids = self.pool.get("res.partner").search(
+                        cursor, uid,
+                        [("vat", "=", holder_change_payload.normalize_holder_vat(original))],
+                        context=dict(context or {}, active_test=False),
+                    )
+                    if partner_ids:
+                        raise osv.except_osv(_("Holder data locked"), _(
+                            "To correct an existing holder's identity, update their partner "
+                            "record and create a new request. "
+                            "Contact details can be corrected here."))
+            if "titular_vat" in changed and request.creditcard_token:
+                new_vat = holder_change_validation.normalize_vat(changed["titular_vat"])
+                if new_vat != holder_change_validation.normalize_vat(request.titular_vat):
+                    raise osv.except_osv(_("Holder data locked"), _(
+                        "The holder VAT cannot change after receiving card payment data."))
+            # Keep both the original submission and an audit of every correction.
+            audit = json.dumps({
+                "before": dict((field, current[field]) for field in changed),
+                "after": changed,
+            }, sort_keys=True, ensure_ascii=False)
+            self.pool.get("ir.attachment").create(cursor, uid, {
+                "name": "holder-data-correction.json",
+                "datas_fname": "holder-data-correction.json",
+                "datas": base64.b64encode(audit.encode("utf-8")),
+                "res_model": self._name, "res_id": request.id,
+                "description": "Holder data correction",
+            }, context=context)
+            changed.update({
+                "documents_pending": True, "contract_pdf": False, "mandate_pdf": False,
+                "report_snapshot": False, "holder_edited_by": uid,
+                "holder_edited_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            })
+            super(SomHolderChangeRequest, self).write(
+                cursor, uid, [request.id], changed, context=context
+            )
+        return True
+
+    def _validate_holder_for_documents(self, cursor, uid, request, context=None):
+        payload = deepcopy(request.payload)
+        payload.pop("resolved_holder", None)
+        payload["contract_owner"] = self._contract_owner(request)
+        if payload["linked_member"] == "already_member":
+            payload["linked_member"] = "without_member"
+        error = holder_change_validation.validate_required_fields(payload)
+        owner = payload["contract_owner"]
+        required = ["name", "vat", "email", "phone", "lang"]
+        if request.payload["linked_member"] != "already_member" and owner.get("vat"):
+            required.extend(
+                ["surname"] if holder_change_payload.is_individual_holder(owner)
+                else ["proxy_name", "proxy_vat"]
+            )
+        address_required = ["street", "number", "postal_code", "state_id", "city_id"]
+        if error or not all(owner.get(key) for key in required) or not all(
+            owner["address"].get(key) for key in address_required
+        ) or not self.pool.get("res.lang").search(
+            cursor, uid, [("code", "=", owner["lang"])], limit=1, context=context
+        ):
+            raise osv.except_osv(_("Invalid holder data"), _(
+                "Complete the holder name, VAT, contact details, language and address."))
+        if request.payload["linked_member"] != "already_member":
+            error = holder_change_validation.validate_holder(payload)
+            if error:
+                raise osv.except_osv(_("Invalid holder data"), error["error"])
+        if "@" not in owner["email"] or "." not in owner["email"].split("@")[-1]:
+            raise osv.except_osv(_("Invalid holder data"), _("The holder email is invalid."))
+        address = owner["address"]
+        municipi = self.pool.get("res.municipi").browse(
+            cursor, uid, address["city_id"], context=context
+        )
+        if municipi.state.id != address["state_id"]:
+            raise osv.except_osv(_("Invalid holder data"), _(
+                "The holder municipality does not belong to the selected province."))
+        www_obj = self.pool.get("som.holder.change.www")
+        # A previous validation error is not an active web request. Before
+        # reopening it, serialize with web creation and reject a newer request.
+        cursor.execute(
+            "SELECT id FROM giscedata_polissa WHERE id = %s FOR UPDATE",
+            (request.polissa_id.id,),
+        )
+        if self.search(cursor, uid, [
+            ("polissa_id", "=", request.polissa_id.id), ("id", "!=", request.id),
+            ("state", "in", ("received", "preparing", "awaiting_payment",
+                             "awaiting_signature", "queued")),
+        ], limit=1, context=context):
+            raise osv.except_osv(_("Invalid holder data"), _(
+                "There is already an active holder change request for this CUPS."))
+        if www_obj._is_inactive_holder(cursor, uid, owner["vat"], context=context):
+            raise osv.except_osv(_("Invalid holder data"), _("The new holder is inactive."))
+        if holder_change_validation.normalize_vat(owner["vat"]) == (
+            holder_change_validation.normalize_vat(request.polissa_id.titular.vat)
+        ):
+            raise osv.except_osv(_("Invalid holder data"), _(
+                "The new holder must differ from the current holder."))
+        error = www_obj._check_contract_modifiable(
+            cursor, uid, request.polissa_id.id, context=context
+        )
+        if error:
+            raise osv.except_osv(_("Invalid holder data"), error["error"])
+
+    def regenerate_documents(self, cursor, uid, ids, context=None):
+        request_id = self._one_id(ids)
+        self._lock_requests(cursor, [request_id])
+        request = self.browse(cursor, uid, request_id, context=context)
+        self._check_holder_editable(request)
+        self._validate_holder_for_documents(cursor, uid, request, context=context)
+        try:
+            self._prepare_documents(cursor, uid, request_id, context=context)
+        except Exception as error:
+            logger.exception("Document regeneration failed for request %s", request_id)
+            cursor.rollback()
+            super(SomHolderChangeRequest, self).write(cursor, uid, [request_id], {
+                "state": "validation_error", "error_code": "SIMULATION_ERROR",
+                "error_message": str(error), "documents_pending": True,
+            }, context=context)
+        return True
+
+    def cancel_signature_for_correction(self, cursor, uid, ids, context=None):
+        request_id = self._one_id(ids)
+        self._lock_requests(cursor, [request_id])
+        request = self.browse(cursor, uid, request_id, context=context)
+        if request.state != "awaiting_signature":
+            raise osv.except_osv(_("Holder data locked"), _(
+                "Only a request awaiting signature can be reopened for correction."))
+        signature = request.signature_process_id
+        if not signature:
+            return True
+        process_obj = self.pool.get("giscedata.signatura.process")
+        # Same lock order as signing: request, then signature process.
+        cursor.execute(
+            "SELECT id FROM giscedata_signatura_process WHERE id = %s FOR UPDATE",
+            (signature.id,),
+        )
+        if signature.signature_id and signature.status not in (
+            "completed", "canceled", "declined", "expired", "error",
+        ):
+            process_obj.update(cursor, uid, [signature.id], context=context)
+            signature = process_obj.browse(cursor, uid, signature.id, context=context)
+        if signature.status == "completed":
+            raise osv.except_osv(_("Holder data locked"), _(
+                "Signed documents cannot be reopened for correction."))
+        if signature.signature_id and signature.status not in (
+            "canceled", "declined", "expired", "error",
+        ):
+            process_obj.cancel(cursor, uid, [signature.id], context=context)
+            signature = process_obj.browse(cursor, uid, signature.id, context=context)
+            if signature.status != "canceled":
+                raise osv.except_osv(_("Holder data locked"), _(
+                    "The signature could not be canceled. Holder data remains locked."))
+        super(SomHolderChangeRequest, self).write(cursor, uid, [request_id], {
+            "signature_process_id": False, "documents_pending": True,
+            "contract_pdf": False, "mandate_pdf": False, "report_snapshot": False,
+        }, context=context)
+        return True
+
+    def prepare_signature(self, cursor, uid, ids, context=None):
+        request = self.browse(cursor, uid, self._one_id(ids), context=context)
+        self._check_current_documents(request)
+        self.pool.get("som.holder.change.www").sign_request(
+            cursor, uid, request.id, request.cups, context=context
+        )
+        return True
+
+    def _prepare_documents(self, cursor, uid, request_id, context=None):
+        # The simulation uses a separate cursor. Persist a busy state before
+        # committing so neither initial preparation nor regeneration races edits.
+        super(SomHolderChangeRequest, self).write(cursor, uid, [request_id], {
+            "state": "preparing", "documents_pending": True,
+            "contract_pdf": False, "mandate_pdf": False, "report_snapshot": False,
+        }, context=context)
+        self._reserve_references(cursor, uid, request_id, context=context)
+        cursor.commit()
+        reports = self._simulate_holder_change(cursor, uid, request_id, context=context)
+        request = self.browse(cursor, uid, request_id, context=context)
+        if self._payment_method(request) == "tpv" and request.creditcard_token:
+            reports.update(holder_change_reports.render_snapshot(
+                reports["report_snapshot"], request.creditcard_masked_number, context=context
+            ))
+        state = "awaiting_payment" if (
+            self._payment_method(request) == "tpv" and not request.creditcard_token
+        ) else "awaiting_signature"
+        super(SomHolderChangeRequest, self).write(
+            cursor, uid, [request_id],
+            dict(reports, state=state, error_code=False, error_message=False,
+                 documents_pending=False), context=context,
+        )
         return True
 
     _columns = {
@@ -1423,6 +1710,7 @@ class SomHolderChangeRequest(osv.osv):
         "error_code": fields.char("Error code", size=64, readonly=True),
         "error_message": fields.text("Error message", readonly=True),
     }
+    _columns.update(holder_change_holder.columns())
 
     _defaults = {
         "state": lambda *args: "received",

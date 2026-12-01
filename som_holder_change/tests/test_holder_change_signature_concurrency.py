@@ -175,3 +175,13 @@ class TestHolderChangeSignatureConcurrency(testing.OOTestCase):
                 cursor.rollback()
             else:
                 self.fail("Signature startup must hold the process row lock")
+            try:
+                cursor.execute(
+                    "SELECT id FROM som_holder_change_request WHERE id = %s FOR UPDATE NOWAIT",
+                    (self.request_id,),
+                )
+            except psycopg2.Error as error:
+                self.assertEqual(error.pgcode, "55P03")
+                cursor.rollback()
+            else:
+                self.fail("Signature startup must also prevent concurrent holder corrections")
