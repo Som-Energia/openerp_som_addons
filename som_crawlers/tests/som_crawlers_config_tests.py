@@ -84,13 +84,19 @@ class ConfiguracioTests(testing.OOTestCase):
                 txn.cursor, txn.user, 'som_crawlers', 'iberdrola_api_conf'
             )[1]
             self.Configuracio.write(txn.cursor, txn.user, config_id, {'api_key': 'test-key'})
+            # Simulate an existing installation before the wizard was registered.
+            txn.cursor.execute(
+                "DELETE FROM ir_model_data WHERE module = %s AND name = %s",
+                ('som_crawlers', 'model_wizard_canviar_api_key'),
+            )
             for unused in range(2):
                 migration.up(txn.cursor, '5.0.25.5.0')
             self.assertEqual(
                 self.Configuracio.read(txn.cursor, txn.user, config_id, ['api_key'])['api_key'],
                 'test-key',
             )
-            for xml_id in ('action_wizard_canviar_api_key', 'values_canviar_api_key_form',
+            for xml_id in ('model_wizard_canviar_api_key', 'action_wizard_canviar_api_key',
+                           'values_canviar_api_key_form',
                            'access_wizard_canviar_api_key_r'):
                 self.assertTrue(self.Data.get_object_reference(
                     txn.cursor, txn.user, 'som_crawlers', xml_id
