@@ -15,13 +15,13 @@ msgid ""
 msgstr "El nom de l'objecte ha de començar per x_ i no pot contenir caràcters especials."
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:63
+#: code:addons/som_account_move_reversal/models/account_move.py:63
 #, python-format
 msgid "Currency and tax items require manual review."
 msgstr "Els apunts amb moneda o impostos requereixen una revisió manual."
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:34
+#: code:addons/som_account_move_reversal/models/account_move.py:34
 #, python-format
 msgid "The entry is not accessible."
 msgstr "No es pot accedir a l'assentament."
@@ -37,19 +37,19 @@ msgid "Reverse a manual journal entry"
 msgstr "Generar el contraassentament d'un assentament manual"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:56
+#: code:addons/som_account_move_reversal/models/account_move.py:56
 #, python-format
 msgid "Choose an open period containing the date."
 msgstr "Cal que el període original estigui obert i inclogui la data."
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:53
+#: code:addons/som_account_move_reversal/models/account_move.py:53
 #, python-format
 msgid "Bank statement entries cannot be reversed here."
 msgstr "No es poden revertir assentaments d'extractes bancaris des d'aquí."
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:38
+#: code:addons/som_account_move_reversal/models/account_move.py:38
 #, python-format
 msgid "Select a posted entry with journal items."
 msgstr "Seleccioneu un assentament fixat amb apunts comptables."
@@ -67,13 +67,13 @@ msgid "Date"
 msgstr "Data"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:44
+#: code:addons/som_account_move_reversal/models/account_move.py:44
 #, python-format
 msgid "This entry has already been reversed."
 msgstr "Aquest assentament ja té un contraassentament."
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:60
+#: code:addons/som_account_move_reversal/models/account_move.py:60
 #, python-format
 msgid "Reconciled or bank statement items are not supported."
 msgstr "No s'admeten apunts conciliats ni d'extractes bancaris."
@@ -84,7 +84,7 @@ msgid "Original entry"
 msgstr "Assentament original"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:41
+#: code:addons/som_account_move_reversal/models/account_move.py:41
 #, python-format
 msgid "The reversal must use the original date and period."
 msgstr "El contraassentament ha d'utilitzar la data i el període originals."
@@ -107,16 +107,16 @@ msgid "Reverse journal entry"
 msgstr "Generar contraassentament"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:34
-#: code:addons/som_account_move_reversal/reversal.py:38
-#: code:addons/som_account_move_reversal/reversal.py:41
-#: code:addons/som_account_move_reversal/reversal.py:44
-#: code:addons/som_account_move_reversal/reversal.py:50
-#: code:addons/som_account_move_reversal/reversal.py:53
-#: code:addons/som_account_move_reversal/reversal.py:56
-#: code:addons/som_account_move_reversal/reversal.py:60
-#: code:addons/som_account_move_reversal/reversal.py:63
-#: code:addons/som_account_move_reversal/reversal.py:91
+#: code:addons/som_account_move_reversal/models/account_move.py:34
+#: code:addons/som_account_move_reversal/models/account_move.py:38
+#: code:addons/som_account_move_reversal/models/account_move.py:41
+#: code:addons/som_account_move_reversal/models/account_move.py:44
+#: code:addons/som_account_move_reversal/models/account_move.py:50
+#: code:addons/som_account_move_reversal/models/account_move.py:53
+#: code:addons/som_account_move_reversal/models/account_move.py:56
+#: code:addons/som_account_move_reversal/models/account_move.py:60
+#: code:addons/som_account_move_reversal/models/account_move.py:63
+#: code:addons/som_account_move_reversal/models/account_move.py:91
 #: code:addons/som_account_move_reversal/wizard/reversal.py:16
 #: code:addons/som_account_move_reversal/wizard/reversal.py:30
 #, python-format
@@ -129,7 +129,7 @@ msgid "Reverse and post"
 msgstr "Generar i fixar"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:50
+#: code:addons/som_account_move_reversal/models/account_move.py:50
 #, python-format
 msgid "Invoice entries cannot be reversed here."
 msgstr "No es poden revertir assentaments de factures des d'aquí."
@@ -145,7 +145,7 @@ msgid "Period"
 msgstr "Període"
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:91
+#: code:addons/som_account_move_reversal/models/account_move.py:91
 #, python-format
 msgid "The generated analytic items do not reverse the original items."
 msgstr "Els apunts analítics generats no compensen els apunts originals."

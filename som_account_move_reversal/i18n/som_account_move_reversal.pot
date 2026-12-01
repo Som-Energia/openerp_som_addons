@@ -4,13 +4,13 @@ msgid "The Object name must start with x_ and not contain any special character 
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:63
+#: code:addons/som_account_move_reversal/models/account_move.py:63
 #, python-format
 msgid "Currency and tax items require manual review."
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:34
+#: code:addons/som_account_move_reversal/models/account_move.py:34
 #, python-format
 msgid "The entry is not accessible."
 msgstr ""
@@ -26,19 +26,19 @@ msgid "Reverse a manual journal entry"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:56
+#: code:addons/som_account_move_reversal/models/account_move.py:56
 #, python-format
 msgid "Choose an open period containing the date."
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:53
+#: code:addons/som_account_move_reversal/models/account_move.py:53
 #, python-format
 msgid "Bank statement entries cannot be reversed here."
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:38
+#: code:addons/som_account_move_reversal/models/account_move.py:38
 #, python-format
 msgid "Select a posted entry with journal items."
 msgstr ""
@@ -54,13 +54,13 @@ msgid "Date"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:44
+#: code:addons/som_account_move_reversal/models/account_move.py:44
 #, python-format
 msgid "This entry has already been reversed."
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:60
+#: code:addons/som_account_move_reversal/models/account_move.py:60
 #, python-format
 msgid "Reconciled or bank statement items are not supported."
 msgstr ""
@@ -71,7 +71,7 @@ msgid "Original entry"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:41
+#: code:addons/som_account_move_reversal/models/account_move.py:41
 #, python-format
 msgid "The reversal must use the original date and period."
 msgstr ""
@@ -94,16 +94,16 @@ msgid "Reverse journal entry"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:34
-#: code:addons/som_account_move_reversal/reversal.py:38
-#: code:addons/som_account_move_reversal/reversal.py:41
-#: code:addons/som_account_move_reversal/reversal.py:44
-#: code:addons/som_account_move_reversal/reversal.py:50
-#: code:addons/som_account_move_reversal/reversal.py:53
-#: code:addons/som_account_move_reversal/reversal.py:56
-#: code:addons/som_account_move_reversal/reversal.py:60
-#: code:addons/som_account_move_reversal/reversal.py:63
-#: code:addons/som_account_move_reversal/reversal.py:91
+#: code:addons/som_account_move_reversal/models/account_move.py:34
+#: code:addons/som_account_move_reversal/models/account_move.py:38
+#: code:addons/som_account_move_reversal/models/account_move.py:41
+#: code:addons/som_account_move_reversal/models/account_move.py:44
+#: code:addons/som_account_move_reversal/models/account_move.py:50
+#: code:addons/som_account_move_reversal/models/account_move.py:53
+#: code:addons/som_account_move_reversal/models/account_move.py:56
+#: code:addons/som_account_move_reversal/models/account_move.py:60
+#: code:addons/som_account_move_reversal/models/account_move.py:63
+#: code:addons/som_account_move_reversal/models/account_move.py:91
 #: code:addons/som_account_move_reversal/wizard/reversal.py:16
 #: code:addons/som_account_move_reversal/wizard/reversal.py:30
 #, python-format
@@ -116,7 +116,7 @@ msgid "Reverse and post"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:50
+#: code:addons/som_account_move_reversal/models/account_move.py:50
 #, python-format
 msgid "Invoice entries cannot be reversed here."
 msgstr ""
@@ -132,7 +132,7 @@ msgid "Period"
 msgstr ""
 
 #. module: som_account_move_reversal
-#: code:addons/som_account_move_reversal/reversal.py:91
+#: code:addons/som_account_move_reversal/models/account_move.py:91
 #, python-format
 msgid "The generated analytic items do not reverse the original items."
 msgstr ""
