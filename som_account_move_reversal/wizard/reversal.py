@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
-import time
-
 from osv import fields, osv
 from tools.translate import _
 
@@ -20,6 +18,11 @@ class WizardReverseMove(osv.osv_memory):
             cursor, uid, fields_list, context=context)
         if "move_id" in fields_list:
             result["move_id"] = ids[0]
+        move = self.pool.get("account.move").browse(cursor, uid, ids[0], context=context)
+        if "date" in fields_list:
+            result["date"] = move.date
+        if "period_id" in fields_list:
+            result["period_id"] = move.period_id.id
         return result
 
     def action_reverse(self, cursor, uid, ids, context=None):
@@ -36,10 +39,9 @@ class WizardReverseMove(osv.osv_memory):
 
     _columns = {
         "move_id": fields.many2one("account.move", "Original entry", required=True, readonly=True),
-        "date": fields.date("Date", required=True),
-        "period_id": fields.many2one("account.period", "Period", required=True),
+        "date": fields.date("Date", required=True, readonly=True),
+        "period_id": fields.many2one("account.period", "Period", required=True, readonly=True),
     }
-    _defaults = {"date": lambda *args: time.strftime("%Y-%m-%d")}
 
 
 WizardReverseMove()
