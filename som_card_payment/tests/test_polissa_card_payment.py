@@ -306,6 +306,7 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
         self.assertEqual(result["status"], "no-op")
         self.assertEqual(result["reason_code"], "already_converted")
         self.assertEqual(result["card"]["id"], card_id)
+        self.assertTrue(self.card_obj.read(self.cursor, self.uid, card_id, ["active"])["active"])
         self.assertEqual(result["contract"]["effective_date"], date.today().strftime("%Y-%m-%d"))
 
     def test_convert_to_recurring_card_marks_invoice_only_retry_as_already_converted(self):
@@ -780,6 +781,11 @@ class TestCardPaymentInPolissa(testing.OOTestCaseWithCursor):
         for field_name, value in replacement_data.items():
             self.assertEqual(getattr(polissa.creditcard, field_name), value)
         self.assertEqual(polissa.creditcard.partner_id.id, partner_id)
+        self.assertTrue(polissa.creditcard.active)
+        original_card["active"] = False
+        self.assertEqual(
+            self.card_obj.read(self.cursor, self.uid, original_id, card_fields), original_card
+        )
         factura_obj = self.openerp.pool.get("giscedata.facturacio.factura")
         next_card = factura_obj._get_recurrent_card_for_factura(
             self.cursor, self.uid, mock.Mock(polissa_id=polissa)
