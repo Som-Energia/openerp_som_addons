@@ -6,6 +6,8 @@ base_extended_som:
 -  base_extended_som/**
 giscedata_facturacio_comer_som:
 -  giscedata_facturacio_comer_som/**
+giscedata_facturacio_indexada_som:
+-  giscedata_facturacio_indexada_som/**
 giscedata_facturacio_som:
 -  giscedata_facturacio_som/**
 GithubActions:
