@@ -1650,6 +1650,39 @@ class SomHolderChangeRequest(osv.osv):
         )
         return True
 
+    def regenerate_and_send_signature(self, cursor, uid, ids, context=None):
+        request_id = self._one_id(ids)
+        # Regeneration and provider startup commit independently. Keep this
+        # separate transaction open so a double-click cannot run both flows.
+        with pooler.get_db(cursor.dbname).cursor() as action_cursor:
+            action_cursor.execute(
+                "SELECT pg_try_advisory_xact_lock(hashtext(%s), %s)",
+                ("som.holder.change.regenerate_and_send", request_id),
+            )
+            if not action_cursor.fetchone()[0]:
+                raise osv.except_osv(_("Request busy"), _(
+                    "The documents are already being regenerated and sent for signing."))
+            self._lock_requests(cursor, [request_id])
+            request = self.browse(cursor, uid, request_id, context=context)
+            self._check_holder_editable(request)
+            if self._payment_method(request) == "tpv" and not request.creditcard_token:
+                raise osv.except_osv(_("Payment required"), _(
+                    "Complete the card payment before regenerating and sending for signature."))
+            self.regenerate_documents(cursor, uid, [request_id], context=context)
+            request = self.browse(cursor, uid, request_id, context=context)
+            # Regeneration records rendering failures instead of raising. Let
+            # the form show that error, without starting a signature or email.
+            if request.documents_pending:
+                return True
+            if request.state != "awaiting_signature" or not request.contract_pdf:
+                raise osv.except_osv(_("Signature error"), _(
+                    "The request is not ready for signing."))
+            # Signature registration reads the PDFs through its own cursor.
+            cursor.commit()
+            self.prepare_signature(cursor, uid, [request_id], context=context)
+            self.send_sign_email(cursor, uid, [request_id], context=context)
+        return True
+
     _columns = {
         "create_date": fields.datetime("Creation date", readonly=True),
         "polissa_id": fields.many2one(

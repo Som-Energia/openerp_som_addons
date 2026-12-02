@@ -98,13 +98,18 @@
                         </page>
                         <page string="Documents i signatura">
                             <group string="1. Generar i revisar documents" colspan="4" col="4">
-                                <group colspan="4" col="2"
+                                <group colspan="4" col="4"
                                        attrs="{'invisible': [('signature_process_id', '!=', False)]}">
                                     <button name="regenerate_documents" type="object"
                                             string="Regenerar documents" icon="gtk-refresh"
                                             colspan="2"
                                             attrs="{'invisible': [('state', 'not in', ['received', 'validation_error', 'awaiting_payment', 'awaiting_signature'])]}"
                                             confirm="Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."/>
+                                    <button name="regenerate_and_send_signature" type="object"
+                                            string="Regenerar i enviar a signar" icon="mail-fast"
+                                            colspan="2"
+                                            attrs="{'invisible': [('state', 'not in', ['received', 'validation_error', 'awaiting_signature'])]}"
+                                            confirm="Es regeneraran els documents i s'enviarà el correu per signar. Vols continuar?"/>
                                 </group>
                                 <group colspan="4" col="1"
                                        attrs="{'invisible': [('documents_pending', '=', False)]}">

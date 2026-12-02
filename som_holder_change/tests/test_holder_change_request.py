@@ -31,6 +31,129 @@ class TestHolderChangeRequest(testing.OOTestCase):
     def tearDown(self):
         self.txn.stop()
 
+    def _mock_combined_document_action(self):
+        cursor = mock.Mock()
+        request = mock.Mock(
+            state="awaiting_signature", signature_process_id=False,
+            documents_pending=False, payload={"payment_type": "remesa"},
+            creditcard_token=False,
+        )
+        patches = {}
+        for name in ("browse", "regenerate_documents", "prepare_signature", "send_sign_email"):
+            patcher = mock.patch.object(self.request_obj, name)
+            patches[name] = patcher.start()
+            self.addCleanup(patcher.stop)
+        patches["browse"].return_value = request
+        patcher = mock.patch("som_holder_change.models.holder_change_request.pooler")
+        db_pool = patcher.start()
+        self.addCleanup(patcher.stop)
+        lock_cursor = db_pool.get_db.return_value.cursor.return_value.__enter__.return_value
+        lock_cursor.fetchone.return_value = (True,)
+        calls = mock.Mock()
+        for name in ("regenerate_documents", "prepare_signature", "send_sign_email"):
+            calls.attach_mock(patches[name], name)
+        calls.attach_mock(cursor.commit, "commit")
+        return cursor, request, lock_cursor, calls
+
+    def test_regenerate_and_send_commits_documents_before_preparing_signature(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+        context = {"lang": "ca_ES"}
+        self.assertTrue(self.request_obj.regenerate_and_send_signature(
+            cursor, self.uid, [42], context=context
+        ))
+        self.assertEqual(calls.mock_calls, [
+            mock.call.regenerate_documents(cursor, self.uid, [42], context=context),
+            mock.call.commit(),
+            mock.call.prepare_signature(cursor, self.uid, [42], context=context),
+            mock.call.send_sign_email(cursor, self.uid, [42], context=context),
+        ])
+        self.assertEqual(context, {"lang": "ca_ES"})
+
+    def test_regenerate_and_send_stops_after_recorded_regeneration_failure(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+
+        def fail_regeneration(*args, **kwargs):
+            request.documents_pending = True
+            request.state = "validation_error"
+
+        calls.regenerate_documents.side_effect = fail_regeneration
+        self.assertTrue(self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42]))
+        calls.commit.assert_not_called()
+        calls.prepare_signature.assert_not_called()
+        calls.send_sign_email.assert_not_called()
+
+    def test_regenerate_and_send_stops_after_validation_or_signature_error(self):
+        for failed_step in ("regenerate_documents", "prepare_signature"):
+            cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+            getattr(calls, failed_step).side_effect = ValueError("failed step")
+            with self.assertRaises(ValueError):
+                self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+            calls.send_sign_email.assert_not_called()
+            if failed_step == "regenerate_documents":
+                calls.commit.assert_not_called()
+                calls.prepare_signature.assert_not_called()
+
+    def test_regenerate_and_send_rejects_locked_requests_and_existing_signatures(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+        for state, signature in (
+            ("preparing", False), ("queued", False), ("completed", False),
+            ("execution_error", False), ("awaiting_signature", mock.Mock(id=7)),
+        ):
+            request.state = state
+            request.signature_process_id = signature
+            with self.assertRaises(osv.except_osv):
+                self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+        calls.regenerate_documents.assert_not_called()
+        calls.prepare_signature.assert_not_called()
+        calls.send_sign_email.assert_not_called()
+
+    def test_regenerate_and_send_rejects_card_payment_without_token(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+        request.payload = {"payment_type": "tpv"}
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+        calls.regenerate_documents.assert_not_called()
+        calls.prepare_signature.assert_not_called()
+        calls.send_sign_email.assert_not_called()
+
+    def test_regenerate_and_send_accepts_completed_card_payment(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+        request.payload = {"payment_type": "tpv"}
+        request.creditcard_token = "paid-token"
+        self.assertTrue(self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42]))
+        calls.regenerate_documents.assert_called_once()
+        calls.prepare_signature.assert_called_once()
+        calls.send_sign_email.assert_called_once()
+
+    def test_regenerate_and_send_does_not_repeat_after_signature_or_email_attempt(self):
+        for email_fails in (False, True):
+            cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+
+            def prepare_signature(*args, **kwargs):
+                request.signature_process_id = mock.Mock(id=7)
+
+            calls.prepare_signature.side_effect = prepare_signature
+            if email_fails:
+                calls.send_sign_email.side_effect = ValueError("email failed")
+                with self.assertRaises(ValueError):
+                    self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+            else:
+                self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+            with self.assertRaises(osv.except_osv):
+                self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+            calls.regenerate_documents.assert_called_once()
+            calls.prepare_signature.assert_called_once()
+            calls.send_sign_email.assert_called_once()
+
+    def test_regenerate_and_send_rejects_another_running_combined_action(self):
+        cursor, request, lock_cursor, calls = self._mock_combined_document_action()
+        lock_cursor.fetchone.return_value = (False,)
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.regenerate_and_send_signature(cursor, self.uid, [42])
+        calls.regenerate_documents.assert_not_called()
+        calls.prepare_signature.assert_not_called()
+        calls.send_sign_email.assert_not_called()
+
     def test_form_groups_actions_with_documents_and_keeps_warnings_visible(self):
         view_path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
@@ -52,9 +175,16 @@ class TestHolderChangeRequest(testing.OOTestCase):
             self.assertEqual(len(documents_page.xpath(".//field[@name='%s']" % name)), 1)
         self.assertEqual(
             [button.get("name") for button in documents_page.xpath(".//button")],
-            ["regenerate_documents", "prepare_signature", "send_sign_email",
+            ["regenerate_documents", "regenerate_and_send_signature",
+             "prepare_signature", "send_sign_email",
              "cancel_signature_for_correction"],
         )
+        regenerate = documents_page.xpath(".//button[@name='regenerate_documents']")[0]
+        regenerate_and_send = documents_page.xpath(
+            ".//button[@name='regenerate_and_send_signature']"
+        )[0]
+        self.assertIs(regenerate.getparent(), regenerate_and_send.getparent())
+        self.assertIn("correu", regenerate_and_send.get("confirm"))
         self.assertFalse(form.xpath("./notebook/page[1]//button"))
         for name in ("documents_pending", "error_code", "error_message"):
             nodes = form.xpath(".//field[@name='%s']" % name)
@@ -98,6 +228,9 @@ class TestHolderChangeRequest(testing.OOTestCase):
                         ("regenerate_documents", not signature and state in (
                             "received", "validation_error", "awaiting_payment",
                             "awaiting_signature",
+                        )),
+                        ("regenerate_and_send_signature", not signature and state in (
+                            "received", "validation_error", "awaiting_signature",
                         )),
                         ("prepare_signature", not signature and not pending
                          and state == "awaiting_signature"),

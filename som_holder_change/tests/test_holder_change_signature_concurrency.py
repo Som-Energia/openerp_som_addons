@@ -14,6 +14,7 @@ import pooler
 import psycopg2
 from destral import testing
 from destral.transaction import Transaction
+from osv import osv
 
 
 class TestHolderChangeSignatureConcurrency(testing.OOTestCase):
@@ -35,7 +36,7 @@ class TestHolderChangeSignatureConcurrency(testing.OOTestCase):
         self.request_id = self.request_obj.create(self.cursor, self.uid, {
             "polissa_id": polissa_id, "cups": self.cups, "owner_change_type": "T",
             "state": "awaiting_signature", "contract_pdf": b"JVBERi0xLjQ=",
-            "payload": {"contract_owner": {"lang": "en_US"}},
+            "payload": {"payment_type": "remesa", "contract_owner": {"lang": "en_US"}},
         })
         self.process_values = {
             "subject": self.subject, "provider": "signaturit", "lang": "en_US",
@@ -73,6 +74,38 @@ class TestHolderChangeSignatureConcurrency(testing.OOTestCase):
 
     def test_concurrent_signing_starts_existing_process_only_once(self):
         self._check_concurrent_signing(existing_process=True)
+
+    def test_combined_action_lock_survives_commits_until_email_step_finishes(self):
+        def commit_and_reject_second_action(cursor, uid, ids, context=None):
+            cursor.commit()
+            with self.db.cursor() as another_cursor:
+                with self.assertRaises(osv.except_osv):
+                    self.request_obj.regenerate_and_send_signature(
+                        another_cursor, uid, ids, context=context
+                    )
+            return True
+
+        with mock.patch.object(
+            self.request_obj, "regenerate_documents",
+            side_effect=commit_and_reject_second_action,
+        ) as regenerate:
+            with mock.patch.object(
+                self.request_obj, "prepare_signature",
+                side_effect=commit_and_reject_second_action,
+            ) as prepare:
+                with mock.patch.object(self.request_obj, "send_sign_email") as send:
+                    self.assertTrue(self.request_obj.regenerate_and_send_signature(
+                        self.cursor, self.uid, [self.request_id]
+                    ))
+        regenerate.assert_called_once()
+        prepare.assert_called_once()
+        send.assert_called_once()
+        with self.db.cursor() as another_cursor:
+            another_cursor.execute(
+                "SELECT pg_try_advisory_xact_lock(hashtext(%s), %s)",
+                ("som.holder.change.regenerate_and_send", self.request_id),
+            )
+            self.assertTrue(another_cursor.fetchone()[0], "Action lock was not released")
 
     def _check_concurrent_signing(self, existing_process):
         if existing_process:

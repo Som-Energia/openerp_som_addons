@@ -2321,6 +2321,84 @@ class TestHolderChangeWww(testing.OOTestCase):
         self.assertEqual(contract.titular.name, "Nova Titular, Corregida")
         self.assertEqual(contract.direccio_notificacio.email, "corrected@example.com")
 
+    def test_combined_action_regenerates_corrected_documents_and_sends_one_email(self):
+        response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = response["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_email": "corrected@example.com",
+        })
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        mailbox_obj = self.openerp.pool.get("poweremail.mailbox")
+
+        def start_provider(cursor, uid, ids, context=None):
+            process_obj.write(cursor, uid, ids, {
+                "status": "wait", "signature_id": "provider-combined",
+                "signature_url": "https://app.signaturit.com/document/combined",
+            })
+            return True
+
+        with mock.patch.object(process_obj, "start", side_effect=start_provider) as start:
+            with mock.patch.object(process_obj, "send_poweremail") as generate_email:
+                with mock.patch.object(mailbox_obj, "search", return_value=[9]):
+                    with mock.patch.object(mailbox_obj, "send_this_mail") as send:
+                        self.assertTrue(self.request_obj.regenerate_and_send_signature(
+                            self.cursor, self.uid, [request_id]
+                        ))
+                        with self.assertRaises(osv.except_osv):
+                            self.request_obj.regenerate_and_send_signature(
+                                self.cursor, self.uid, [request_id]
+                            )
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending)
+        self.assertTrue(request.contract_pdf)
+        self.assertTrue(request.mandate_pdf)
+        self.assertEqual(request.state, "awaiting_signature")
+        self.assertFalse(request.result_polissa_id)
+        self.assertFalse(request.switching_id)
+        self.assertEqual(request.signature_process_id.recipients[0].email, "corrected@example.com")
+        self.assertEqual(self.simulate_holder_change.call_count, 2)
+        start.assert_called_once()
+        generate_email.assert_called_once()
+        send.assert_called_once_with(self.cursor, self.uid, [9], context=None)
+
+    def test_combined_action_preserves_regeneration_error_without_starting_signature(self):
+        response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = response["request_id"]
+        with mock.patch.object(
+            self.request_obj, "_simulate_holder_change", side_effect=ValueError("broken report")
+        ):
+            with mock.patch.object(self.request_obj, "prepare_signature") as prepare:
+                with mock.patch.object(self.request_obj, "send_sign_email") as send:
+                    self.request_obj.regenerate_and_send_signature(
+                        self.cursor, self.uid, [request_id]
+                    )
+        prepare.assert_not_called()
+        send.assert_not_called()
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertEqual(request.state, "validation_error")
+        self.assertTrue(request.documents_pending)
+        self.assertFalse(request.signature_process_id)
+        self.assertIn("broken report", request.error_message)
+
+    def test_combined_action_preserves_documents_on_provider_failure_without_email(self):
+        response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = response["request_id"]
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        with mock.patch.object(
+            process_obj, "start", side_effect=ValueError("provider unavailable")
+        ):
+            with mock.patch.object(self.request_obj, "send_sign_email") as send:
+                with self.assertRaises(ValueError):
+                    self.request_obj.regenerate_and_send_signature(
+                        self.cursor, self.uid, [request_id]
+                    )
+        send.assert_not_called()
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending)
+        self.assertTrue(request.contract_pdf)
+        self.assertTrue(request.signature_process_id)
+        self.assertFalse(request.signature_process_id.signature_id)
+
     def test_failed_regeneration_keeps_request_dirty_and_can_be_retried(self):
         result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
         request_id = result["request_id"]

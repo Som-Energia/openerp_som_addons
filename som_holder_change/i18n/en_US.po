@@ -6,6 +6,30 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: view:som.holder.change.request:0
+msgid "Regenerar i enviar a signar"
+msgstr "Regenerate and send for signature"
+
+#: view:som.holder.change.request:0
+msgid "Es regeneraran els documents i s'enviarà el correu per signar. Vols continuar?"
+msgstr "The documents will be regenerated and the signing email will be sent. Continue?"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Request busy"
+msgstr "Request busy"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The documents are already being regenerated and sent for signing."
+msgstr "The documents are already being regenerated and sent for signing."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Payment required"
+msgstr "Payment required"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Complete the card payment before regenerating and sending for signature."
+msgstr "Complete the card payment before regenerating and sending for signature."
+
+#: view:som.holder.change.request:0
 msgid "Documents pendents de regenerar."
 msgstr "Documents pending regeneration."
 
