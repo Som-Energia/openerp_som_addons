@@ -4,6 +4,7 @@ from __future__ import absolute_import
 from datetime import date, datetime, timedelta
 import time
 
+from dateutil.relativedelta import relativedelta
 from destral import testing
 import mock
 from polissa_base import polissa_base
@@ -107,7 +108,7 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
         after = polissa_obj.read(
             self.cursor, self.uid, polissa_id,
             ["llista_preu", "category_id", "data_firma_contracte",
-             "modcontractual_activa"],
+             "modcontractual_activa", "next_pricelist_id", "data_renovacio"],
         )
         self.assertEqual(after["llista_preu"][0], target_id)
         self.assertEqual(after["modcontractual_activa"][0], modcon_id)
@@ -117,6 +118,15 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
         expected = set(categories_before)
         if enter_social:
             expected.add(category_id)
+            self.assertEqual(
+                after["next_pricelist_id"] and after["next_pricelist_id"][0],
+                previous_id,
+            )
+            anniversary = datetime.strptime(vals["data_inici"], "%Y-%m-%d")
+            anniversary += relativedelta(years=1)
+            self.assertEqual(
+                after["data_renovacio"], anniversary.strftime("%Y-%m-%d"),
+            )
         elif social_price and not (company and has_social):
             expected.discard(category_id)
         self.assertEqual(
@@ -144,7 +154,7 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
     def test_apply_noncompany_social_price_exit_removes_only_social_category(self):
         self._assert_applied_categories(company=False, social_price=True)
 
-    def test_apply_mapped_social_price_adds_category(self):
+    def test_apply_social_price_adds_category_and_schedules_renewal(self):
         self._assert_applied_categories(company=False, enter_social=True)
 
     def test_apply_business_without_social_category_does_not_gain_it(self):

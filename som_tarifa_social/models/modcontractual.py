@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+from datetime import datetime
+
+from dateutil.relativedelta import relativedelta
 from osv import osv
 
 
@@ -37,15 +40,22 @@ class GiscedataPolissaModcontractual(osv.osv):
         )
         add_category = 4
         remove_category = 3
+        polissa_vals = {}
         if target_pricelist_id in social_ids:
             category_command = (add_category, category_id)
+            if previous_pricelist_id and previous_pricelist_id not in social_ids:
+                anniversary = datetime.strptime(modcon.data_inici, "%Y-%m-%d")
+                anniversary += relativedelta(years=1)
+                polissa_vals.update({
+                    "next_pricelist_id": previous_pricelist_id,
+                    "data_renovacio": anniversary.strftime("%Y-%m-%d"),
+                })
         elif not preserve_company_social and previous_pricelist_id in social_ids:
             category_command = (remove_category, category_id)
         else:
             return result
-        polissa_obj.write(cursor, uid, [target_polissa_id], {
-            "category_id": [category_command],
-        })
+        polissa_vals["category_id"] = [category_command]
+        polissa_obj.write(cursor, uid, [target_polissa_id], polissa_vals)
         return result
 
     def renovar(self, cursor, uid, ids, context=None):
