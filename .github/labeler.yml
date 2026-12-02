@@ -27,6 +27,8 @@ account_analytic_som:
 -  account_analytic_som/**
 som_account_invoice_pending:
 -  som_account_invoice_pending/**
+som_account_move_reversal:
+-  som_account_move_reversal/**
 som_atc:
 -  som_atc/**
 som_autofactura:
