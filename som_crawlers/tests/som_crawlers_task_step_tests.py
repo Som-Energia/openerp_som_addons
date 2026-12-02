@@ -1,10 +1,16 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import os
+import shutil
+import tempfile
+
+import mock
 from destral import testing
 from destral.transaction import Transaction
-import mock
-import os
+
+from som_crawlers.api_downloaders import BaseApiDownloader
+from som_crawlers.api_downloaders.iberdrola import Iberdrola
 
 
 class SomCrawlersTaskStepTests(testing.OOTestCase):
@@ -108,3 +114,47 @@ class SomCrawlersTaskStepTests(testing.OOTestCase):
                 retailer_cdos="0762",
             )
             get_instance.return_value.start.assert_called_once_with()
+
+    def test_download_api_files_uses_own_portal_and_shared_iberdrola_config(self):
+        output_path = tempfile.mkdtemp(prefix='test-ide-portals-')
+        self.addCleanup(shutil.rmtree, output_path)
+        downloaded = []
+
+        def set_local_output(downloader, config):
+            downloader.config = config
+            directory = os.path.join(output_path, downloader.name)
+            os.mkdir(directory)
+            downloader.target_filename = os.path.join(directory, 'files.zip')
+
+        def download_zip(downloader):
+            downloaded.append((downloader.config.id, downloader.cod_portal))
+            downloader.session.close()
+            with open(downloader.target_filename, 'wb') as output:
+                output.write(b'downloaded file')
+
+        with Transaction().start(self.database) as txn:
+            cursor, uid = txn.cursor, txn.user
+            config_id = self.model_data.get_object_reference(
+                cursor, uid, 'som_crawlers', 'iberdrola_api_conf'
+            )[1]
+            result_id = self.model_data.get_object_reference(
+                cursor, uid, 'som_crawlers', 'demo_result_1'
+            )[1]
+            for portal, code in (('conquense', '0032'), ('anselmo', '0118')):
+                step_id = self.model_data.get_object_reference(
+                    cursor, uid, 'som_crawlers', 'pas_descarregar_{}_api_f1'.format(portal)
+                )[1]
+                with mock.patch.object(
+                    BaseApiDownloader, '__init__', autospec=True, side_effect=set_local_output,
+                ), mock.patch.object(
+                    Iberdrola, 'start', autospec=True, side_effect=download_zip,
+                ), mock.patch.object(
+                    self.task_step, 'get_output_path', return_value=output_path,
+                ), mock.patch.object(self.task_step, 'attach_file', return_value=False) as attach:
+                    self.task_step.download_api_files(cursor, uid, step_id, result_id)
+
+                self.assertEqual(downloaded[-1], (config_id, code))
+                attach.assert_called_once_with(
+                    cursor, uid, os.path.join(output_path, portal + '_f1'),
+                    'files.zip', result_id, None,
+                )
