@@ -226,7 +226,7 @@ class TestHolderChangeRequest(testing.OOTestCase):
                     }
                     for name, expected in (
                         ("regenerate_documents", not signature and state in (
-                            "received", "validation_error", "awaiting_payment",
+                            "received", "preparing", "validation_error", "awaiting_payment",
                             "awaiting_signature",
                         )),
                         ("regenerate_and_send_signature", not signature and state in (

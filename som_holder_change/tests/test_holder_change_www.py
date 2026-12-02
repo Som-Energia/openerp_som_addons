@@ -2399,6 +2399,32 @@ class TestHolderChangeWww(testing.OOTestCase):
         self.assertTrue(request.signature_process_id)
         self.assertFalse(request.signature_process_id.signature_id)
 
+    def test_regeneration_recovers_abandoned_preparation_without_unlocking_holder_edits(self):
+        response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = response["request_id"]
+        # Reproduce the durable marker left after an interrupted preparation.
+        self.cursor.execute(
+            "UPDATE som_holder_change_request SET state = 'preparing', "
+            "documents_pending = TRUE, contract_pdf = NULL, mandate_pdf = NULL "
+            "WHERE id = %s", (request_id,),
+        )
+        with self.assertRaises(osv.except_osv):
+            self.request_obj.write(self.cursor, self.uid, [request_id], {
+                "titular_email": "must-not-change@example.com",
+            })
+        self.assertTrue(self.request_obj.regenerate_documents(
+            self.cursor, self.uid, [request_id]
+        ))
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertEqual(request.state, "awaiting_signature")
+        self.assertFalse(request.documents_pending)
+        self.assertTrue(request.contract_pdf)
+        self.assertTrue(request.mandate_pdf)
+        self.assertFalse(request.signature_process_id)
+        self.assertFalse(request.result_polissa_id)
+        self.assertFalse(request.switching_id)
+        self.assertEqual(self.simulate_holder_change.call_count, 2)
+
     def test_failed_regeneration_keeps_request_dirty_and_can_be_retried(self):
         result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
         request_id = result["request_id"]

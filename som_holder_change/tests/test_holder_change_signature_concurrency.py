@@ -218,3 +218,129 @@ class TestHolderChangeSignatureConcurrency(testing.OOTestCase):
                 cursor.rollback()
             else:
                 self.fail("Signature startup must also prevent concurrent holder corrections")
+
+    def test_interrupted_preparation_can_be_retried_after_transaction_rollback(self):
+        class WorkerStopped(BaseException):
+            pass
+
+        self.cursor.execute(
+            "UPDATE som_holder_change_request SET state = 'received' WHERE id = %s",
+            (self.request_id,),
+        )
+        self.cursor.commit()
+        with mock.patch.object(self.request_obj, "_reserve_references"):
+            with mock.patch.object(
+                self.request_obj, "_simulate_holder_change", side_effect=WorkerStopped
+            ):
+                with self.assertRaises(WorkerStopped):
+                    self.request_obj.prepare(self.cursor, self.uid, self.request_id)
+        # A terminated RPC loses everything after the durable preparing marker.
+        self.cursor.rollback()
+        with self.db.cursor() as another_cursor:
+            request = self.request_obj.read(
+                another_cursor, self.uid, self.request_id, ["state", "documents_pending"]
+            )
+            self.assertEqual(request["state"], "preparing")
+            self.assertTrue(request["documents_pending"])
+            with mock.patch.object(self.request_obj, "_reserve_references"):
+                with mock.patch.object(
+                    self.request_obj, "_simulate_holder_change",
+                    return_value={"contract_pdf": b"JVBERi1yZXRyeQ=="},
+                ) as simulate:
+                    self.request_obj.prepare(another_cursor, self.uid, self.request_id)
+            simulate.assert_called_once()
+            request = self.request_obj.read(
+                another_cursor, self.uid, self.request_id, ["state", "documents_pending"]
+            )
+            self.assertEqual(request["state"], "awaiting_signature")
+            self.assertFalse(request["documents_pending"])
+
+    def test_live_preparation_rejects_prepare_and_regenerate_after_internal_commit(self):
+        self.cursor.execute(
+            "UPDATE som_holder_change_request SET state = 'received' WHERE id = %s",
+            (self.request_id,),
+        )
+        self.cursor.commit()
+
+        def simulate(cursor, uid, request_id, context=None):
+            with self.db.cursor() as another_cursor:
+                # The busy marker is visible, but the live preparation owns
+                # the independent lock even after its main cursor committed.
+                self.assertEqual(self.request_obj.read(
+                    another_cursor, uid, request_id, ["state"]
+                )["state"], "preparing")
+                for action, ids in (
+                    (self.request_obj.prepare, request_id),
+                    (self.request_obj.regenerate_documents, [request_id]),
+                ):
+                    with self.assertRaises(osv.except_osv) as error:
+                        action(another_cursor, uid, ids, context=context)
+                    self.assertEqual(error.exception.name, "Request busy")
+                    another_cursor.rollback()
+            return {"contract_pdf": b"JVBERi1saXZl"}
+
+        with mock.patch.object(self.request_obj, "_reserve_references"):
+            with mock.patch.object(
+                self.request_obj, "_simulate_holder_change", side_effect=simulate
+            ) as simulation:
+                self.request_obj.prepare(self.cursor, self.uid, self.request_id)
+        simulation.assert_called_once()
+
+    def test_failed_preparation_recovery_releases_lock_for_another_retry(self):
+        self.cursor.execute(
+            "UPDATE som_holder_change_request SET state = 'preparing', "
+            "documents_pending = TRUE WHERE id = %s", (self.request_id,),
+        )
+        self.cursor.commit()
+        with mock.patch.object(self.request_obj, "_validate_holder_for_documents"):
+            with mock.patch.object(self.request_obj, "_reserve_references"):
+                with mock.patch.object(
+                    self.request_obj, "_simulate_holder_change",
+                    side_effect=ValueError("broken PDF"),
+                ):
+                    self.request_obj.regenerate_documents(
+                        self.cursor, self.uid, [self.request_id]
+                    )
+        request = self.request_obj.read(
+            self.cursor, self.uid, self.request_id,
+            ["state", "documents_pending", "error_message"],
+        )
+        self.assertEqual(request["state"], "validation_error")
+        self.assertTrue(request["documents_pending"])
+        self.assertIn("broken PDF", request["error_message"])
+        self.cursor.commit()
+        with self.db.cursor() as another_cursor:
+            with mock.patch.object(self.request_obj, "_reserve_references"):
+                with mock.patch.object(
+                    self.request_obj, "_simulate_holder_change",
+                    return_value={"contract_pdf": b"JVBERi1yZXRyeQ=="},
+                ):
+                    self.request_obj.prepare(another_cursor, self.uid, self.request_id)
+            self.assertEqual(self.request_obj.read(
+                another_cursor, self.uid, self.request_id, ["state"]
+            )["state"], "awaiting_signature")
+
+    def test_preparation_recovery_rejects_a_linked_signature(self):
+        process_id = self.process_obj.create(self.cursor, self.uid, self.process_values)
+        self.request_obj.write(
+            self.cursor, self.uid, [self.request_id], {"signature_process_id": process_id}
+        )
+        self.cursor.execute(
+            "UPDATE som_holder_change_request SET state = 'preparing' WHERE id = %s",
+            (self.request_id,),
+        )
+        self.cursor.commit()
+        with mock.patch.object(self.request_obj, "_simulate_holder_change") as simulate:
+            for action, ids in (
+                (self.request_obj.prepare, self.request_id),
+                (self.request_obj.regenerate_documents, [self.request_id]),
+            ):
+                with self.db.cursor() as another_cursor:
+                    with self.assertRaises(osv.except_osv):
+                        action(another_cursor, self.uid, ids)
+        simulate.assert_not_called()
+        request = self.request_obj.read(
+            self.cursor, self.uid, self.request_id, ["state", "signature_process_id"]
+        )
+        self.assertEqual(request["state"], "preparing")
+        self.assertEqual(request["signature_process_id"][0], process_id)

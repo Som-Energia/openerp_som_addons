@@ -5,6 +5,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request documents are already being prepared. Try again when it finishes."
+msgstr "The request documents are already being prepared. Try again when it finishes."
+
 #: view:som.holder.change.request:0
 msgid "Regenerar i enviar a signar"
 msgstr "Regenerate and send for signature"

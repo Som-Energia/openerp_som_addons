@@ -5,6 +5,7 @@ import base64
 import json
 import logging
 import pooler
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
 from uuid import uuid4
@@ -128,17 +129,21 @@ class SomHolderChangeRequest(osv.osv):
 
     def prepare(self, cursor, uid, request_id, context=None):
         request_id = self._one_id(request_id)
-        self._lock_requests(cursor, [request_id])
-        request = self.browse(cursor, uid, request_id, context=context)
-        if request.state not in ("received", "validation_error", "awaiting_payment"):
-            raise osv.except_osv(_("Invalid request state"), _(
-                "The request cannot be prepared in its current state."))
-        if self._payment_method(request) == "tpv" and not request.documents_pending:
-            if request.creditcard_token:
-                return self._finalize_card_reports(cursor, uid, request_id, context=context)
-            if request.report_snapshot:
-                return True
-        return self._prepare_documents(cursor, uid, request_id, context=context)
+        with self._document_preparation_lock(cursor, request_id):
+            self._lock_requests(cursor, [request_id])
+            request = self.browse(cursor, uid, request_id, context=context)
+            if request.state not in (
+                "received", "preparing", "validation_error", "awaiting_payment",
+            ):
+                raise osv.except_osv(_("Invalid request state"), _(
+                    "The request cannot be prepared in its current state."))
+            self._check_holder_editable(request, allow_preparing=True)
+            if self._payment_method(request) == "tpv" and not request.documents_pending:
+                if request.creditcard_token:
+                    return self._finalize_card_reports(cursor, uid, request_id, context=context)
+                if request.report_snapshot:
+                    return True
+            return self._prepare_documents(cursor, uid, request_id, context=context)
 
     def set_card_data(self, cursor, uid, request_id, card_values, context=None):
         request_id = self._one_id(request_id)
@@ -1431,10 +1436,14 @@ class SomHolderChangeRequest(osv.osv):
             (tuple(ids),),
         )
 
-    def _check_holder_editable(self, request):
-        if request.state not in (
+    def _check_holder_editable(self, request, allow_preparing=False):
+        editable_states = (
             "received", "validation_error", "awaiting_payment", "awaiting_signature",
-        ):
+        )
+        # Only preparation entry points holding the independent lock opt in.
+        if allow_preparing:
+            editable_states += ("preparing",)
+        if request.state not in editable_states:
             raise osv.except_osv(_("Holder data locked"), _(
                 "Holder data cannot be edited while preparing, processing or after completion."))
         if request.signature_process_id:
@@ -1564,19 +1573,20 @@ class SomHolderChangeRequest(osv.osv):
 
     def regenerate_documents(self, cursor, uid, ids, context=None):
         request_id = self._one_id(ids)
-        self._lock_requests(cursor, [request_id])
-        request = self.browse(cursor, uid, request_id, context=context)
-        self._check_holder_editable(request)
-        self._validate_holder_for_documents(cursor, uid, request, context=context)
-        try:
-            self._prepare_documents(cursor, uid, request_id, context=context)
-        except Exception as error:
-            logger.exception("Document regeneration failed for request %s", request_id)
-            cursor.rollback()
-            super(SomHolderChangeRequest, self).write(cursor, uid, [request_id], {
-                "state": "validation_error", "error_code": "SIMULATION_ERROR",
-                "error_message": str(error), "documents_pending": True,
-            }, context=context)
+        with self._document_preparation_lock(cursor, request_id):
+            self._lock_requests(cursor, [request_id])
+            request = self.browse(cursor, uid, request_id, context=context)
+            self._check_holder_editable(request, allow_preparing=True)
+            self._validate_holder_for_documents(cursor, uid, request, context=context)
+            try:
+                self._prepare_documents(cursor, uid, request_id, context=context)
+            except Exception as error:
+                logger.exception("Document regeneration failed for request %s", request_id)
+                cursor.rollback()
+                super(SomHolderChangeRequest, self).write(cursor, uid, [request_id], {
+                    "state": "validation_error", "error_code": "SIMULATION_ERROR",
+                    "error_message": str(error), "documents_pending": True,
+                }, context=context)
         return True
 
     def cancel_signature_for_correction(self, cursor, uid, ids, context=None):
@@ -1682,6 +1692,22 @@ class SomHolderChangeRequest(osv.osv):
             self.prepare_signature(cursor, uid, [request_id], context=context)
             self.send_sign_email(cursor, uid, [request_id], context=context)
         return True
+
+    @contextmanager
+    def _document_preparation_lock(self, cursor, request_id):
+        # The primary cursor commits before simulation. Separate ownership
+        # survives that commit, but disappears automatically if the worker dies.
+        # Acquire before row locks, then re-read the state under the row lock.
+        with pooler.get_db(cursor.dbname).cursor() as preparation_cursor:
+            preparation_cursor.execute(
+                "SELECT pg_try_advisory_xact_lock(hashtext(%s), %s)",
+                ("som.holder.change.prepare_documents", request_id),
+            )
+            if not preparation_cursor.fetchone()[0]:
+                raise osv.except_osv(_("Request busy"), _(
+                    "The request documents are already being prepared. Try again when it finishes."
+                ))
+            yield
 
     _columns = {
         "create_date": fields.datetime("Creation date", readonly=True),

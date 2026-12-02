@@ -103,7 +103,7 @@
                                     <button name="regenerate_documents" type="object"
                                             string="Regenerar documents" icon="gtk-refresh"
                                             colspan="2"
-                                            attrs="{'invisible': [('state', 'not in', ['received', 'validation_error', 'awaiting_payment', 'awaiting_signature'])]}"
+                                            attrs="{'invisible': [('state', 'not in', ['received', 'preparing', 'validation_error', 'awaiting_payment', 'awaiting_signature'])]}"
                                             confirm="Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."/>
                                     <button name="regenerate_and_send_signature" type="object"
                                             string="Regenerar i enviar a signar" icon="mail-fast"
