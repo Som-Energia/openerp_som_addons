@@ -56,6 +56,8 @@ class GiscedataPolissaModcontractual(osv.osv):
             return result
         polissa_vals["category_id"] = [category_command]
         polissa_obj.write(cursor, uid, [target_polissa_id], polissa_vals)
+        if polissa_vals.get("next_pricelist_id"):
+            self.send_social_activation_email(cursor, uid, target_polissa_id)
         return result
 
     def renovar(self, cursor, uid, ids, context=None):
@@ -92,6 +94,15 @@ class GiscedataPolissaModcontractual(osv.osv):
 
         return super(GiscedataPolissaModcontractual, self).renovar(
             cursor, uid, regular_modcon_ids, context=context
+        )
+
+    def send_social_activation_email(self, cursor, uid, polissa_id, context=None):
+        template_id = self.pool.get("ir.model.data").get_object_reference(
+            cursor, uid, "som_tarifa_social", "social_activation_email",
+        )[1]
+        ctx = dict(context or {}, prefetch=False)
+        return self.pool.get("poweremail.templates").generate_mail(
+            cursor, uid, template_id, polissa_id, context=ctx,
         )
 
 

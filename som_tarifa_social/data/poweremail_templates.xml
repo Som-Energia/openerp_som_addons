@@ -21,6 +21,19 @@
                 ]]>
             </field>
         </record>
+        <record model="poweremail.templates" id="social_activation_email">
+            <field name="name">[TARIFA SOCIAL] E-mail Activació</field>
+            <field name="object_name" model="ir.model" search="[('model', '=', 'giscedata.polissa')]"/>
+            <field name="model_int_name">giscedata.polissa</field>
+            <field name="def_to">${object.direccio_pagament.email}</field>
+            <field name="def_subject">La teva tarifa social ja està activada</field>
+            <field name="template_language">mako</field>
+            <field name="lang">${object.titular.lang}</field>
+            <field name="enforce_from_account" model="poweremail.core_accounts" search="[('name', '=', 'Som Energia - Modificacions')]"/>
+            <field name="save_to_drafts" eval="False"/>
+            <field name="send_immediately" eval="False"/>
+            <field name="def_body_text"><![CDATA[<p>La modificació del contracte ${object.name} amb tarifa social ja s'ha activat.</p>]]></field>
+        </record>
         <record model="poweremail.templates" id="anti_social_email">
             <field name="name">[🫂 TARIFA SOCIAL] E-mail Sortida</field>
             <field name="object_name" model="ir.model" search="[('model', '=', 'giscedata.polissa')]"/>

@@ -9,6 +9,16 @@ msgid "End"
 msgstr ""
 
 #. module: som_tarifa_social
+#: model:poweremail.templates,def_subject:som_tarifa_social.social_activation_email
+msgid "La teva tarifa social ja està activada"
+msgstr ""
+
+#. module: som_tarifa_social
+#: model:poweremail.templates,def_body_text:som_tarifa_social.social_activation_email
+msgid "<p>La modificació del contracte ${object.name} amb tarifa social ja s'ha activat.</p>"
+msgstr ""
+
+#. module: som_tarifa_social
 #: model:poweremail.templates,def_subject:som_tarifa_social.anti_social_email
 #: model:poweremail.templates,def_subject:som_tarifa_social.social_email
 msgid "Entrada a la tarifa social"

@@ -12,6 +12,12 @@ class TestPolissa(testing.OOTestCaseWithCursor):
         self.imd_obj = self.openerp.pool.get("ir.model.data")
         self.pol_obj = self.openerp.pool.get("giscedata.polissa")
         super(TestPolissa, self).setUp()
+        patcher = mock.patch.object(
+            self.openerp.pool.get("giscedata.polissa.modcontractual"),
+            "send_social_activation_email",
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         # Tarifes normals
         self.pp_periodes_peninsula_id = self.imd_obj.get_object_reference(

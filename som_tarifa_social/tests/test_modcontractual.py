@@ -15,7 +15,8 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
 
     def _assert_applied_categories(self, company=True, change_price=False,
                                    social_price=False, enter_social=False,
-                                   override_policy=False, has_social=True):
+                                   override_policy=False, has_social=True,
+                                   keep_social=False):
         polissa_obj = self.openerp.pool.get("giscedata.polissa")
         modcon_obj = self.openerp.pool.get("giscedata.polissa.modcontractual")
         imd_obj = self.openerp.pool.get("ir.model.data")
@@ -64,7 +65,7 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
                 self.cursor, self.uid, regular_id,
                 {"name": "Another ordinary indexed price"},
             )
-        if social_price:
+        if social_price and not keep_social:
             target_id = regular_id
         if enter_social:
             target_id = social_id
@@ -100,10 +101,20 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
             before["data_firma_contracte"], "2000-01-01 00:00:00",
         )
 
+        self.generate_mail.assert_not_called()
         modcon_obj.aplicar_modificacio(
             self.cursor, self.uid, modcon_id,
             polissa_id=polissa_id if override_policy else None,
         )
+        if enter_social:
+            self.assertEqual(self.generate_mail.call_count, 1)
+            self.generate_mail.assert_called_once_with(
+                self.cursor, self.uid,
+                reference("som_tarifa_social", "social_activation_email"),
+                polissa_id, context={"prefetch": False},
+            )
+        else:
+            self.generate_mail.assert_not_called()
 
         after = polissa_obj.read(
             self.cursor, self.uid, polissa_id,
@@ -127,7 +138,7 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
             self.assertEqual(
                 after["data_renovacio"], anniversary.strftime("%Y-%m-%d"),
             )
-        elif social_price and not (company and has_social):
+        elif social_price and not keep_social and not (company and has_social):
             expected.discard(category_id)
         self.assertEqual(
             category_id in after["category_id"], category_id in expected,
@@ -809,3 +820,14 @@ class TestModcontractual(testing.OOTestCaseWithCursor):
 
     def test_renovar_indexed_social_expiry_in_canaries(self):
         self._assert_insular_social_expiry("canaries", "index")
+
+    def setUp(self):
+        super(TestModcontractual, self).setUp()
+        patcher = mock.patch.object(
+            self.openerp.pool.get("poweremail.templates"), "generate_mail",
+        )
+        self.generate_mail = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_apply_social_to_social_does_not_send_activation_mail(self):
+        self._assert_applied_categories(social_price=True, keep_social=True)

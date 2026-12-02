@@ -2,6 +2,7 @@
 from __future__ import absolute_import
 
 from destral import testing
+import mock
 
 
 class TestWizardChangeTariff(testing.OOTestCaseWithCursor):
@@ -13,6 +14,9 @@ class TestWizardChangeTariff(testing.OOTestCaseWithCursor):
         self.pol_obj = self.openerp.pool.get("giscedata.polissa")
         self.wiz_obj = self.openerp.pool.get("wizard.change.tariff.social")
         self.modcon_obj = self.openerp.pool.get("giscedata.polissa.modcontractual")
+        patcher = mock.patch.object(self.modcon_obj, "send_social_activation_email")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         self.pp_periodes_regular_id = self._pricelist_id("2.0TD_SOM")
         self.pp_social_periodes_id = self._pricelist_id("2.0TD_SOM_SOCIAL")
