@@ -66,13 +66,14 @@ class GiscedataFacturacioFacturador(osv.osv):
                 res[date_version]['pauvi'] = pricelist_obj.price_get(
                     cursor, uid, [llista_preu_id], pauvi, 1, context=ctx
                 )[llista_preu_id]
-                # res[date_version]['bs3qh'] = reganecu_obj.get_reganecu_components_between_dates(
-                #     cursor, uid, data_inici, data_final, 'BS3', context=ctx
-                # )
-                # res[date_version]['rad3qh'] = reganecu_obj.get_reganecu_components_between_dates(
-                #     cursor, uid, data_inici, data_final, 'RAD3', context=ctx
-                # )
 
+                if pricelist_obj.browse(cursor, uid, llista_preu_id).indexed_formula.name == u'Indexada Periodes':
+                    res[date_version]['periodes'] = {}
+                    periodes = polissa.tarifa.get_periodes_producte('te', context=ctx)
+                    for periode_name, periode_prod_id in periodes.items():
+                        res[date_version]['periodes'][periode_name] = pricelist_obj.price_get(
+                            cursor, uid, [llista_preu_id], periode_prod_id, 1, context=ctx
+                        )[llista_preu_id]
                 if pricelist_obj.browse(cursor, uid, llista_preu_id).indexed_formula.name == u'Indexada Península':
                     # Fem un browse amb la data final per obtenir quina tarifa té
                     polissa = polissa_obj.browse(cursor, uid, polissa_id, context=ctx)
