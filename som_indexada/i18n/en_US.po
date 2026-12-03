@@ -1,0 +1,641 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenERP 5.0 som_indexada\n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"PO-Revision-Date: 2026-12-03 00:00+0000\n"
+"Last-Translator: Som Energia\n"
+"Language-Team: Som Energia\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: som_indexada
+#: model:ir.module.module,description:som_indexada.module_meta_information
+msgid "\n"
+"    "
+msgstr "\n"
+"    "
+
+#. module: som_indexada
+#: model:poweremail.templates,def_body_text:som_indexada.email_activacio_tarifa_indexada
+#: model:poweremail.templates,def_body_text:som_indexada.email_canvi_massiu_k
+#: model:poweremail.templates,def_body_text:som_indexada.email_canvi_tarifa_a_indexada
+msgid "\n"
+"                <!doctype html>\n"
+"                <html>\n"
+"                <head></head>\n"
+"                <body>\n"
+"                Email text\n"
+"                </body>\n"
+"                </html>\n"
+"                \n"
+"            "
+msgstr "\n"
+"                <!doctype html>\n"
+"                <html>\n"
+"                <head></head>\n"
+"                <body>\n"
+"                Email text\n"
+"                </body>\n"
+"                </html>\n"
+"                \n"
+"            "
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:149
+#, python-format
+msgid "\n"
+"Les pòlisses següents han fallat:\n"
+"{}"
+msgstr "\n"
+"The following contracts failed:\n"
+"{}"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_change_to_indexada_multi.py:39
+#, python-format
+msgid "\n"
+"Les pòlisses següents han fallat: {}"
+msgstr "\n"
+"The following contracts failed: {}"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_20td_insular
+msgid "2.0TD (SOM2_INSULAR)"
+msgstr "2.0TD (SOM2_INSULAR)"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_20td_insular
+msgid "2.0TD Periodes Insular"
+msgstr "2.0TD Time-of-use Islands"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_20td_peninsula
+msgid "2.0TD Periodes Península"
+msgstr "2.0TD Time-of-use Mainland"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_20td_peninsula
+msgid "2.0TD_SOM"
+msgstr "2.0TD_SOM"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_30td_insular
+msgid "3.0TD Periodes Insular"
+msgstr "3.0TD Time-of-use Islands"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_30td_peninsula
+msgid "3.0TD Periodes Península"
+msgstr "3.0TD Time-of-use Mainland"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_30td_peninsula
+msgid "3.0TD_SOM"
+msgstr "3.0TD_SOM"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_30td_insular
+msgid "3.0TD_SOM_INSULAR"
+msgstr "3.0TD_SOM_INSULAR"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_61td_insular
+msgid "6.1TD Periodes Insular"
+msgstr "6.1TD Time-of-use Islands"
+
+#. module: som_indexada
+#: model:product.pricelist,nom_comercial:som_indexada.pricelist_periodes_61td_peninsula
+msgid "6.1TD Periodes Península"
+msgstr "6.1TD Time-of-use Mainland"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_61td_peninsula
+msgid "6.1TD_SOM"
+msgstr "6.1TD_SOM"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_periodes_61td_insular
+msgid "6.1TD_SOM_INSULAR"
+msgstr "6.1TD_SOM_INSULAR"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Arxiu CSV"
+msgstr "CSV file"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Atenció: una càrrega correcta substitueix tots els registres de canvis K existents. No carregueu un CSV convertit a €/kWh."
+msgstr "Warning: a successful import replaces all existing K-change records. Do not upload a CSV converted to €/kWh."
+
+#. module: som_indexada
+#: field:wizard.massive.k.change,csv_file:0
+msgid "CSV File"
+msgstr "CSV file"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "CSV amb capçalera i un contracte per fila. Primera columna: número de contracte (conserveu els zeros inicials). Columnes següents: coeficient_k, coeficient_d i/o coeficient_h, segons els valors que vulgueu canviar."
+msgstr "CSV with a header and one contract per row. First column: contract number (keep leading zeros). Following columns: coeficient_k, coeficient_d and/or coeficient_h, depending on the values to change."
+
+#. module: som_indexada
+#: help:wizard.massive.k.change,csv_file:0
+msgid "CSV amb les pòlisses a canviar la K"
+msgstr "CSV listing the contracts whose K is to be changed"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:174
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:206
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:209
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:231
+#, python-format
+msgid "CSV incorrecte"
+msgstr "Invalid CSV"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:63
+#, python-format
+msgid "Cal indicar una data d'activació vàlida."
+msgstr "Enter a valid activation date."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:175
+#, python-format
+msgid "Cal una capçalera Contracte,F_actual,F_nova i un fitxer UTF-8. Les F s'han d'indicar en €/MWh."
+msgstr "A Contracte,F_actual,F_nova header and a UTF-8 file are required. F values must be expressed in €/MWh."
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+msgid "Cancel·lar"
+msgstr "Cancel"
+
+#. module: som_indexada
+#: code:addons/som_indexada/som_polissa_k_change.py:14
+#: model:ir.model,name:som_indexada.model_som_polissa_k_change
+#, python-format
+msgid "Canvi de K de pòlissa"
+msgstr "Contract K change"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Canviar K"
+msgstr "Change K"
+
+#. module: som_indexada
+#: model:ir.actions.act_window,name:som_indexada.action_wizard_massive_k_change
+#: model:ir.ui.menu,name:som_indexada.menu_massive_k_change
+#: view:wizard.massive.k.change:0
+msgid "Canviar K des de CSV"
+msgstr "Change K from CSV"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+#: view:wizard.change.to.indexada.multi:0
+msgid "Canviar a indexada"
+msgstr "Switch to indexed pricing"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+msgid "Canviar a periodes"
+msgstr "Switch to time-of-use pricing"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+msgid "Canviar mode facturació de la polissa"
+msgstr "Change the contract billing mode"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada.multi:0
+msgid "Canviar mode facturació de les polisses   "
+msgstr "Change the contracts' billing mode"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada,change_type:0
+msgid "Change type"
+msgstr "Change type"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada.multi,coeficient_k:0
+msgid "Coeficient K"
+msgstr "K coefficient"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada,polissa_id:0
+msgid "Contracte"
+msgstr "Contract"
+
+#. module: som_indexada
+#: field:wizard.massive.k.change,activation_date:0
+msgid "Data d'activació"
+msgstr "Activation date"
+
+#. module: som_indexada
+#: help:wizard.massive.k.change,activation_date:0
+msgid "Data d'inici de la nova modificació contractual. Pot ser avui o una data futura, com l'1 de gener."
+msgstr "Start date of the new contractual amendment. This can be today or a future date, such as 1 January."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:63
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:67
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:98
+#, python-format
+msgid "Data incorrecta"
+msgstr "Invalid date"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada.multi,info:0
+#: field:wizard.massive.k.change,info:0
+msgid "Description"
+msgstr "Description"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:209
+#, python-format
+msgid "El CSV no conté registres per importar."
+msgstr "The CSV contains no records to import."
+
+#. module: som_indexada
+#: selection:wizard.change.to.indexada,state:0
+#: selection:wizard.change.to.indexada.multi,state:0
+#: selection:wizard.massive.k.change,state:0
+msgid "End"
+msgstr "End"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_change_to_indexada.py:181
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:130
+#, python-format
+msgid "Error"
+msgstr "Error"
+
+#. module: som_indexada
+#: constraint:giscedata.polissa.category:0
+msgid "Error ! No pots crear categories recursives."
+msgstr "Error! You cannot create recursive categories."
+
+#. module: som_indexada
+#: constraint:product.pricelist.item:0
+msgid "Error ! You cannot assign the Main Pricelist as Other Pricelist in PriceList Item!"
+msgstr "Error ! You cannot assign the Main Pricelist as Other Pricelist in PriceList Item!"
+
+#. module: som_indexada
+#: constraint:product.pricelist:0
+msgid "Error: La data inici ofertable ha de ser més petita que la data fi ofertable"
+msgstr "Error: the offer start date must be earlier than the offer end date."
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Es crea una modificació contractual nova per a cada contracte a partir de la data escollida. Avui: canvi immediat. Una data futura: canvi pendent fins a aquella data. Es manté la llista de preus."
+msgstr "A new contractual amendment is created for each contract starting on the selected date. Today: immediate change. A future date: change pending until that date. The price list is retained."
+
+#. module: som_indexada
+#: field:som.polissa.k.change,import_total_anual_antiga_amb_impost:0
+msgid "Estimat Antiga"
+msgstr "Previous estimate"
+
+#. module: som_indexada
+#: field:som.polissa.k.change,import_total_anual_nova_amb_impost:0
+msgid "Estimat Nova"
+msgstr "New estimate"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Exemple de capçalera: contracte;coeficient_k;coeficient_d;coeficient_h"
+msgstr "Example header: contracte;coeficient_k;coeficient_d;coeficient_h"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Exemple de fila: 001234;8.548;0;0 (K de 8,548 €/MWh; D i H de 0 €/MWh)."
+msgstr "Example row: 001234;8.548;0;0 (K of 8.548 €/MWh; D and H of 0 €/MWh)."
+
+#. module: som_indexada
+#: field:wizard.massive.k.change,name:0
+msgid "Filename"
+msgstr "Filename"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+#: view:wizard.change.to.indexada.multi:0
+msgid "Finalitzar"
+msgstr "Finish"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Format del CSV: Contracte (o NIF exacte), F_actual i F_nova. F en €/MWh; exemple: 8,548 equival a 0,008548 €/kWh."
+msgstr "CSV format: Contracte (or exact tax ID), F_actual and F_nova. F in €/MWh; example: 8.548 equals 0.008548 €/kWh."
+
+#. module: som_indexada
+#: selection:wizard.change.to.indexada,change_type:0
+msgid "From index to period"
+msgstr "From indexed to time-of-use pricing"
+
+#. module: som_indexada
+#: selection:wizard.change.to.indexada,change_type:0
+msgid "From period to index"
+msgstr "From time-of-use to indexed pricing"
+
+#. module: som_indexada
+#: selection:wizard.massive.k.change,process_type:0
+msgid "Import K vesrions"
+msgstr "Import K versions"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Importar versions K"
+msgstr "Import K versions"
+
+#. module: som_indexada
+#: model:ir.actions.act_window,name:som_indexada.action_wizard_import_k_version
+#: model:ir.ui.menu,name:som_indexada.menu_massive_k_import
+msgid "Importar versions K des de CSV"
+msgstr "Import K versions from CSV"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Importar versions de K des de CSV"
+msgstr "Import K versions from CSV"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_20td_balears_2024
+msgid "Indexada 2.0TD Balears 2024"
+msgstr "Indexed 2.0TD Balearic Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_20td_canaries_2024
+msgid "Indexada 2.0TD Canàries 2024"
+msgstr "Indexed 2.0TD Canary Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_20td_peninsula_2024
+msgid "Indexada 2.0TD Península 2024"
+msgstr "Indexed 2.0TD Mainland 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_30td_balears_2024
+msgid "Indexada 3.0TD Balears 2024"
+msgstr "Indexed 3.0TD Balearic Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_30td_canaries_2024
+msgid "Indexada 3.0TD Canàries 2024"
+msgstr "Indexed 3.0TD Canary Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_30td_peninsula_2024
+msgid "Indexada 3.0TD Península 2024"
+msgstr "Indexed 3.0TD Mainland 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_30tdve_peninsula_2024
+msgid "Indexada 3.0TDVE Península 2024"
+msgstr "Indexed 3.0TDVE Mainland 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_61td_balears_2024
+msgid "Indexada 6.1TD Balears 2024"
+msgstr "Indexed 6.1TD Balearic Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_61td_canaries_2024
+msgid "Indexada 6.1TD Canàries 2024"
+msgstr "Indexed 6.1TD Canary Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_61td_peninsula_2024
+msgid "Indexada 6.1TD Península 2024"
+msgstr "Indexed 6.1TD Mainland 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_empresa_balears_non_standard_2024
+msgid "Indexada Empresa Balears 2024"
+msgstr "Indexed Business Balearic Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_empresa_canaries_non_standard_2024
+msgid "Indexada Empresa Canàries 2024"
+msgstr "Indexed Business Canary Islands 2024"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_empresa_peninsula_non_standard
+msgid "Indexada Empresa Peninsula"
+msgstr "Indexed Business Mainland"
+
+#. module: som_indexada
+#: model:product.pricelist,name:som_indexada.pricelist_indexada_empresa_peninsula_non_standard_2024
+msgid "Indexada Empresa Peninsula 2024"
+msgstr "Indexed Business Mainland 2024"
+
+#. module: som_indexada
+#: selection:wizard.change.to.indexada,state:0
+#: selection:wizard.change.to.indexada.multi,state:0
+#: selection:wizard.massive.k.change,state:0
+msgid "Init"
+msgstr "Initial"
+
+#. module: som_indexada
+#: constraint:ir.ui.view:0
+msgid "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+msgstr "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+
+#. module: som_indexada
+#: constraint:ir.actions.act_window:0
+msgid "Invalid model name in the action definition."
+msgstr "Invalid model name in the action definition."
+
+#. module: som_indexada
+#: field:som.polissa.k.change,k_old:0
+msgid "K Antiga"
+msgstr "Previous K"
+
+#. module: som_indexada
+#: field:som.polissa.k.change,k_new:0
+msgid "K Nova"
+msgstr "New K"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "K, D i H en €/MWh, sense conversió a €/kWh. Separeu les columnes amb coma o punt i coma i feu servir el punt decimal. No deixeu files ni cel·les buides."
+msgstr "K, D and H in €/MWh, without converting to €/kWh. Separate columns with commas or semicolons and use a decimal point. Do not leave empty rows or cells."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:232
+#, python-format
+msgid "L'identificador {} no existeix o correspon a més d'un registre."
+msgstr "The identifier {} does not exist or matches more than one record."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:99
+#, python-format
+msgid "La data d'activació ha de ser posterior a l'inici de la modificació contractual activa per crear-ne una de nova."
+msgstr "The activation date must be later than the start of the active contractual amendment to create a new one."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:67
+#, python-format
+msgid "La data d'activació no pot ser anterior a avui."
+msgstr "The activation date cannot be earlier than today."
+
+#. module: som_indexada
+#: code:addons/som_indexada/utils.py:162
+#, python-format
+msgid "La tarifa d'accés %s no té definit un consum tipus per càlculs d'indexació"
+msgstr "No reference consumption has been defined for access tariff %s for indexed pricing calculations"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:145
+#, python-format
+msgid "Les pòlisses següents no existeixen: {}"
+msgstr "The following contracts do not exist: {}"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:198
+#, python-format
+msgid "Línia {}: F_actual i F_nova han de ser nombres finits en €/MWh."
+msgstr "Line {}: F_actual and F_nova must be finite numbers in €/MWh."
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:189
+#, python-format
+msgid "Línia {}: identificador buit, repetit o columnes incorrectes."
+msgstr "Line {}: empty or duplicate identifier, or incorrect columns."
+
+#. module: som_indexada
+#: selection:wizard.massive.k.change,process_type:0
+msgid "Massive K change"
+msgstr "Bulk K change"
+
+#. module: som_indexada
+#: model:ir.module.module,shortdesc:som_indexada.module_meta_information
+msgid "Mòdul per gestionar els canvis a facturació indexada"
+msgstr "Module for managing changes to indexed billing"
+
+#. module: som_indexada
+#: code:addons/som_indexada/utils.py:156
+#, python-format
+msgid "No s'han definit els consums tipus per càlculs d'indexació"
+msgstr "No reference consumption values have been defined for indexed pricing calculations"
+
+#. module: som_indexada
+#: field:som.polissa.k.change,partner_id:0
+msgid "Partner"
+msgstr "Partner"
+
+#. module: som_indexada
+#: field:wizard.massive.k.change,process_type:0
+msgid "Process type"
+msgstr "Process type"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_change_to_indexada_multi.py:41
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:153
+#, python-format
+msgid "Procés acabat correctament!"
+msgstr "Process completed successfully!"
+
+#. module: som_indexada
+#: model:giscedata.polissa.category,name:som_indexada.category_indexada_prova_pilot
+msgid "Prova pilot indexada"
+msgstr "Indexed pricing pilot"
+
+#. module: som_indexada
+#: field:som.polissa.k.change,polissa_id:0
+msgid "Pòlissa"
+msgstr "Contract"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+msgid "S'ha passat la polissa a indexada"
+msgstr "The contract has been switched to indexed pricing"
+
+#. module: som_indexada
+#: view:wizard.change.to.indexada:0
+msgid "S'ha passat la polissa a periodes"
+msgstr "The contract has been switched to time-of-use pricing"
+
+#. module: som_indexada
+#: code:addons/som_indexada/wizard/wizard_massive_k_change.py:252
+#, python-format
+msgid "S'han carregat {} registres correctament! F en €/MWh."
+msgstr "{} records have been imported successfully! F in €/MWh."
+
+#. module: som_indexada
+#: model:poweremail.templates,def_subject:som_indexada.email_canvi_tarifa_a_indexada
+msgid "Sol·licitud de modificació contracte ${object.name}"
+msgstr "Request to amend contract ${object.name}"
+
+#. module: som_indexada
+#: model:poweremail.templates,def_subject:som_indexada.email_activacio_tarifa_indexada
+msgid "Som Energia: Modificació activada contracte ${object.name}"
+msgstr "Som Energia: amendment activated for contract ${object.name}"
+
+#. module: som_indexada
+#: view:wizard.massive.k.change:0
+msgid "Sortir"
+msgstr "Exit"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada,state:0
+#: field:wizard.change.to.indexada.multi,state:0
+#: field:wizard.massive.k.change,state:0
+msgid "State"
+msgstr "State"
+
+#. module: som_indexada
+#: field:wizard.change.to.indexada.multi,pricelist:0
+msgid "Tarifa"
+msgstr "Tariff"
+
+#. module: som_indexada
+#: constraint:ir.model:0
+msgid "The Object name must start with x_ and not contain any special character !"
+msgstr "The Object name must start with x_ and not contain any special character !"
+
+#. module: som_indexada
+#: model:product.pricelist.version,name:som_indexada.version_pricelist_indexada_20td_peninsula_2024
+#: model:product.pricelist.version,name:som_indexada.version_pricelist_indexada_30td_peninsula_2024
+#: model:product.pricelist.version,name:som_indexada.version_pricelist_periodes_20td_peninsula
+#: model:product.pricelist.version,name:som_indexada.version_pricelist_periodes_30td_peninsula
+msgid "Versio 1"
+msgstr "Version 1"
+
+#. module: som_indexada
+#: model:ir.actions.act_window,name:som_indexada.action_change_to_indexada
+msgid "Wizard canviar polissa a indexada"
+msgstr "Wizard to switch a contract to indexed pricing"
+
+#. module: som_indexada
+#: model:ir.actions.act_window,name:som_indexada.action_change_to_periode
+msgid "Wizard canviar polissa a periode"
+msgstr "Wizard to switch a contract to time-of-use pricing"
+
+#. module: som_indexada
+#: model:ir.actions.act_window,name:som_indexada.action_change_to_indexada_multi
+msgid "Wizard canviar polisses massivament a indexada"
+msgstr "Wizard to bulk switch contracts to indexed pricing"
+
+#. module: som_indexada
+#: constraint:product.pricelist.version:0
+msgid "You cannot have 2 pricelist versions that overlap!"
+msgstr "You cannot have 2 pricelist versions that overlap!"
+
+#. module: som_indexada
+#: model:poweremail.templates,def_subject:som_indexada.email_canvi_massiu_k
+msgid "[IMPORTANT] Actualització de la franja K de la tarifa indexada a partir del juliol"
+msgstr "[IMPORTANT] Update to the K band of the indexed tariff from July"
+
+#. module: som_indexada
+#: model:ir.model,name:som_indexada.model_wizard_change_to_indexada
+msgid "wizard.change.to.indexada"
+msgstr "wizard.change.to.indexada"
+
+#. module: som_indexada
+#: model:ir.model,name:som_indexada.model_wizard_change_to_indexada_multi
+msgid "wizard.change.to.indexada.multi"
+msgstr "wizard.change.to.indexada.multi"
+
+#. module: som_indexada
+#: model:ir.model,name:som_indexada.model_wizard_massive_k_change
+msgid "wizard.massive.k.change"
+msgstr "wizard.massive.k.change"

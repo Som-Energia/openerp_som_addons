@@ -3,6 +3,7 @@ from __future__ import absolute_import, division, unicode_literals
 from giscedata_facturacio.report.utils import get_atr_price
 from datetime import date, timedelta
 from ast import literal_eval
+from tools.translate import _
 
 from .taxes import compute_estimation_taxes
 
@@ -152,13 +153,13 @@ def calculate_new_indexed_prices(cursor, uid, pol, context=None):
     indexada_consum_tipus = eval(
         pol.pool.get("res.config").get(cursor, uid, "som_indexada_consum_tipus", "{}"))
     if indexada_consum_tipus == {}:
-        raise Exception("No s'han definit els consums tipus per càlculs d'indexació")
+        raise Exception(_("No s'han definit els consums tipus per càlculs d'indexació"))
     tarifa_acces = pol.tarifa.name
     key_price_name = "preu_sense_F"
 
     if tarifa_acces not in indexada_consum_tipus:
         raise Exception(
-            "La tarifa d'accés %s no té definit un consum tipus per càlculs d'indexació"
+            _("La tarifa d'accés %s no té definit un consum tipus per càlculs d'indexació")
             % tarifa_acces
         )
     preu_sense_F = indexada_consum_tipus[tarifa_acces][key_price_name]

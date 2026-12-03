@@ -5,6 +5,7 @@ from osv import osv, fields
 from six import PY2, text_type
 from six.moves import cStringIO as StringIO
 from datetime import date, datetime
+from tools.translate import _
 import csv
 import base64
 import math
@@ -58,10 +59,12 @@ class WizardMassiveKChange(osv.osv_memory):
         try:
             data_activacio = datetime.strptime(wiz_og.activation_date, "%Y-%m-%d").date()
         except (TypeError, ValueError):
-            raise osv.except_osv("Data incorrecta", "Cal indicar una data d'activació vàlida.")
+            raise osv.except_osv(
+                _("Data incorrecta"), _("Cal indicar una data d'activació vàlida.")
+            )
         if data_activacio < date.today():
             raise osv.except_osv(
-                "Data incorrecta", "La data d'activació no pot ser anterior a avui."
+                _("Data incorrecta"), _("La data d'activació no pot ser anterior a avui.")
             )
 
         failed_polisses = []
@@ -92,9 +95,9 @@ class WizardMassiveKChange(osv.osv_memory):
                         continue
                     if str(data_activacio) <= polissa.modcontractual_activa.data_inici:
                         raise osv.except_osv(
-                            "Data incorrecta",
-                            "La data d'activació ha de ser posterior a l'inici de la "
-                            "modificació contractual activa per crear-ne una de nova."
+                            _("Data incorrecta"),
+                            _("La data d'activació ha de ser posterior a l'inici de la "
+                              "modificació contractual activa per crear-ne una de nova.")
                         )
                     res = sw_obj.search(
                         cursor,
@@ -124,7 +127,7 @@ class WizardMassiveKChange(osv.osv_memory):
                         cursor, uid, [wiz.id], str(data_activacio), wiz.duracio, context=ctx
                     )
                     if res.get("warning"):
-                        raise osv.except_osv("Error", res["warning"])
+                        raise osv.except_osv(_("Error"), res["warning"])
                     wiz.write({
                         "data_inici": str(data_activacio),
                         "data_final": res["value"]["data_final"],
@@ -139,21 +142,21 @@ class WizardMassiveKChange(osv.osv_memory):
         info = ""
 
         if inexistent_polisses:
-            info = "Les pòlisses següents no existeixen: {}".format(
+            info = _("Les pòlisses següents no existeixen: {}").format(
                 ", ".join(inexistent_polisses)
             )
         if failed_polisses:
-            info += "\nLes pòlisses següents han fallat:\n{}".format(
+            info += _("\nLes pòlisses següents han fallat:\n{}").format(
                 "\n".join(failed_polisses)
             )
         if not inexistent_polisses and not failed_polisses:
-            info = "Procés acabat correctament!"
+            info = _("Procés acabat correctament!")
 
         wiz_og.write({"state": "end", "info": info})
 
         return True
 
-    def _get_k_versions_from_csv(self, content):
+    def _get_k_versions_from_csv(self, content, context=None):
         """Parse a campaign CSV. Both F columns are stored unchanged in EUR/MWh."""
         try:
             text = content.decode('utf-8-sig')
@@ -168,9 +171,9 @@ class WizardMassiveKChange(osv.osv_memory):
                 raise ValueError()
         except (UnicodeError, csv.Error, StopIteration, IndexError, ValueError):
             raise osv.except_osv(
-                "CSV incorrecte",
-                "Cal una capçalera Contracte,F_actual,F_nova i un fitxer UTF-8. "
-                "Les F s'han d'indicar en €/MWh."
+                _("CSV incorrecte"),
+                _("Cal una capçalera Contracte,F_actual,F_nova i un fitxer UTF-8. "
+                  "Les F s'han d'indicar en €/MWh.")
             )
         rows = []
         seen = set()
@@ -182,15 +185,17 @@ class WizardMassiveKChange(osv.osv_memory):
                 if not any(values):
                     continue
                 if len(values) != 3 or not values[0] or values[0] in seen:
-                    raise ValueError("Línia {}: identificador buit, repetit o columnes incorrectes."
-                                     .format(line))
+                    raise ValueError(
+                        _("Línia {}: identificador buit, repetit o columnes incorrectes.")
+                        .format(line)
+                    )
                 try:
                     factors = [float(value.replace(',', '.')) for value in values[1:]]
                     if any(math.isnan(value) or math.isinf(value) for value in factors):
                         raise ValueError()
                 except ValueError:
                     raise ValueError(
-                        "Línia {}: F_actual i F_nova han de ser nombres finits en €/MWh.".format(
+                        _("Línia {}: F_actual i F_nova han de ser nombres finits en €/MWh.").format(
                             line)
                     )
                 seen.add(values[0])
@@ -198,9 +203,11 @@ class WizardMassiveKChange(osv.osv_memory):
                     'identifier': values[0], 'k_old': factors[0], 'k_new': factors[1],
                 })
         except (UnicodeError, csv.Error, ValueError) as error:
-            raise osv.except_osv("CSV incorrecte", text_type(error))
+            raise osv.except_osv(_("CSV incorrecte"), text_type(error))
         if not rows:
-            raise osv.except_osv("CSV incorrecte", "El CSV no conté registres per importar.")
+            raise osv.except_osv(
+                _("CSV incorrecte"), _("El CSV no conté registres per importar.")
+            )
         return rows
 
     def import_k_from_csv(self, cursor, uid, ids, context=None):
@@ -209,7 +216,9 @@ class WizardMassiveKChange(osv.osv_memory):
         polissa_obj = self.pool.get("giscedata.polissa")
         res_partner_obj = self.pool.get("res.partner")
         k_change_obj = self.pool.get("som.polissa.k.change")
-        rows = self._get_k_versions_from_csv(base64.b64decode(wiz_og.csv_file))
+        rows = self._get_k_versions_from_csv(
+            base64.b64decode(wiz_og.csv_file), context=context
+        )
 
         # Resolve every identifier before replacing any existing campaign data.
         records = []
@@ -219,8 +228,8 @@ class WizardMassiveKChange(osv.osv_memory):
             polissa_ids = polissa_obj.search(cursor, uid, [('name', '=', identifier)])
             if len(partner_ids) + len(polissa_ids) != 1:
                 raise osv.except_osv(
-                    "CSV incorrecte",
-                    "L'identificador {} no existeix o correspon a més d'un registre."
+                    _("CSV incorrecte"),
+                    _("L'identificador {} no existeix o correspon a més d'un registre.")
                     .format(identifier)
                 )
             values = {'k_old': row['k_old'], 'k_new': row['k_new']}
@@ -240,8 +249,8 @@ class WizardMassiveKChange(osv.osv_memory):
             k_change_obj.calculate_multipunt_values(cursor, uid, context=dict(context))
             wiz_og.write({
                 'state': 'end',
-                'info': "S'han carregat {} registres correctament! "
-                        "F en €/MWh.".format(len(records)),
+                'info': _("S'han carregat {} registres correctament! "
+                          "F en €/MWh.").format(len(records)),
             })
         except Exception:
             cursor.rollback(savepoint)
