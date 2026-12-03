@@ -235,6 +235,42 @@ class TestsPartnerAddress(testing.OOTestCase):
             ],
         )
 
+    @mock.patch("oorq.decorators.set_hash_job")
+    @mock.patch("oorq.decorators.setup_redis_connection")
+    @mock.patch("oorq.decorators.Job")
+    @mock.patch("oorq.decorators.Queue")
+    def test_archive_job_is_enqueued_only_on_commit(
+        self, queue_class, job_class, _redis_connection, _set_hash_job
+    ):
+        address_obj = self.pool.get("res.partner.address")
+        queue = queue_class.return_value
+        rolled_back_job = mock.Mock(id="rolled-back", meta={})
+        committed_job = mock.Mock(id="committed", meta={})
+        queue.enqueue.return_value = rolled_back_job
+        jobs = {"rolled-back": rolled_back_job, "committed": committed_job}
+        job_class.create.side_effect = [rolled_back_job, committed_job]
+        job_class.fetch.side_effect = lambda job_id, connection: jobs[job_id]
+        args = (self.cursor, self.uid, 1, "original@example.org", mock.Mock())
+
+        try:
+            address_obj.unsubscribe_client_email_in_all_lists_async(*args)
+            queue.enqueue.assert_not_called()
+            queue.enqueue_job.assert_not_called()
+
+            self.cursor.rollback()
+            rolled_back_job.delete.assert_called_once_with()
+            queue.enqueue_job.assert_not_called()
+
+            address_obj.unsubscribe_client_email_in_all_lists_async(*args)
+            queue.enqueue.assert_not_called()
+            queue.enqueue_job.assert_not_called()
+
+            self.cursor.commit()
+            queue.enqueue_job.assert_called_once_with(committed_job, at_front=False)
+            committed_job.delete.assert_not_called()
+        finally:
+            self.cursor.rollback()
+
     def test_subscribe_mail_in_list_skips_anonymized_email(self):
         address_obj = self.pool.get("res.partner.address")
         mailchimp_client = mock.Mock()
