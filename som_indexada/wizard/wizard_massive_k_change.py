@@ -4,7 +4,7 @@ from __future__ import absolute_import, unicode_literals
 from osv import osv, fields
 from six import PY2, text_type
 from six.moves import cStringIO as StringIO
-from datetime import timedelta, date
+from datetime import date, datetime
 import csv
 import base64
 import math
@@ -55,7 +55,14 @@ class WizardMassiveKChange(osv.osv_memory):
         wiz_og = self.browse(cursor, uid, ids[0], context=context)
         polissa_obj = self.pool.get("giscedata.polissa")
         sw_obj = self.pool.get("giscedata.switching")
-        ir_model_data = self.pool.get("ir.model.data")
+        try:
+            data_activacio = datetime.strptime(wiz_og.activation_date, "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            raise osv.except_osv("Data incorrecta", "Cal indicar una data d'activació vàlida.")
+        if data_activacio < date.today():
+            raise osv.except_osv(
+                "Data incorrecta", "La data d'activació no pot ser anterior a avui."
+            )
 
         failed_polisses = []
         inexistent_polisses = []
@@ -72,6 +79,8 @@ class WizardMassiveKChange(osv.osv_memory):
                     inexistent_polisses.append(polissa_name)
                     continue
                 polissa = polissa_obj.browse(cursor, uid, polissa_id)[0]
+                savepoint = 'som_massive_k_change'
+                cursor.savepoint(savepoint)
                 try:
                     # Validations before creating new modcon
                     if polissa.state != "activa":
@@ -81,6 +90,12 @@ class WizardMassiveKChange(osv.osv_memory):
                     if prev_modcon.state == "pendent":
                         failed_polisses.append(polissa.name)
                         continue
+                    if str(data_activacio) <= polissa.modcontractual_activa.data_inici:
+                        raise osv.except_osv(
+                            "Data incorrecta",
+                            "La data d'activació ha de ser posterior a l'inici de la "
+                            "modificació contractual activa per crear-ne una de nova."
+                        )
                     res = sw_obj.search(
                         cursor,
                         uid,
@@ -94,79 +109,43 @@ class WizardMassiveKChange(osv.osv_memory):
                         failed_polisses.append(polissa.name)
                         continue
                     # Create new modcon
-                    if wiz_og.pending_modcon:
-                        data_activacio = date.today() + timedelta(days=1)
-                    else:
-                        data_activacio = date.today()
                     vals_mod = result[polissa.name]
-                    if wiz_og.update_pricelist:
-                        if (
-                            polissa.cups.id_municipi.subsistema_id.code in
-                            ['TF', 'PA', 'LG', 'HI', 'GC', 'FL', 'TG']
-                        ):
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_canaries_non_standard_2024"
-                            )[1]
-                        elif polissa.cups.id_municipi.subsistema_id.code in ['IF', 'MM', 'SB']:
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_balears_non_standard_2024"
-                            )[1]
-                        else:
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_peninsula_non_standard_2024"
-                            )[1]
-                        vals_mod['llista_preu'] = pricelist_id
                     polissa.send_signal("modcontractual")
                     polissa_obj.write(cursor, uid, polissa_id[0], vals_mod, context=context)
                     wz_crear_mc_obj = self.pool.get("giscedata.polissa.crear.contracte")
                     ctx = {"active_id": polissa_id[0]}
-                    if wiz_og.modcon_actual:
-                        params = {
-                            "duracio": "actual",
-                        }
-                    else:
-                        params = {
-                            "duracio": "nou",
-                            "accio": "nou",
-                        }
+                    params = {
+                        "duracio": "nou",
+                        "accio": "nou",
+                    }
                     wiz_id = wz_crear_mc_obj.create(cursor, uid, params, context=ctx)
                     wiz = wz_crear_mc_obj.browse(cursor, uid, [wiz_id])[0]
                     res = wz_crear_mc_obj.onchange_duracio(
                         cursor, uid, [wiz.id], str(data_activacio), wiz.duracio, context=ctx
                     )
-                    if wiz_og.modcon_actual:
-                        wiz.write(
-                            {
-                                "data_inici": str(data_activacio),
-                                "data_final": str(data_activacio + timedelta(days=364)),
-                            }
-                        )
-                        wiz.action_crear_contracte()
-                    else:
-                        if res.get("warning", False):
-                            polissa.send_signal("undo_modcontractual")
-                            raise osv.except_osv("Error", res["warning"])
-                        else:
-                            wiz.write(
-                                {
-                                    "data_inici": str(data_activacio),
-                                    "data_final": str(data_activacio + timedelta(days=364)),
-                                }
-                            )
-                            wiz.action_crear_contracte()
-                except Exception:
-                    polissa.send_signal("undo_modcontractual")
-                    failed_polisses.append(polissa.name)
+                    if res.get("warning"):
+                        raise osv.except_osv("Error", res["warning"])
+                    wiz.write({
+                        "data_inici": str(data_activacio),
+                        "data_final": res["value"]["data_final"],
+                    })
+                    wiz.action_crear_contracte()
+                except Exception as error:
+                    cursor.rollback(savepoint)
+                    failed_polisses.append("{}: {}".format(polissa.name, text_type(error)))
+                finally:
+                    cursor.release(savepoint)
 
         info = ""
 
         if inexistent_polisses:
-            info = "Les pòlisses següents no existeixen: {}".format(str(inexistent_polisses))
+            info = "Les pòlisses següents no existeixen: {}".format(
+                ", ".join(inexistent_polisses)
+            )
         if failed_polisses:
-            info += "\nLes pòlisses següents han fallat: {}".format(str(failed_polisses))
+            info += "\nLes pòlisses següents han fallat:\n{}".format(
+                "\n".join(failed_polisses)
+            )
         if not inexistent_polisses and not failed_polisses:
             info = "Procés acabat correctament!"
 
@@ -289,17 +268,17 @@ class WizardMassiveKChange(osv.osv_memory):
             "Process type",
             required=True,
         ),
-        "pending_modcon": fields.boolean("Modcon pendent"),
-        "update_pricelist": fields.boolean("Actualitzar llista de preus"),
-        "modcon_actual": fields.boolean("Utilitza la modcon Actual"),
+        "activation_date": fields.date(
+            "Data d'activació", required=True,
+            help="Data d'inici de la nova modificació contractual. "
+                 "Pot ser avui o una data futura, com l'1 de gener."
+        ),
     }
 
     _defaults = {
         "state": lambda *a: "init",
         "process_type": _default_process_type,
-        "pending_modcon": lambda *a: False,
-        "update_pricelist": lambda *a: False,
-        "modcon_actual": lambda *a: False,
+        "activation_date": lambda *a: date.today().strftime("%Y-%m-%d"),
     }
 
 
