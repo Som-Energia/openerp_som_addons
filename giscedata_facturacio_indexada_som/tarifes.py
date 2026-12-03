@@ -1287,7 +1287,7 @@ class TarifaPoolSOM(TarifaPool):
         curve_fact = curve * 0.001  # in kWh
 
         # Preus per periode
-        preus_periodes = self.get_pricexperiod_component(start_date, 'preiodes', holidays)
+        preus_periodes = self.get_pricexperiod_component(start_date, 'periodes', holidays)
 
         G = preus_periodes.get_component_qh()
         H = curve_qh * 0.001
