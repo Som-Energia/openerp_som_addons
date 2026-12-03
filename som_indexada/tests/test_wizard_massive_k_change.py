@@ -4,9 +4,11 @@ from __future__ import absolute_import, unicode_literals
 import base64
 import imp
 import os
+from ast import literal_eval
 from datetime import date, timedelta
 
 import mock
+from lxml import etree
 from destral import testing
 from destral.transaction import Transaction
 from osv import osv
@@ -285,3 +287,19 @@ class TestMassiveKChange(testing.OOTestCase):
         self.assertIn('€/MWh', first)
         for removed in ['modcon_actual', 'update_pricelist', 'pending_modcon']:
             self.assertNotIn(removed, first)
+        form = etree.fromstring(first.encode('utf-8'))
+        elements = list(form.iter())
+        csv_fields = form.xpath(".//field[@name='csv_file']")
+        self.assertEqual(len(csv_fields), 1)
+        csv_position = elements.index(csv_fields[0])
+        for action, mode in [
+                ('change_k_from_csv', 'massive_k_change'),
+                ('import_k_from_csv', 'import_k_version')]:
+            buttons = form.xpath(".//button[@name='{}']".format(action))
+            self.assertEqual(len(buttons), 1)
+            self.assertGreater(elements.index(buttons[0]), csv_position)
+            self.assertEqual(literal_eval(buttons[0].get('attrs')), {
+                'invisible': [
+                    '|', ('state', '!=', 'init'), ('process_type', '!=', mode),
+                ],
+            })

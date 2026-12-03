@@ -30,10 +30,6 @@
                                     string="Es crea una modificació contractual nova per a cada contracte a partir de la data escollida. Avui: canvi immediat. Una data futura: canvi pendent fins a aquella data. Es manté la llista de preus."
                                     colspan="4" />
                                 <field name="activation_date" colspan="4" attrs="{'readonly':[('state','!=', 'init')]}"/>
-                                <button
-                                    attrs="{'invisible': [('state','!=', 'init')]}"
-                                    name="change_k_from_csv" type="object" string="Canviar K"
-                                    icon="gtk-execute" />
                             </group>
                             <group attrs="{'invisible': [('process_type', '!=', 'import_k_version')]}">
                                 <label string="Importar versions de K des de CSV"
@@ -44,13 +40,19 @@
                                 <label
                                     string="Atenció: una càrrega correcta substitueix tots els registres de canvis K existents. No carregueu un CSV convertit a €/kWh."
                                     colspan="4" />
+                            </group>
+                            <field name="csv_file" colspan="4" filename="name" string="Arxiu CSV" attrs="{'readonly':[('state','!=', 'init')]}"/>
+                            <group colspan="4" col="3">
                                 <button
-                                    attrs="{'invisible': [('state','!=', 'init')]}"
+                                    attrs="{'invisible': ['|', ('state', '!=', 'init'), ('process_type', '!=', 'massive_k_change')]}"
+                                    name="change_k_from_csv" type="object" string="Canviar K"
+                                    icon="gtk-execute" />
+                                <button
+                                    attrs="{'invisible': ['|', ('state', '!=', 'init'), ('process_type', '!=', 'import_k_version')]}"
                                     name="import_k_from_csv" type="object" string="Importar versions K"
                                     icon="gtk-execute" />
-                            </group>
-                                <field name="csv_file" colspan="4" filename="name" string="Arxiu CSV" attrs="{'readonly':[('state','!=', 'init')]}"/>
                                 <button attrs="{'invisible': [('state','!=', 'init')]}" special="cancel" string="Sortir" icon="gtk-cancel" />
+                            </group>
                         </group>
                         <group colspan="4">
                              <group attrs="{'invisible': [('state', '!=', 'end')]}">
