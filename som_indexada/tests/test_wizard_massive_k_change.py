@@ -141,6 +141,93 @@ class TestMassiveKChange(testing.OOTestCase):
             self.cursor, self.uid, wiz_id
         ).info)
 
+    def test_mixed_batch_keeps_successes_before_and_after_database_error(self):
+        other_ids = []
+        for xml_id in ['polissa_tarifa_019', 'polissa_tarifa_020']:
+            pol_id = self.imd.get_object_reference(
+                self.cursor, self.uid, 'giscedata_polissa', xml_id
+            )[1]
+            self.pol_obj.send_signal(
+                self.cursor, self.uid, [pol_id], ['validar', 'contracte']
+            )
+            other_ids.append(pol_id)
+        pol_ids = [other_ids[0], self.pol_id, other_ids[1]]
+        fields = [
+            'name', 'state', 'coeficient_k', 'coeficient_d', 'coeficient_h',
+            'llista_preu', 'modcontractuals_ids', 'modcontractual_activa',
+        ]
+        before = {}
+        for pol in self.pol_obj.read(self.cursor, self.uid, pol_ids, fields):
+            before[pol['id']] = pol
+        modcon_fields = [
+            'state', 'data_inici', 'data_final', 'active', 'coeficient_k', 'coeficient_d',
+            'coeficient_h', 'llista_preu', 'modcontractual_ant', 'modcontractual_seg',
+        ]
+        failed_modcons_before = self.modcons.read(
+            self.cursor, self.uid, before[self.pol_id]['modcontractuals_ids'], modcon_fields
+        )
+        coefficients = [(8.548, 1.25, 2.5), (9.5, 2.5, 3.5), (10.25, 3.75, 4.5)]
+        lines = ['contracte;coeficient_k;coeficient_d;coeficient_h']
+        for pol_id, values in zip(pol_ids, coefficients):
+            lines.append('{};{};{};{}'.format(before[pol_id]['name'], *values))
+        wiz_id = self.wizard.create(self.cursor, self.uid, {
+            'csv_file': base64.b64encode(('\n'.join(lines) + '\n').encode('utf-8')),
+        })
+        create_contract = self.contract_wizard.action_crear_contracte
+        processed = []
+        failed_values = []
+
+        def create_or_fail(cursor, uid, ids, context=None):
+            pol = self.contract_wizard.browse(
+                cursor, uid, ids[0], context=context
+            ).polissa_id
+            processed.append(pol.id)
+            if pol.id == self.pol_id:
+                # Fail only after the middle contract has actually been modified.
+                failed_values.append((
+                    pol.state, pol.coeficient_k, pol.coeficient_d, pol.coeficient_h,
+                ))
+                cursor.execute('SELECT 1 / 0')
+            return create_contract(cursor, uid, ids, context=context)
+
+        # A plain function preserves browse_record's automatic cursor/uid/ids wrapping.
+        with mock.patch.object(
+                self.contract_wizard, 'action_crear_contracte', new=create_or_fail):
+            self.wizard.change_k_from_csv(self.cursor, self.uid, [wiz_id])
+
+        wiz = self.wizard.browse(self.cursor, self.uid, wiz_id)
+        self.assertEqual(processed, pol_ids, wiz.info)
+        self.assertEqual(failed_values, [('modcontractual',) + coefficients[1]])
+        self.assertEqual(before[self.pol_id], self.pol_obj.read(
+            self.cursor, self.uid, self.pol_id, fields
+        ))
+        self.assertEqual(failed_modcons_before, self.modcons.read(
+            self.cursor, self.uid, before[self.pol_id]['modcontractuals_ids'], modcon_fields
+        ))
+        for pol_id, values in [(pol_ids[0], coefficients[0]), (pol_ids[2], coefficients[2])]:
+            pol = self.pol_obj.browse(self.cursor, self.uid, pol_id)
+            new = pol.modcontractual_activa
+            self.assertEqual(pol.state, 'activa')
+            self.assertEqual(new.state, 'actiu')
+            self.assertEqual(new.data_inici, date.today().isoformat())
+            self.assertNotIn(new.id, before[pol_id]['modcontractuals_ids'])
+            self.assertEqual(
+                set(modcon.id for modcon in pol.modcontractuals_ids),
+                set(before[pol_id]['modcontractuals_ids'] + [new.id])
+            )
+            self.assertEqual(new.llista_preu.id, before[pol_id]['llista_preu'][0])
+            for field, value in zip(['coeficient_k', 'coeficient_d', 'coeficient_h'], values):
+                self.assertAlmostEqual(getattr(pol, field), value)
+                self.assertAlmostEqual(getattr(new, field), value)
+        self.assertEqual(wiz.state, 'end')
+        summary = wiz.info.splitlines()
+        self.assertEqual(summary[:2], ['', 'Les pòlisses següents han fallat:'])
+        errors = [line for line in summary[2:] if line]
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith(before[self.pol_id]['name'] + ': '))
+        for pol_id in [pol_ids[0], pol_ids[2]]:
+            self.assertNotIn(before[pol_id]['name'], wiz.info)
+
     def test_inactive_contract_is_not_modified(self):
         self.pol_obj.write(self.cursor, self.uid, [self.pol_id], {'state': 'esborrany'})
         wiz_id = self._create_wizard()
