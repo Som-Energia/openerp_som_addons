@@ -3,6 +3,7 @@ from __future__ import absolute_import, unicode_literals
 
 import base64
 import imp
+import json
 import os
 from ast import literal_eval
 from datetime import date, timedelta
@@ -299,7 +300,66 @@ class TestMassiveKChange(testing.OOTestCase):
             self.assertEqual(len(buttons), 1)
             self.assertGreater(elements.index(buttons[0]), csv_position)
             self.assertEqual(literal_eval(buttons[0].get('attrs')), {
-                'invisible': [
-                    '|', ('state', '!=', 'init'), ('process_type', '!=', mode),
-                ],
+                'invisible': [('process_type', '!=', mode)],
             })
+            self.assertEqual(literal_eval(buttons[0].getparent().get('attrs')), {
+                'invisible': [('state', '!=', 'init')],
+            })
+
+    def test_webclient_loads_both_modes_after_visibility_migration(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'migrations',
+                            '5.0.25.5.0', 'post-0005_fix_csv_action_visibility.py')
+        migration = imp.load_source('som_indexada_csv_visibility_migration', path)
+        view_id = self.imd.get_object_reference(
+            self.cursor, self.uid, 'som_indexada', 'view_wizard_massive_k_change_form'
+        )[1]
+        views = self.openerp.pool.get('ir.ui.view')
+        form = etree.fromstring(views.read(
+            self.cursor, self.uid, view_id, ['arch']
+        )['arch'].encode('utf-8'))
+        actions = [
+            ('change_k_from_csv', 'massive_k_change'),
+            ('import_k_from_csv', 'import_k_version'),
+        ]
+        # Simulate the already-installed view that broke the webclient converter.
+        for action, mode in actions:
+            button = form.xpath(".//button[@name='{}']".format(action))[0]
+            button.set('attrs', repr({
+                'invisible': ['|', ('state', '!=', 'init'), ('process_type', '!=', mode)],
+            }))
+        views.write(self.cursor, self.uid, [view_id], {
+            'arch': etree.tostring(form, encoding='unicode'),
+        })
+        migration.up(self.cursor, '0-dev')
+        upgraded = views.read(self.cursor, self.uid, view_id, ['arch'])['arch']
+        migration.up(self.cursor, '0-dev')
+        self.assertEqual(upgraded, views.read(
+            self.cursor, self.uid, view_id, ['arch']
+        )['arch'])
+        for current_mode in ['massive_k_change', 'import_k_version']:
+            result = self.wizard.fields_view_get_json_attrs(
+                self.cursor, self.uid, view_id=view_id,
+                context={'process_type': current_mode}
+            )
+            web_form = etree.fromstring(result['arch'].encode('utf-8'))
+            for action, mode in actions:
+                button = web_form.xpath(".//button[@name='{}']".format(action))[0]
+                button_rules = json.loads(button.get('json_attrs'))['invisible']
+                group_rules = json.loads(button.getparent().get('json_attrs'))['invisible']
+                self.assertEqual(button_rules, {
+                    'condition': 'AND', 'rules': [
+                        {'field': 'process_type', 'operator': '!=', 'value': mode},
+                    ],
+                })
+                self.assertEqual(group_rules, {
+                    'condition': 'AND', 'rules': [
+                        {'field': 'state', 'operator': '!=', 'value': 'init'},
+                    ],
+                })
+                for state in ['init', 'end']:
+                    values = {'process_type': current_mode, 'state': state}
+                    hidden = any(
+                        all(values[rule['field']] != rule['value'] for rule in rules['rules'])
+                        for rules in [button_rules, group_rules]
+                    )
+                    self.assertEqual(not hidden, state == 'init' and current_mode == mode)

@@ -42,13 +42,13 @@
                                     colspan="4" />
                             </group>
                             <field name="csv_file" colspan="4" filename="name" string="Arxiu CSV" attrs="{'readonly':[('state','!=', 'init')]}"/>
-                            <group colspan="4" col="3">
+                            <group colspan="4" col="3" attrs="{'invisible': [('state', '!=', 'init')]}">
                                 <button
-                                    attrs="{'invisible': ['|', ('state', '!=', 'init'), ('process_type', '!=', 'massive_k_change')]}"
+                                    attrs="{'invisible': [('process_type', '!=', 'massive_k_change')]}"
                                     name="change_k_from_csv" type="object" string="Canviar K"
                                     icon="gtk-execute" />
                                 <button
-                                    attrs="{'invisible': ['|', ('state', '!=', 'init'), ('process_type', '!=', 'import_k_version')]}"
+                                    attrs="{'invisible': [('process_type', '!=', 'import_k_version')]}"
                                     name="import_k_from_csv" type="object" string="Importar versions K"
                                     icon="gtk-execute" />
                                 <button attrs="{'invisible': [('state','!=', 'init')]}" special="cancel" string="Sortir" icon="gtk-cancel" />
