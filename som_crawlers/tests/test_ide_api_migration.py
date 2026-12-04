@@ -2,6 +2,7 @@
 from __future__ import absolute_import
 
 import imp
+import json
 import os
 
 from destral import testing
@@ -103,3 +104,56 @@ class IdeApiMigrationTests(testing.OOTestCase):
             self.data.loads = original_loads
             if database:
                 self.clear_reference_cache(database)
+
+    def test_share_iberdrola_api_config_migrates_existing_tasks_without_resetting_them(self):
+        path = os.path.join(
+            os.path.dirname(__file__), '..', 'migrations', '5.0.25.5.0',
+            'post-0007_share_iberdrola_api_config.py',
+        )
+        migration = imp.load_source('test_share_iberdrola_api_config_migration', path)
+        with Transaction().start(self.database) as txn:
+            cursor, uid = txn.cursor, txn.user
+
+            def reference(xml_id):
+                return self.data.get_object_reference(cursor, uid, 'som_crawlers', xml_id)[1]
+
+            config_id = reference('iberdrola_api_conf')
+            legacy_task_id = reference('descargar_conquense_a1')
+            legacy_task = self.task.read(cursor, uid, legacy_task_id, ['configuracio_id'])
+            tasks = {}
+            for portal in ('conquense', 'anselmo'):
+                task_rows = [
+                    row for row in self.api_references(cursor, uid)
+                    if row['name'].startswith('descargar_' + portal + '_api_')
+                ]
+                self.assertEqual(len(task_rows), 18)
+                original_config_id = reference(portal + '_api_conf')
+                for row in task_rows:
+                    task_id = row['res_id']
+                    step_id = reference('pas_descarregar_' + row['name'][len('descargar_'):])
+                    task = self.task.read(cursor, uid, task_id, ['configuracio_id'])
+                    step = self.step.read(cursor, uid, step_id, ['params'])
+                    params = json.loads(step['params'])
+                    self.assertEqual(task['configuracio_id'][0], config_id)
+                    self.assertEqual(params.pop('api_portal'), portal)
+
+                    self.task.write(cursor, uid, [task_id], {
+                        'configuracio_id': original_config_id, 'active': False,
+                    })
+                    params['custom_option'] = 'kept'
+                    self.step.write(cursor, uid, [step_id], {'params': json.dumps(params)})
+                    params['api_portal'] = portal
+                    tasks[task_id] = (step_id, params)
+
+            for _ in range(2):
+                migration.up(cursor, '5.0.25.5.0')
+
+                for task_id, (step_id, params) in tasks.items():
+                    task = self.task.read(cursor, uid, task_id, ['configuracio_id', 'active'])
+                    step = self.step.read(cursor, uid, step_id, ['params'])
+                    self.assertEqual(task['configuracio_id'][0], config_id)
+                    self.assertFalse(task['active'])
+                    self.assertEqual(json.loads(step['params']), params)
+                self.assertEqual(
+                    self.task.read(cursor, uid, legacy_task_id, ['configuracio_id']), legacy_task,
+                )

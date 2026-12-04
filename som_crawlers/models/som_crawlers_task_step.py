@@ -94,7 +94,7 @@ class SomCrawlersTaskStep(osv.osv):
         return attachment_id
 
     def get_directory_name(self, cursor, uid, config_obj, task_step_params):
-        name = config_obj.name
+        name = task_step_params.get("api_portal", config_obj.name)
         if "process" in task_step_params:
             name += "_" + task_step_params["process"]
         return name
@@ -789,7 +789,7 @@ class SomCrawlersTaskStep(osv.osv):
         )
         api_downloader_instance = get_instance_from_api_module(
             config_obj,
-            config_obj.name,
+            task_step_params.get("api_portal", config_obj.name),
             process,
             retailer_cdos=retailer_cdos,
         )
