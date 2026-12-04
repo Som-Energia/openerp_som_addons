@@ -322,6 +322,40 @@ class TestsGurbCups(TestsGurbBase):
             "gurb_cancellation_confirmed": True,
         })
 
+    def test_confirmed_cancellation_generates_deactivation_email(self):
+        refs = self._prepare_confirmed_cancellation()
+        cups_o = self.openerp.pool.get("som.gurb.cups")
+        mailbox_o = self.openerp.pool.get("poweremail.mailbox")
+        address_o = self.openerp.pool.get("res.partner.address")
+        cups = cups_o.browse(self.cursor, self.uid, refs["gurb_cups_id"])
+        address_o.write(self.cursor, self.uid, cups.partner_id.address[0].id, {
+            "email": "participant@example.invalid",
+        })
+        domain = [
+            ("template_id", "=", self.deactivation_template_id),
+            ("reference", "=", "som.gurb.cups,{}".format(refs["gurb_cups_id"])),
+        ]
+        self.assertFalse(mailbox_o.search(self.cursor, self.uid, domain))
+
+        cups_o.cancel_gurb_cups(
+            self.cursor, self.uid, refs["gurb_cups_id"], "2016-06-06",
+            context={"gurb_cancellation_confirmed": True}
+        )
+
+        self._assert_confirmed_cancellation(refs)
+        mail_ids = mailbox_o.search(self.cursor, self.uid, domain)
+        self.assertEqual(len(mail_ids), 1)
+        mail = mailbox_o.browse(self.cursor, self.uid, mail_ids[0])
+        self.assertEqual(mail.pem_account_id.id, self.mail_account_id)
+        self.assertEqual(mail.pem_to, "participant@example.invalid")
+        self.assertEqual(mail.folder, "drafts")
+
+        cups_o.cancel_gurb_cups(
+            self.cursor, self.uid, refs["gurb_cups_id"], "2016-06-06",
+            context={"gurb_cancellation_confirmed": True}
+        )
+        self.assertEqual(mailbox_o.search(self.cursor, self.uid, domain), mail_ids)
+
     def test_confirmed_cancellation_from_pending_modification_keeps_beta_unpromoted(self):
         refs = self._prepare_confirmed_cancellation()
         cups_o = self.openerp.pool.get("som.gurb.cups")
