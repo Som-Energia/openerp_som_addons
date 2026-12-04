@@ -11,6 +11,7 @@
     "depends": [
         "base",
         "giscedata_facturacio_comer",
+        "giscedata_facturacio_renovacions",
         "giscedata_polissa_category",
         "som_polissa",
         "som_switching",
@@ -38,6 +39,7 @@
         "giscedata_facturacio_data.xml",
         "giscedata_lectures_view.xml",
         "giscedata_polissa_view.xml",
+        "giscedata_polissa_renovacions_view.xml",
         "giscedata_facturacio_view.xml",
     ],
     "active": False,
