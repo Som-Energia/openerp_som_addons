@@ -105,7 +105,7 @@ social_discount = id.get('social_discount_eur_kwh') if id.get('is_social_tariff'
     </tr>
     <tr>
         % if id.get('is_social_tariff', False):
-            <td class="detall_td">${_(u"Preu energia amb descompte social aplicat [€/kWh]")}${" (3)" if social_discount is not None else ""}</td>
+            <td class="detall_td">${_(u"Preu energia amb descompte social aplicat [€/kWh]")}</td>
         % elif id.indexed:
             <td class="detall_td">${_(u"Preu mitjà de l'energia [€/kWh]")}</td>
         % else:
@@ -118,7 +118,7 @@ social_discount = id.get('social_discount_eur_kwh') if id.get('is_social_tariff'
                 <td></td>
             % endif
         % endfor
-        <td></td>
+        <td>${"<sup>(3)</sup>" if social_discount is not None else ""}</td>
         % if id.iva_column:
             <td></td>
         % endif

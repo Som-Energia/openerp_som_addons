@@ -199,13 +199,47 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
                 self.assertNotIn("(3)", result)
                 self.assertNotIn(u"se li ha deduït", result)
             else:
-                self.assertIn(self.phrase + " (3)", result)
+                self.assertIn("<sup>(3)</sup>", result)
                 self.assertIn(
                     u"Al preu de l’energia reflectit en aquesta línia se li ha deduït "
                     u"el descompte social que actualment correspon a un import de "
                     + amount + u" €/kWh.", result)
                 self.assertEqual(result.count("(3)"), 2)
                 self.assertGreater(result.index(u"(3) Al preu"), result.index("(2)"))
+
+    def test_social_marker_is_in_price_row_total_column(self):
+        import re
+
+        line = ns(origin="real", date_from="01/01/2026", date_to="31/01/2026",
+                  total=60, iva=21,
+                  P1=dict(quantity=100, price_unit_multi=0.1, price_subtotal=10),
+                  P2=dict(quantity=100, price_unit_multi=0.2, price_subtotal=20),
+                  P3=dict(quantity=100, price_unit_multi=0.3, price_subtotal=30))
+        for iva in [False, True]:
+            for social, amount in [(True, "0.0278"), (True, "0"), (True, None),
+                                   (False, "0.0278"), (None, None)]:
+                data = ns(auvi_energy_lines_data=[], energy_lines_data=[line],
+                          showing_periods=["P1", "P2", "P3"], header_multi=3,
+                          iva_column=iva, indexed=False, mag_line_data=False,
+                          adjustment_services=False)
+                if social is not None:
+                    data.is_social_tariff = social
+                    data.social_discount_eur_kwh = amount
+                result = self.render_component("invoice_details_td_energy", id=data)
+                rows = re.findall(r"<tr[^>]*>(.*?)</tr>", result, re.S)
+                self.assertEqual(len(rows), 3)
+                cells = re.findall(r"<td[^>]*>(.*?)</td>", rows[1], re.S)
+                self.assertEqual(len(cells), 5 + int(iva))
+                self.assertNotIn("(3)", cells[0])
+                self.assertEqual([cell.strip() for cell in cells[1:4]],
+                                 ["0.1", "0.2", "0.3"])
+                expected = "<sup>(3)</sup>" if social and amount is not None else ""
+                self.assertEqual(cells[4].strip(), expected)
+                if iva:
+                    self.assertEqual(cells[5].strip(), "")
+                self.assertEqual(result.count("(3)"), int(bool(expected)))
+                self.assertNotIn("(3)", rows[2])
+                self.assertIn("60", rows[2])
 
     def test_social_note_catalog_and_localized_spanish_precision(self):
         from babel.messages.pofile import read_po
