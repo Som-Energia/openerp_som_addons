@@ -15,15 +15,21 @@
                                 <label string="Canviar K des de CSV"
                                     colspan="4" />
                                 <label
-                                    string="Format del CSV: a la primera columna hi ha d'haver els números dels contractes, un a cada fila. Les següents columnes que hi hagi han de correspondre al valors K, D i H"
+                                    string="CSV amb capçalera i un contracte per fila. Primera columna: número de contracte (conserveu els zeros inicials). Columnes següents: coeficient_k, coeficient_d i/o coeficient_h, segons els valors que vulgueu canviar."
                                     colspan="4" />
-                                <field name="pending_modcon" colspan="4" string="Modcon Pendent" attrs="{'readonly':[('state','!=', 'init')]}"/>
-                                <field name="modcon_actual" colspan="4" string="Modcon Actual" attrs="{'readonly':[('state','!=', 'init')]}"/>
-                                <field name="update_pricelist" colspan="4" string="Actualitzar la llista de preus" attrs="{'readonly':[('state','!=', 'init')]}"/>
-                                <button
-                                    attrs="{'invisible': [('state','!=', 'init')]}"
-                                    name="change_k_from_csv" type="object" string="Canviar K"
-                                    icon="gtk-execute" />
+                                <label
+                                    string="K, D i H en €/MWh, sense conversió a €/kWh. Separeu les columnes amb coma o punt i coma i feu servir el punt decimal. No deixeu files ni cel·les buides."
+                                    colspan="4" />
+                                <label
+                                    string="Exemple de capçalera: contracte;coeficient_k;coeficient_d;coeficient_h"
+                                    colspan="4" />
+                                <label
+                                    string="Exemple de fila: 001234;8.548;0;0 (K de 8,548 €/MWh; D i H de 0 €/MWh)."
+                                    colspan="4" />
+                                <label
+                                    string="Es crea una modificació contractual nova per a cada contracte a partir de la data escollida. Avui: canvi immediat. Una data futura: canvi pendent fins a aquella data. Es manté la llista de preus."
+                                    colspan="4" />
+                                <field name="activation_date" colspan="4" attrs="{'readonly':[('state','!=', 'init')]}"/>
                             </group>
                             <group attrs="{'invisible': [('process_type', '!=', 'import_k_version')]}">
                                 <label string="Importar versions de K des de CSV"
@@ -34,13 +40,19 @@
                                 <label
                                     string="Atenció: una càrrega correcta substitueix tots els registres de canvis K existents. No carregueu un CSV convertit a €/kWh."
                                     colspan="4" />
+                            </group>
+                            <field name="csv_file" colspan="4" filename="name" string="Arxiu CSV" attrs="{'readonly':[('state','!=', 'init')]}"/>
+                            <group colspan="4" col="3" attrs="{'invisible': [('state', '!=', 'init')]}">
                                 <button
-                                    attrs="{'invisible': [('state','!=', 'init')]}"
+                                    attrs="{'invisible': [('process_type', '!=', 'massive_k_change')]}"
+                                    name="change_k_from_csv" type="object" string="Canviar K"
+                                    icon="gtk-execute" />
+                                <button
+                                    attrs="{'invisible': [('process_type', '!=', 'import_k_version')]}"
                                     name="import_k_from_csv" type="object" string="Importar versions K"
                                     icon="gtk-execute" />
-                            </group>
-                                <field name="csv_file" colspan="4" filename="name" string="Arxiu CSV" attrs="{'readonly':[('state','!=', 'init')]}"/>
                                 <button attrs="{'invisible': [('state','!=', 'init')]}" special="cancel" string="Sortir" icon="gtk-cancel" />
+                            </group>
                         </group>
                         <group colspan="4">
                              <group attrs="{'invisible': [('state', '!=', 'end')]}">

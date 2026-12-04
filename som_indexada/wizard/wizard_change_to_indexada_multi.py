@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from osv import osv, fields
+from tools.translate import _
 
 
 class WizardChangeToIndexadaMulti(osv.osv_memory):
@@ -33,9 +36,9 @@ class WizardChangeToIndexadaMulti(osv.osv_memory):
 
         info = ""
         if failed_polisses:
-            info += "\nLes pòlisses següents han fallat: {}".format(str(failed_polisses))
+            info += _("\nLes pòlisses següents han fallat: {}").format(str(failed_polisses))
         if not failed_polisses:
-            info = "Procés acabat correctament!"
+            info = _("Procés acabat correctament!")
 
         wiz_og.write({"state": "end", "info": info})
 
