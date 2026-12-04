@@ -20,6 +20,9 @@
         "l10n_ES_aeat_mod347",
         "account_account_som",
         "som_partner_account",
+        "giscedata_crm_leads_signatura",
+        "giscedata_crm_leads_switching_signaturit",
+        "som_card_payment",
     ],
     "init_xml": [],
     "demo_xml": [
@@ -27,10 +30,12 @@
     ],
     "update_xml": [
         "data/giscedata_crm_lead_data.xml",
+        "data/campaign_category_data.xml",
         "views/giscedata_crm_lead_view.xml",
         "views/res_partner_view.xml",
         "wizard/wizard_crm_lead_create_entities_view.xml",
         "wizard/wizard_importador_leads_comercials_view.xml",
+        "wizard/wizard_generar_lead_per_firmar_view.xml",
         "security/ir.model.access.csv",
     ],
     "active": False,

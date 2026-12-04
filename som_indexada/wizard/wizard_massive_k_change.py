@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import, unicode_literals
+
 from osv import osv, fields
-from StringIO import StringIO
+from six import PY2, text_type
+from six.moves import cStringIO as StringIO
 from datetime import timedelta, date
 import csv
 import base64
+import math
 
 
 class WizardMassiveKChange(osv.osv_memory):
@@ -55,7 +59,10 @@ class WizardMassiveKChange(osv.osv_memory):
 
         failed_polisses = []
         inexistent_polisses = []
-        csv_file = StringIO(base64.b64decode(wiz_og.csv_file))
+        csv_content = base64.b64decode(wiz_og.csv_file)
+        if not PY2:
+            csv_content = csv_content.decode('utf-8-sig')
+        csv_file = StringIO(csv_content)
         item_list, result = self._get_result_from_csv(csv_file)
 
         if result:
@@ -95,13 +102,13 @@ class WizardMassiveKChange(osv.osv_memory):
                     if wiz_og.update_pricelist:
                         if (
                             polissa.cups.id_municipi.subsistema_id.code in
-                            ['TF', 'PA', 'LG', 'HI', 'GC', 'FL']
+                            ['TF', 'PA', 'LG', 'HI', 'GC', 'FL', 'TG']
                         ):
                             pricelist_id = ir_model_data.get_object_reference(
                                 cursor, uid, "som_indexada",
                                 "pricelist_indexada_empresa_canaries_non_standard_2024"
                             )[1]
-                        elif polissa.cups.id_municipi.subsistema_id.code in ['IF', 'MM']:
+                        elif polissa.cups.id_municipi.subsistema_id.code in ['IF', 'MM', 'SB']:
                             pricelist_id = ir_model_data.get_object_reference(
                                 cursor, uid, "som_indexada",
                                 "pricelist_indexada_empresa_balears_non_standard_2024"
@@ -167,50 +174,101 @@ class WizardMassiveKChange(osv.osv_memory):
 
         return True
 
+    def _get_k_versions_from_csv(self, content):
+        """Parse a campaign CSV. Both F columns are stored unchanged in EUR/MWh."""
+        try:
+            text = content.decode('utf-8-sig')
+            delimiter = ';' if ';' in text.splitlines()[0] else ','
+            reader = csv.reader(
+                StringIO(text.encode('utf-8') if PY2 else text),
+                delimiter=str(delimiter), strict=True
+            )
+            header = next(reader)
+            header = [value.strip() for value in header]
+            if len(header) != 3 or header[1:] != ['F_actual', 'F_nova']:
+                raise ValueError()
+        except (UnicodeError, csv.Error, StopIteration, IndexError, ValueError):
+            raise osv.except_osv(
+                "CSV incorrecte",
+                "Cal una capçalera Contracte,F_actual,F_nova i un fitxer UTF-8. "
+                "Les F s'han d'indicar en €/MWh."
+            )
+        rows = []
+        seen = set()
+        try:
+            for row in reader:
+                line = reader.line_num
+                values = [value.decode('utf-8').strip() if PY2 else value.strip()
+                          for value in row]
+                if not any(values):
+                    continue
+                if len(values) != 3 or not values[0] or values[0] in seen:
+                    raise ValueError("Línia {}: identificador buit, repetit o columnes incorrectes."
+                                     .format(line))
+                try:
+                    factors = [float(value.replace(',', '.')) for value in values[1:]]
+                    if any(math.isnan(value) or math.isinf(value) for value in factors):
+                        raise ValueError()
+                except ValueError:
+                    raise ValueError(
+                        "Línia {}: F_actual i F_nova han de ser nombres finits en €/MWh.".format(
+                            line)
+                    )
+                seen.add(values[0])
+                rows.append({
+                    'identifier': values[0], 'k_old': factors[0], 'k_new': factors[1],
+                })
+        except (UnicodeError, csv.Error, ValueError) as error:
+            raise osv.except_osv("CSV incorrecte", text_type(error))
+        if not rows:
+            raise osv.except_osv("CSV incorrecte", "El CSV no conté registres per importar.")
+        return rows
+
     def import_k_from_csv(self, cursor, uid, ids, context=None):
-        if context is None:
-            context = {}
+        context = dict(context or {})
         wiz_og = self.browse(cursor, uid, ids[0], context=context)
         polissa_obj = self.pool.get("giscedata.polissa")
         res_partner_obj = self.pool.get("res.partner")
-        som_polissa_k_change_obj = self.pool.get("som.polissa.k.change")
+        k_change_obj = self.pool.get("som.polissa.k.change")
+        rows = self._get_k_versions_from_csv(base64.b64decode(wiz_og.csv_file))
 
-        ids = som_polissa_k_change_obj.search(cursor, uid, [])
-        som_polissa_k_change_obj.unlink(cursor, uid, ids)
+        # Resolve every identifier before replacing any existing campaign data.
+        records = []
+        for row in rows:
+            identifier = row['identifier']
+            partner_ids = res_partner_obj.search(cursor, uid, [('vat', '=', identifier)])
+            polissa_ids = polissa_obj.search(cursor, uid, [('name', '=', identifier)])
+            if len(partner_ids) + len(polissa_ids) != 1:
+                raise osv.except_osv(
+                    "CSV incorrecte",
+                    "L'identificador {} no existeix o correspon a més d'un registre."
+                    .format(identifier)
+                )
+            values = {'k_old': row['k_old'], 'k_new': row['k_new']}
+            if polissa_ids:
+                values['polissa_id'] = polissa_ids[0]
+            else:
+                values['partner_id'] = partner_ids[0]
+            records.append(values)
 
-        csv_file = StringIO(base64.b64decode(wiz_og.csv_file))
-        item_list, result = self._get_result_from_csv(csv_file)
-        inexistent_polisses = []
-        count_loaded = 0
-
-        if result:
-            for value in item_list:
-                partner_id = res_partner_obj.search(cursor, uid, [("vat", "=", value)])
-                polissa_id = polissa_obj.search(cursor, uid, [("name", "=", value)])
-                if not polissa_id and not partner_id:
-                    inexistent_polisses.append(value)
-                    continue
-                data = result[value]
-                dict_create = {
-                    'k_old': float(data['F_actual'].replace(',', '.')),
-                    'k_new': float(data['F_nova'].replace(',', '.')),
-                }
-                if polissa_id:
-                    dict_create['polissa_id'] = polissa_id[0],
-                if partner_id:
-                    dict_create['partner_id'] = partner_id[0],
-                som_polissa_k_change_obj.create(cursor, uid, dict_create)
-                count_loaded += 1
-
-        som_polissa_k_change_obj.calculate_multipunt_values(cursor, uid, context=context)
-
-        info = ""
-        if inexistent_polisses:
-            info = "Les pòlisses següents no existeixen: {}".format(str(inexistent_polisses))
-        if not inexistent_polisses:
-            info = "S'han carregat {} registres correctament!".format(str(count_loaded))
-
-        wiz_og.write({"state": "end", "info": info})
+        savepoint = 'som_import_k_versions'
+        cursor.savepoint(savepoint)
+        try:
+            old_ids = k_change_obj.search(cursor, uid, [])
+            k_change_obj.unlink(cursor, uid, old_ids)
+            for values in records:
+                k_change_obj.create(cursor, uid, values)
+            k_change_obj.calculate_multipunt_values(cursor, uid, context=dict(context))
+            wiz_og.write({
+                'state': 'end',
+                'info': "S'han carregat {} registres correctament! "
+                        "F en €/MWh.".format(len(records)),
+            })
+        except Exception:
+            cursor.rollback(savepoint)
+            raise
+        finally:
+            cursor.release(savepoint)
         return True
 
     _columns = {
