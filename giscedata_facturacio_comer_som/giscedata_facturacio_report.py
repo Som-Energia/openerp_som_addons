@@ -4773,7 +4773,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         """Prove a single product-specific rule under core price_get ordering.
 
         Core price_get exposes prices, not selected rule IDs. Do not emulate
-        category/template matching here: generic or qualified rules are unknown.
+        category/template matching here: earlier generic or qualified rules are unknown.
         A version boundary anywhere in the chain also makes the amount unknown.
         """
         version_obj = self.pool.get("product.pricelist.version")
@@ -4790,9 +4790,11 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 or (version.date_end and version.date_end < end)):
             return None
         candidates = []
+        generic = []
         for item in version.items_id:
             if not item.product_id:
-                return None
+                generic.append(item)
+                continue
             if item.product_id.id != product.id:
                 continue
             if item.min_quantity > 1 or item.product_tmpl_id or item.categ_id:
@@ -4804,6 +4806,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         if len(candidates) > 1 and candidates[0].sequence == candidates[1].sequence:
             return None
         rule = candidates[0]
+        if any(item.sequence <= rule.sequence for item in generic):
+            return None
         if any([rule.price_round, rule.price_surcharge,
                 rule.price_min_margin, rule.price_max_margin]):
             return None
@@ -4846,7 +4850,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         """Return an exact decimal string, or None when no rule can be proven.
 
         Only mapped social prices with an explicit P1/K rule and stable
-        effective versions are supported. Manual K, generic rules, dynamic or
+        effective versions are supported. Manual K, competing generic rules, dynamic or
         product-field bases, rounding, margins and surcharges remain unknown.
         """
         if not fact.data_inici or not fact.data_final or fact.data_inici > fact.data_final:

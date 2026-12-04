@@ -45,7 +45,7 @@ mes_text = mesos_text[id_info.mes_mag_darrer_mes] if id_info.has_mag and id_info
     % endif
     % if social_discount is not None:
         <br>
-        * ${_(u"Al preu de l’energia reflectit en aquesta línia se li ha deduït el descompte social que actualment correspon a un import de %s €/kWh.") % formatLang(Decimal(social_discount), digits=max(6, len(social_discount.partition('.')[2])))}
+        (3) ${_(u"Al preu de l’energia reflectit en aquesta línia se li ha deduït el descompte social que actualment correspon a un import de %s €/kWh.") % formatLang(Decimal(social_discount), digits=max(6, len(social_discount.partition('.')[2])))}
     % endif
 </td>
 </tr>
