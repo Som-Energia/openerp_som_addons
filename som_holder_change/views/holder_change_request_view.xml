@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openerp>
+    <data>
+        <record id="view_holder_change_request_tree" model="ir.ui.view">
+            <field name="name">som.holder.change.request.tree</field>
+            <field name="model">som.holder.change.request</field>
+            <field name="type">tree</field>
+            <field name="arch" type="xml">
+                <tree string="Canvis de titular">
+                    <field name="cups"/>
+                    <field name="polissa_id"/>
+                    <field name="owner_change_type"/>
+                    <field name="state"/>
+                    <field name="signature_process_id"/>
+                    <field name="switching_id"/>
+                    <field name="result_polissa_id"/>
+                    <field name="attempt_count"/>
+                    <field name="error_code"/>
+                    <field name="create_date"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_holder_change_request_form" model="ir.ui.view">
+            <field name="name">som.holder.change.request.form</field>
+            <field name="model">som.holder.change.request</field>
+            <field name="type">form</field>
+            <field name="arch" type="xml">
+                <form string="Canvi de titular" col="4">
+                    <group string="Petició" colspan="4" col="4">
+                        <field name="state"/>
+                        <field name="owner_change_type"/>
+                        <field name="cups"/>
+                        <field name="polissa_id"/>
+                        <field name="create_date"/>
+                    </group>
+                    <field name="documents_pending" invisible="1"/>
+                    <group colspan="4" col="1"
+                           attrs="{'invisible': [('documents_pending', '=', False)]}">
+                        <label string="Documents pendents de regenerar."
+                               colspan="1"/>
+                        <label string="Revisa les dades i regenera els documents a Documents i signatura."
+                               colspan="1"/>
+                    </group>
+                    <group colspan="4" col="1"
+                           attrs="{'invisible': [('signature_process_id', '=', False)]}">
+                        <group colspan="1" col="1"
+                               attrs="{'invisible': [('state', '!=', 'awaiting_signature')]}">
+                            <label string="Les dades estan bloquejades perquè hi ha una signatura preparada."
+                                   colspan="1"/>
+                            <label string="Per corregir-les, cancel·la la signatura a Documents i signatura."
+                                   colspan="1"/>
+                        </group>
+                    </group>
+                    <group string="Error de la petició" colspan="4" col="4"
+                           attrs="{'invisible': [('error_code', '=', False)]}">
+                        <field name="error_code"/>
+                        <field name="error_message" colspan="4" nolabel="1"/>
+                    </group>
+                    <notebook colspan="4">
+                        <page string="Nou titular">
+                            <group colspan="4" col="4"
+                                   attrs="{'readonly': [('state', 'not in', ['received', 'validation_error', 'awaiting_payment', 'awaiting_signature'])]}">
+                                <group colspan="4" col="4"
+                                       attrs="{'readonly': [('signature_process_id', '!=', False)]}">
+                                    <group string="Identificació i representació" colspan="4" col="4">
+                                        <field name="titular_vat"/>
+                                        <field name="titular_nom"/>
+                                        <field name="titular_cognoms"/>
+                                        <newline/>
+                                        <field name="persona_nom"/>
+                                        <field name="persona_firmant_vat"/>
+                                    </group>
+                                    <group string="Contacte i idioma" colspan="4" col="4">
+                                        <field name="titular_email"/>
+                                        <field name="titular_phone"/>
+                                        <field name="lang"/>
+                                    </group>
+                                    <group string="Adreça" colspan="4" col="4">
+                                        <field name="titular_nv"/>
+                                        <field name="titular_pnp"/>
+                                        <field name="titular_bq"/>
+                                        <field name="titular_es"/>
+                                        <field name="titular_pt"/>
+                                        <field name="titular_pu"/>
+                                        <field name="titular_zip"/>
+                                        <field name="titular_state_id"/>
+                                        <field name="titular_id_municipi"
+                                               domain="[('state', '=', titular_state_id)]"/>
+                                    </group>
+                                </group>
+                            </group>
+                            <group string="Darrera correcció de dades" colspan="4" col="4"
+                                   attrs="{'invisible': [('holder_edited_at', '=', False)]}">
+                                <field name="holder_edited_by"/>
+                                <field name="holder_edited_at"/>
+                            </group>
+                        </page>
+                        <page string="Documents i signatura">
+                            <group string="1. Generar i revisar documents" colspan="4" col="4">
+                                <group colspan="4" col="4"
+                                       attrs="{'invisible': [('signature_process_id', '!=', False)]}">
+                                    <button name="regenerate_documents" type="object"
+                                            string="Regenerar documents" icon="gtk-refresh"
+                                            colspan="2"
+                                            attrs="{'invisible': [('state', 'not in', ['received', 'preparing', 'validation_error', 'awaiting_payment', 'awaiting_signature'])]}"
+                                            confirm="Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."/>
+                                    <button name="regenerate_and_send_signature" type="object"
+                                            string="Regenerar i enviar a signar" icon="mail-fast"
+                                            colspan="2"
+                                            attrs="{'invisible': [('state', 'not in', ['received', 'validation_error', 'awaiting_signature'])]}"
+                                            confirm="Es regeneraran els documents i s'enviarà el correu per signar. Vols continuar?"/>
+                                </group>
+                                <group colspan="4" col="1"
+                                       attrs="{'invisible': [('documents_pending', '=', False)]}">
+                                    <label string="Els documents no estan actualitzats. Regenera'ls per poder-los revisar i signar."
+                                           colspan="1"/>
+                                </group>
+                                <group colspan="4" col="4"
+                                       attrs="{'invisible': [('documents_pending', '=', True)]}">
+                                    <field name="contract_pdf"/>
+                                    <field name="mandate_pdf"/>
+                                </group>
+                            </group>
+                            <group string="Referències dels documents" colspan="4" col="4">
+                                <field name="contract_number"/>
+                                <field name="mandate_number"/>
+                            </group>
+                            <group string="2. Preparar i enviar la signatura" colspan="4" col="4">
+                                <field name="signature_process_id"/>
+                                <group colspan="4" col="1"
+                                       attrs="{'invisible': [('documents_pending', '=', True)]}">
+                                    <group colspan="1" col="2"
+                                           attrs="{'invisible': [('signature_process_id', '!=', False)]}">
+                                        <button name="prepare_signature" type="object"
+                                                string="Preparar signatura" icon="gtk-execute"
+                                                colspan="2"
+                                                attrs="{'invisible': [('state', '!=', 'awaiting_signature')]}"
+                                                confirm="Vols preparar la signatura dels documents actuals? No s'enviarà cap correu automàticament."/>
+                                    </group>
+                                    <group colspan="1" col="2"
+                                           attrs="{'invisible': [('signature_process_id', '=', False)]}">
+                                        <button name="send_sign_email" type="object"
+                                                string="Enviar correu per signar"
+                                                icon="mail-fast" colspan="2"
+                                                attrs="{'invisible': [('state', '!=', 'awaiting_signature')]}"
+                                                confirm="Vols enviar ara el correu per signar els documents?"/>
+                                    </group>
+                                </group>
+                                <group colspan="4" col="2"
+                                       attrs="{'invisible': [('signature_process_id', '=', False)]}">
+                                    <button name="cancel_signature_for_correction" type="object"
+                                            string="Cancel·lar signatura i corregir dades"
+                                            icon="gtk-cancel" colspan="2"
+                                            attrs="{'invisible': [('state', '!=', 'awaiting_signature')]}"
+                                            confirm="Vols cancel·lar la signatura pendent? L'enllaç anterior deixarà de ser vàlid i caldrà regenerar els documents i tornar-los a signar."/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Pagament i sòcia">
+                            <group string="Pagament amb targeta" colspan="4" col="4"
+                                   attrs="{'invisible': [('creditcard_masked_number', '=', False)]}">
+                                <field name="creditcard_masked_number"/>
+                                <field name="creditcard_expiry_date"/>
+                            </group>
+                            <group colspan="4" col="4">
+                                <field name="new_member_partner_id"/>
+                            </group>
+                        </page>
+                        <page string="Tramitació i seguiment">
+                            <group colspan="4" col="1"
+                                   attrs="{'invisible': [('documents_pending', '=', True)]}">
+                                <group colspan="1" col="2"
+                                       attrs="{'invisible': [('signature_process_id', '=', False)]}">
+                                    <button name="check_signature_and_execute" type="object"
+                                            string="Comprovar signatura i tramitar"
+                                            icon="gtk-execute" colspan="2"
+                                            attrs="{'invisible': [('state', '!=', 'awaiting_signature')]}"
+                                            confirm="Vols comprovar la signatura i tramitar la petició?"/>
+                                </group>
+                            </group>
+                            <group string="Resultat de la tramitació" colspan="4" col="4">
+                                <field name="result_polissa_id"/>
+                                <field name="switching_id"/>
+                            </group>
+                            <group string="Intents de tramitació" colspan="4" col="4">
+                                <field name="attempt_count"/>
+                                <field name="last_attempt_at"/>
+                            </group>
+                            <group string="Notificacions" colspan="4" col="4">
+                                <field name="owner_notification_sent"/>
+                                <field name="old_owner_notification_sent"/>
+                                <field name="member_notification_sent"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_holder_change_request" model="ir.actions.act_window">
+            <field name="name">Canvis de titular</field>
+            <field name="res_model">som.holder.change.request</field>
+            <field name="view_type">form</field>
+            <field name="view_mode">tree,form</field>
+            <field name="view_id" ref="view_holder_change_request_tree"/>
+        </record>
+
+        <menuitem id="menu_holder_change_request"
+                  name="Canvis de titular"
+                  parent="giscedata_switching.menu_sw"
+                  action="action_holder_change_request"
+                  sequence="42"/>
+    </data>
+</openerp>

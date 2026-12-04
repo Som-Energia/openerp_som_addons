@@ -1,0 +1,852 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: som_holder_change\n"
+"Language: es_ES\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request documents are already being prepared. Try again when it finishes."
+msgstr "Ya se están preparando los documentos de la petición. Vuelve a intentarlo cuando termine."
+
+#: view:som.holder.change.request:0
+msgid "Regenerar i enviar a signar"
+msgstr "Regenerar y enviar a firmar"
+
+#: view:som.holder.change.request:0
+msgid "Es regeneraran els documents i s'enviarà el correu per signar. Vols continuar?"
+msgstr "Se regenerarán los documentos y se enviará el correo para firmar. ¿Quieres continuar?"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Request busy"
+msgstr "Petición en curso"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The documents are already being regenerated and sent for signing."
+msgstr "Ya se están regenerando y enviando a firmar los documentos."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Payment required"
+msgstr "Pago pendiente"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Complete the card payment before regenerating and sending for signature."
+msgstr "Completa el pago con tarjeta antes de regenerar los documentos y enviarlos a firmar."
+
+#: view:som.holder.change.request:0
+msgid "Documents pendents de regenerar."
+msgstr "Documentos pendientes de regenerar."
+
+#: view:som.holder.change.request:0
+msgid "Revisa les dades i regenera els documents a Documents i signatura."
+msgstr "Revisa los datos y regenera los documentos en Documentos y firma."
+
+#: view:som.holder.change.request:0
+msgid "Les dades estan bloquejades perquè hi ha una signatura preparada."
+msgstr "Los datos están bloqueados porque hay una firma preparada."
+
+#: view:som.holder.change.request:0
+msgid "Per corregir-les, cancel·la la signatura a Documents i signatura."
+msgstr "Para corregirlos, cancela la firma en Documentos y firma."
+
+#: view:som.holder.change.request:0
+msgid "Error de la petició"
+msgstr "Error de la petición"
+
+#: view:som.holder.change.request:0
+msgid "Identificació i representació"
+msgstr "Identificación y representación"
+
+#: view:som.holder.change.request:0
+msgid "Contacte i idioma"
+msgstr "Contacto e idioma"
+
+#: view:som.holder.change.request:0
+msgid "Adreça"
+msgstr "Dirección"
+
+#: view:som.holder.change.request:0
+msgid "Darrera correcció de dades"
+msgstr "Última corrección de datos"
+
+#: view:som.holder.change.request:0
+msgid "Documents i signatura"
+msgstr "Documentos y firma"
+
+#: view:som.holder.change.request:0
+msgid "1. Generar i revisar documents"
+msgstr "1. Generar y revisar documentos"
+
+#: view:som.holder.change.request:0
+msgid "Els documents no estan actualitzats. Regenera'ls per poder-los revisar i signar."
+msgstr "Los documentos no están actualizados. Regenéralos para poder revisarlos y firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Referències dels documents"
+msgstr "Referencias de los documentos"
+
+#: view:som.holder.change.request:0
+msgid "2. Preparar i enviar la signatura"
+msgstr "2. Preparar y enviar la firma"
+
+#: view:som.holder.change.request:0
+msgid "Pagament amb targeta"
+msgstr "Pago con tarjeta"
+
+#: view:som.holder.change.request:0
+msgid "Tramitació i seguiment"
+msgstr "Tramitación y seguimiento"
+
+#: view:som.holder.change.request:0
+msgid "Resultat de la tramitació"
+msgstr "Resultado de la tramitación"
+
+#: view:som.holder.change.request:0
+msgid "Intents de tramitació"
+msgstr "Intentos de tramitación"
+
+#: view:som.holder.change.request:0
+msgid "Notificacions"
+msgstr "Notificaciones"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing contract price list"
+msgstr "Falta la lista de precios del contrato"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The current contract needs a price list before preparing the holder change."
+msgstr "El contrato actual debe tener una lista de precios antes de preparar el cambio de titular."
+
+#: selection:som.holder.change.request,state:0
+msgid "Preparing documents"
+msgstr "Preparando documentos"
+
+#: field:som.holder.change.request,titular_nom:0
+msgid "Holder name / company name"
+msgstr "Nombre / razón social del titular"
+
+#: field:som.holder.change.request,titular_cognoms:0
+msgid "Holder surnames"
+msgstr "Apellidos del titular"
+
+#: field:som.holder.change.request,titular_vat:0
+msgid "Holder VAT"
+msgstr "NIF del titular"
+
+#: field:som.holder.change.request,titular_email:0
+msgid "Holder email"
+msgstr "Correo del titular"
+
+#: field:som.holder.change.request,titular_phone:0
+msgid "Holder phone"
+msgstr "Teléfono del titular"
+
+#: field:som.holder.change.request,lang:0
+msgid "Holder language"
+msgstr "Idioma del titular"
+
+#: field:som.holder.change.request,persona_nom:0
+msgid "Representative name"
+msgstr "Nombre de la persona representante"
+
+#: field:som.holder.change.request,persona_firmant_vat:0
+msgid "Representative VAT"
+msgstr "NIF de la persona representante"
+
+#: field:som.holder.change.request,titular_nv:0
+msgid "Holder street"
+msgstr "Calle del titular"
+
+#: field:som.holder.change.request,titular_pnp:0
+msgid "Holder street number"
+msgstr "Número"
+
+#: field:som.holder.change.request,titular_bq:0
+msgid "Holder block"
+msgstr "Bloque"
+
+#: field:som.holder.change.request,titular_es:0
+msgid "Holder staircase"
+msgstr "Escalera"
+
+#: field:som.holder.change.request,titular_pt:0
+msgid "Holder floor"
+msgstr "Piso"
+
+#: field:som.holder.change.request,titular_pu:0
+msgid "Holder door"
+msgstr "Puerta"
+
+#: field:som.holder.change.request,titular_zip:0
+msgid "Holder postal code"
+msgstr "Código postal"
+
+#: field:som.holder.change.request,titular_state_id:0
+msgid "Holder province"
+msgstr "Provincia"
+
+#: field:som.holder.change.request,titular_id_municipi:0
+msgid "Holder municipality"
+msgstr "Municipio"
+
+#: field:som.holder.change.request,documents_pending:0
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Documents pending regeneration"
+msgstr "Documentos pendientes de regenerar"
+
+#: field:som.holder.change.request,holder_edited_by:0
+msgid "Holder data edited by"
+msgstr "Datos del titular corregidos por"
+
+#: field:som.holder.change.request,holder_edited_at:0
+msgid "Holder data edited at"
+msgstr "Fecha de corrección del titular"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder data has changed. Regenerate the documents before continuing."
+msgstr "Los datos del titular han cambiado. Regenere los documentos antes de continuar."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data locked"
+msgstr "Datos del titular bloqueados"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Holder data cannot be edited while preparing, processing or after completion."
+msgstr "No se pueden editar los datos mientras se preparan documentos, se tramita la petición o ya se ha completado."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Cancel the signature before correcting the holder data."
+msgstr "Cancele la firma antes de corregir los datos del titular."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Save holder data separately from workflow changes."
+msgstr "Guarde los datos del titular por separado de los cambios de tramitación."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "To correct an existing holder's identity, update their partner record and create a new request. Contact details can be corrected here."
+msgstr "Para corregir la identidad de un titular existente, actualice su ficha y cree una petición nueva. Aquí puede corregir los datos de contacto."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder VAT cannot change after receiving card payment data."
+msgstr "No se puede cambiar el NIF del titular después de recibir los datos de pago con tarjeta."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid holder data"
+msgstr "Datos del titular incorrectos"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Complete the holder name, VAT, contact details, language and address."
+msgstr "Complete el nombre, NIF, datos de contacto, idioma y dirección del titular."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder email is invalid."
+msgstr "El correo del titular no es válido."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder municipality does not belong to the selected province."
+msgstr "El municipio del titular no pertenece a la provincia seleccionada."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Only a request awaiting signature can be reopened for correction."
+msgstr "Solo se puede reabrir para corregir una petición pendiente de firma."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Signed documents cannot be reopened for correction."
+msgstr "No se pueden reabrir para corregir los documentos ya firmados."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The signature could not be canceled. Holder data remains locked."
+msgstr "No se ha podido cancelar la firma. Los datos del titular siguen bloqueados."
+
+#: view:som.holder.change.request:0
+msgid "Nou titular"
+msgstr "Nuevo titular"
+
+#: view:som.holder.change.request:0
+msgid "Regenerar documents"
+msgstr "Regenerar documentos"
+
+#: view:som.holder.change.request:0
+msgid "Les dades han canviat. Cal regenerar els documents abans de signar o tramitar."
+msgstr "Los datos han cambiado. Hay que regenerar los documentos antes de firmar o tramitar."
+
+#: view:som.holder.change.request:0
+msgid "Cancel·lar signatura i corregir dades"
+msgstr "Cancelar firma y corregir datos"
+
+#: view:som.holder.change.request:0
+msgid "Vols validar les dades actuals i regenerar els documents? Caldrà tornar-los a signar."
+msgstr "¿Quieres validar los datos actuales y regenerar los documentos? Habrá que volver a firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Vols cancel·lar la signatura pendent? L'enllaç anterior deixarà de ser vàlid i caldrà regenerar els documents i tornar-los a signar."
+msgstr "¿Quieres cancelar la firma pendiente? El enlace anterior dejará de ser válido y habrá que regenerar los documentos y volver a firmarlos."
+
+#: view:som.holder.change.request:0
+msgid "Preparar signatura"
+msgstr "Preparar firma"
+
+#: view:som.holder.change.request:0
+msgid "Vols preparar la signatura dels documents actuals? No s'enviarà cap correu automàticament."
+msgstr "¿Quieres preparar la firma de los documentos actuales? No se enviará ningún correo automáticamente."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The activated contract payer does not match the card holder."
+msgstr "El pagador del contrato activado no coincide con el titular de la tarjeta."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder change payment card is missing or inactive."
+msgstr "No se encuentra la tarjeta de pago del cambio de titular o está inactiva."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Resolved holder data is internal."
+msgstr "Los datos resueltos del titular son internos."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Contract owner must not be supplied for an existing member."
+msgstr "No deben enviarse datos del titular cuando ya es una persona socia."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The member needs a complete default address, email, phone and language."
+msgstr "La persona socia debe tener una dirección por defecto completa, correo, teléfono e idioma."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Member data changed"
+msgstr "Han cambiado los datos de la persona socia"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The member data has changed. Please create a new request."
+msgstr "Han cambiado los datos de la persona socia. Cree una nueva petición."
+
+#: model:ir.actions.act_window,name:som_holder_change.action_holder_change_request
+#: model:ir.ui.menu,name:som_holder_change.menu_holder_change_request
+msgid "Holder changes"
+msgstr "Cambios de titular"
+
+#: model:poweremail.templates,def_subject:som_holder_change.email_signature_process_holder_change
+msgid "Holder change signature request"
+msgstr "Solicitud de firma del cambio de titular"
+
+#: field:som.holder.change.request,mandate_number:0
+msgid "Reserved mandate number"
+msgstr "Número de mandato reservado"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The signature process failed."
+msgstr "El proceso de firma ha fallado."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing sender account"
+msgstr "Falta la cuenta remitente"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request cannot be prepared in its current state."
+msgstr "No se puede preparar la petición en su estado actual."
+
+#: field:som.holder.change.request,creditcard_token:0
+msgid "Card token"
+msgstr "Token de la tarjeta"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The request has not been sent for signing."
+msgstr "No se ha enviado la petición para firmar."
+
+#: view:som.holder.change.request:0
+msgid "Signatura i notificacions"
+msgstr "Firma y notificaciones"
+
+#: constraint:ir.actions.act_window:0
+msgid "Invalid model name in the action definition."
+msgstr "El nombre del modelo en la definición de la acción no es válido."
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Unknown attachment category: {}."
+msgstr "Categoría de documento adjunto desconocida: {}."
+
+#: field:som.holder.change.request,polissa_id:0
+msgid "Contract"
+msgstr "Contrato"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The new holder is inactive."
+msgstr "La nueva persona titular está inactiva."
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The CUPS format is invalid."
+msgstr "El formato del CUPS no es válido."
+
+#: field:som.holder.change.request,result_polissa_id:0
+msgid "Result contract"
+msgstr "Contrato resultante"
+
+#: selection:som.holder.change.request,state:0
+msgid "Completed"
+msgstr "Completada"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "There is already an active holder change request for this CUPS."
+msgstr "Ya hay una petición de cambio de titular activa para este CUPS."
+
+#: field:som.holder.change.request,error_code:0
+msgid "Error code"
+msgstr "Código de error"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing card fields: {}."
+msgstr "Faltan campos de la tarjeta: {}."
+
+#: selection:som.holder.change.request,state:0
+msgid "Received"
+msgstr "Recibida"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "No sender account is configured."
+msgstr "No se ha configurado ninguna cuenta remitente."
+
+#: constraint:ir.ui.view:0
+msgid ""
+"Invalid XML for View Architecture! Check server logs for details (view name, "
+"model, line number and RNG error)."
+msgstr ""
+"¡El XML de la arquitectura de la vista no es válido! Consulta los registros "
+"del servidor para ver los detalles (nombre de la vista, modelo, número de "
+"línea y error RNG)."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The linked member does not exist or is inactive."
+msgstr "La persona socia vinculada no existe o está inactiva."
+
+#: field:som.holder.change.request,creditcard_cof_txnid:0
+msgid "Card COF transaction"
+msgstr "Transacción COF de la tarjeta"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Missing {} fields: {}."
+msgstr "Faltan campos de {}: {}."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid payment method"
+msgstr "Método de pago no válido"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The request does not match this CUPS."
+msgstr "La petición no corresponde a este CUPS."
+
+#: view:som.holder.change.request:0
+msgid "Pagament i sòcia"
+msgstr "Pago y persona socia"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Invalid holder change"
+msgstr "Cambio de titular no válido"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request is not ready to generate card documents."
+msgstr ""
+"La petición no está preparada para generar los documentos de pago con "
+"tarjeta."
+
+#: selection:som.holder.change.request,state:0
+msgid "Awaiting payment"
+msgstr "Pendiente de pago"
+
+#: field:som.holder.change.request,state:0
+msgid "State"
+msgstr "Estado"
+
+#: view:som.holder.change.request:0
+msgid "Petició"
+msgstr "Petición"
+
+#: field:som.holder.change.request,cups:0
+msgid "CUPS"
+msgstr "CUPS"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Immutable request"
+msgstr "Petición inmutable"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Member not found"
+msgstr "No se ha encontrado la persona socia"
+
+#: field:som.holder.change.request,contract_number:0
+msgid "Reserved contract number"
+msgstr "Número de contrato reservado"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Voluntary cent must be a boolean."
+msgstr "El céntimo voluntario debe ser un booleano."
+
+#: field:som.holder.change.request,creditcard_expiry_date:0
+msgid "Card expiry date"
+msgstr "Fecha de caducidad de la tarjeta"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "The linked member selection is invalid."
+msgstr "La selección de la persona socia vinculada no es válida."
+
+#: field:som.holder.change.request,creditcard_masked_number:0
+msgid "Masked card number"
+msgstr "Número de tarjeta enmascarado"
+
+#: view:som.holder.change.request:0
+msgid "Documents simulats"
+msgstr "Documentos simulados"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request state transition is not allowed."
+msgstr "No se permite esta transición de estado de la petición."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The IBAN is invalid."
+msgstr "El IBAN no es válido."
+
+#: field:som.holder.change.request,error_message:0
+msgid "Error message"
+msgstr "Mensaje de error"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The holder change did not generate exactly one M1 case."
+msgstr "El cambio de titular no ha generado exactamente un caso M1."
+
+#: model:poweremail.templates,def_body_text:som_holder_change.email_signature_process_holder_change
+msgid "<p></p>"
+msgstr "<p></p>"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Invalid attachment"
+msgstr "Documento adjunto no válido"
+
+#: field:som.holder.change.request,signature_process_id:0
+msgid "Signature process"
+msgstr "Proceso de firma"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid card data"
+msgstr "Datos de tarjeta no válidos"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request does not use card payment."
+msgstr "La petición no utiliza el pago con tarjeta."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request must be prepared before receiving card data."
+msgstr "Hay que preparar la petición antes de recibir los datos de la tarjeta."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing no-cutoff reason"
+msgstr "Falta el motivo de no corte de suministro"
+
+#: model:ir.model,name:som_holder_change.model_som_holder_change_request
+msgid "Holder change request"
+msgstr "Petición de cambio de titular"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Signature required"
+msgstr "Se requiere la firma"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The signature has not been completed."
+msgstr "No se ha completado la firma."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "The payload must be an object."
+msgstr "Los datos de la petición deben ser un objeto."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "A special attachment requires its corresponding special case."
+msgstr ""
+"Un documento adjunto especial requiere el caso especial correspondiente."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Missing required fields: {}."
+msgstr "Faltan campos obligatorios: {}."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Missing holder fields: {}."
+msgstr "Faltan campos de la persona titular: {}."
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The request is not ready for execution."
+msgstr "La petición no está preparada para ejecutarse."
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The request is not ready for signing."
+msgstr "La petición no está preparada para firmar."
+
+#: selection:som.holder.change.request,owner_change_type:0
+msgid "Transfer"
+msgstr "Traspaso"
+
+#: field:som.holder.change.request,owner_change_type:0
+msgid "Holder change type"
+msgstr "Tipo de cambio de titular"
+
+#: view:som.holder.change.request:0
+msgid "Contracte"
+msgstr "Contrato"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Invalid IBAN"
+msgstr "IBAN no válido"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Payment type must be remesa or tpv."
+msgstr "El tipo de pago debe ser remesa o tpv."
+
+#: field:som.holder.change.request,create_date:0
+msgid "Creation date"
+msgstr "Fecha de creación"
+
+#: field:som.holder.change.request,payload:0
+msgid "Request payload"
+msgstr "Datos de la petición"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "The holder VAT is invalid."
+msgstr "El NIF de la persona titular no es válido."
+
+#: field:som.holder.change.request,mandate_pdf:0
+msgid "Simulated mandate"
+msgstr "Mandato simulado"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The IBAN country is invalid."
+msgstr "El país del IBAN no es válido."
+
+#: selection:som.holder.change.request,state:0
+msgid "Awaiting signature"
+msgstr "Pendiente de firma"
+
+#: field:som.holder.change.request,old_owner_notification_sent:0
+msgid "Payer notification sent"
+msgstr "Notificación a la persona pagadora enviada"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Special case reasons must be booleans."
+msgstr "Los motivos de caso especial deben ser booleanos."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Missing member fields: {}."
+msgstr "Faltan campos de la persona socia: {}."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Missing prepared reports"
+msgstr "Faltan los informes preparados"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request identity, payload and prepared reports cannot be modified."
+msgstr ""
+"No se pueden modificar la identidad, los datos ni los informes preparados de "
+"la petición."
+
+#: selection:som.holder.change.request,state:0
+msgid "Validation error"
+msgstr "Error de validación"
+
+#: field:som.holder.change.request,contract_pdf:0
+msgid "Simulated contract"
+msgstr "Contrato simulado"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "The {} attachment is required."
+msgstr "Se requiere el documento adjunto {}."
+
+#: model:ir.actions.act_window,name:som_holder_change.action_holder_change_request
+#: model:ir.ui.menu,name:som_holder_change.menu_holder_change_request
+#: view:som.holder.change.request:0
+msgid "Canvis de titular"
+msgstr "Cambios de titular"
+
+#: constraint:ir.model:0
+msgid ""
+"The Object name must start with x_ and not contain any special character !"
+msgstr ""
+"¡El nombre del objeto debe empezar por x_ y no puede contener caracteres "
+"especiales!"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "SEPA consent is required for bank payment."
+msgstr "Se requiere el consentimiento SEPA para el pago bancario."
+
+#: field:som.holder.change.request,switching_id:0
+msgid "M1 case"
+msgstr "Caso M1"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The masked card number must contain its last four digits."
+msgstr ""
+"El número de tarjeta enmascarado debe contener los cuatro últimos dígitos."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Exactly one request is required."
+msgstr "Se requiere exactamente una petición."
+
+#: view:som.holder.change.request:0
+msgid "Execució"
+msgstr "Ejecución"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Card payment authorization is required."
+msgstr "Se requiere la autorización de pago con tarjeta."
+
+#: field:som.holder.change.request,new_member_partner_id:0
+msgid "New member"
+msgstr "Nueva persona socia"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Signature error"
+msgstr "Error de firma"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The request has not been signed."
+msgstr "No se ha firmado la petición."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The indispensable supply no-cutoff reason is required."
+msgstr "Se requiere el motivo de no corte de suministro indispensable."
+
+#: field:som.holder.change.request,owner_notification_sent:0
+msgid "Owner notification sent"
+msgstr "Notificación a la persona titular enviada"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Invalid request state"
+msgstr "Estado de petición no válido"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Privacy and contractual consent are required."
+msgstr "Se requiere el consentimiento de privacidad y contractual."
+
+#: model:ir.model,name:som_holder_change.model_som_holder_change_www
+msgid "Holder change web facade"
+msgstr "Fachada web de cambio de titular"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "M1 generation failed"
+msgstr "La generación del M1 ha fallado"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The contract has an open ATR case."
+msgstr "El contrato tiene un caso ATR abierto."
+
+#: view:som.holder.change.request:0
+msgid "Canvi de titular"
+msgstr "Cambio de titular"
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Card data cannot be changed for this request."
+msgstr "No se pueden cambiar los datos de tarjeta de esta petición."
+
+#: model:ir.module.module,description:som_holder_change.module_meta_information
+msgid ""
+"\n"
+"    Holder change request management for existing contracts.\n"
+"    "
+msgstr ""
+"\n"
+"    Gestión de peticiones de cambio de titular de contratos existentes.\n"
+"    "
+
+#: model:poweremail.templates,def_subject:som_holder_change.email_signature_process_holder_change
+msgid "Sol·licitud de signatura del canvi de titular"
+msgstr "Solicitud de firma del cambio de titular"
+
+#: field:som.holder.change.request,report_snapshot:0
+msgid "Prepared card reports"
+msgstr "Informes de tarjeta preparados"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The contract is not available."
+msgstr "El contrato no está disponible."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "Card data rejected"
+msgstr "Datos de tarjeta rechazados"
+
+#: field:som.holder.change.request,last_attempt_at:0
+msgid "Last attempt"
+msgstr "Último intento"
+
+#: selection:som.holder.change.request,state:0
+msgid "Execution error"
+msgstr "Error de ejecución"
+
+#: selection:som.holder.change.request,owner_change_type:0
+msgid "Subrogation"
+msgstr "Subrogación"
+
+#: selection:som.holder.change.request,state:0
+msgid "Queued"
+msgstr "En cola"
+
+#: field:som.holder.change.request,attempt_count:0
+msgid "Execution attempts"
+msgstr "Intentos de ejecución"
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "The attachment category does not match the special case."
+msgstr "La categoría del documento adjunto no corresponde al caso especial."
+
+#: code:addons/som_holder_change/www/holder_change_validation.py:0
+msgid "Only one special case reason can be selected."
+msgstr "Solo se puede seleccionar un motivo de caso especial."
+
+#: field:som.holder.change.request,member_notification_sent:0
+msgid "Member notification sent"
+msgstr "Notificación a la persona socia enviada"
+
+#: model:ir.module.module,shortdesc:som_holder_change.module_meta_information
+msgid "Som Energia Holder Change"
+msgstr "Cambio de titular de Som Energia"
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "Timed out waiting for the signature URL."
+msgstr "Se ha agotado el tiempo de espera de la URL de firma."
+
+#: code:addons/som_holder_change/www/holder_change_www.py:0
+msgid "The new holder must differ from the current holder."
+msgstr "La nueva persona titular debe ser distinta de la actual."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The signature process is not awaiting a signature."
+msgstr "El proceso de firma no está pendiente de firmar."
+
+#: code:addons/som_holder_change/models/holder_change_request.py:0
+msgid "The signature URL is not available yet."
+msgstr "La URL de firma todavía no está disponible."
+
+#: view:som.holder.change.request:0
+msgid "Comprovar signatura i tramitar"
+msgstr "Comprobar firma y tramitar"
+
+#: model:ir.cron,name:som_holder_change.ir_cron_process_signed_holder_changes
+msgid "Tramitar canvis de titular signats"
+msgstr "Tramitar cambios de titular firmados"
+
+#: constraint:ir.cron:0
+msgid "Invalid arguments"
+msgstr "Argumentos no válidos"
+
+#: view:som.holder.change.request:0
+msgid "Vols comprovar la signatura i tramitar la petició?"
+msgstr "¿Quieres comprobar la firma y tramitar la petición?"
+
+#: view:som.holder.change.request:0
+msgid "Enviar correu per signar"
+msgstr "Enviar correo para firmar"
+
+#: view:som.holder.change.request:0
+msgid "Vols enviar ara el correu per signar els documents?"
+msgstr "¿Quieres enviar ahora el correo para firmar los documentos?"
+
+#: model:poweremail.templates,def_body_text:som_holder_change.email_signature_process_holder_change
+msgid ""
+"<p>Signa el contracte i, si escau, el mandat SEPA:</p>\n"
+"<p><a href=\"${env.get('signature', {}).get('signature_url', '')}\" target=\"_blank\" rel=\"noopener noreferrer\">Signar documents</a></p>"
+msgstr ""
+"<p>Firma el contrato y, si corresponde, el mandato SEPA:</p>\n"
+"<p><a href=\"${env.get('signature', {}).get('signature_url', '')}\" target=\"_blank\" rel=\"noopener noreferrer\">Firmar documentos</a></p>"
