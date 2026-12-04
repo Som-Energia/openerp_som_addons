@@ -8,7 +8,7 @@ import zipfile
 import mock
 from destral import testing
 
-from som_crawlers.api_downloaders.iberdrola_atr import IberdrolaAtr
+from som_crawlers.api_downloaders import get_instance_from_api_module
 from som_crawlers.models.exceptions import CrawlingProcessException, NoResultsException
 from .test_iberdrola_api_downloaders import IberdrolaConfig
 
@@ -26,7 +26,8 @@ HEADER = '''<Cabecera>
 class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
     def setUp(self):
         self.config = IberdrolaConfig()
-        self.downloader = IberdrolaAtr(self.config, 'c1', '0123')
+        self.downloader = get_instance_from_api_module(self.config, 'iberdrola', 'c1')
+        self.downloader.destination = '0123'
         self.addCleanup(self.downloader.session.close)
         self.downloader.get_intervals = mock.Mock(return_value=(
             datetime(2026, 12, 1, 7, 8, 9), datetime(2026, 12, 2, 10, 11, 12),
@@ -85,6 +86,30 @@ class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
             self.assertEqual(archive.namelist(), ['C1_000001.xml', 'C1_000002.xml'])
             self.assertEqual(archive.read('C1_000001.xml'), first_content)
             self.assertEqual(archive.read('C1_000002.xml'), second_content)
+
+    def test_download_accepts_the_administration_sender_in_a1_01(self):
+        self.downloader.process = 'A1'
+        listing = self._listing('101', step='01')
+        listing.content = listing.content.replace(b'C1', b'A1')
+        detail, _ = self._detail('01')
+        xml = detail.json.return_value['mensaje']
+        detail.json.return_value['mensaje'] = xml.replace('C1', 'A1').replace(
+            'CodigoREEEmpresaEmisora', 'CodigoEmpresaEmisora',
+        )
+        self.post.side_effect = [listing, detail]
+
+        self.downloader.download_files()
+
+        self.assertEqual(self.save_zip.call_count, 1)
+
+    def test_missing_ree_code_does_not_fall_back_to_bulk_download(self):
+        self.downloader.destination = False
+
+        with self.assertRaises(CrawlingProcessException):
+            self.downloader.download_files()
+
+        self.assertFalse(self.post.called)
+        self.assertFalse(self.save_zip.called)
 
     def test_empty_listing_with_pending_filter_disabled(self):
         self.config.pending_files_only = False

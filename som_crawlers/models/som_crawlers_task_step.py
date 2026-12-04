@@ -14,7 +14,7 @@ import zipfile
 import shutil
 from gridfs.errors import CorruptGridFile, NoFile
 from som_crawlers.api_downloaders import get_instance_from_api_module
-from som_crawlers.api_downloaders.iberdrola_atr import IberdrolaAtr
+from som_crawlers.api_downloaders.iberdrola import Iberdrola
 
 # Class Task Step that describes the module and the task step fields
 
@@ -785,23 +785,19 @@ class SomCrawlersTaskStep(osv.osv):
             cursor, uid, task_step_obj.task_id.id, context
         )
         process = task_step_params.get("process")
-        res_config = self.pool.get("res.config")
-        pilot_processes = []
-        portal = task_step_params.get('api_portal', config_obj.name)
-        if portal == 'iberdrola' and process not in (None, '', 'f1', 'q1'):
-            configured = res_config.get(
-                cursor, uid, 'som_crawlers_iberdrola_destination_processes', ''
-            ) or ''
-            pilot_processes = [value.strip().lower() for value in configured.split(',') if value]
-        if process in pilot_processes:
+        retailer_cdos = self.pool.get("res.config").get(
+            cursor, uid, "cide_retailer_cdos", None
+        )
+        api_downloader_instance = get_instance_from_api_module(
+            config_obj,
+            config_obj.name,
+            process,
+            retailer_cdos=retailer_cdos,
+        )
+        if (isinstance(api_downloader_instance, Iberdrola)
+                and api_downloader_instance.uses_destination_filter()):
             user = self.pool.get('res.users').browse(cursor, uid, uid, context=context)
-            destination = user.company_id.partner_id.ref
-            api_downloader_instance = IberdrolaAtr(config_obj, process, destination)
-        else:
-            retailer_cdos = res_config.get(cursor, uid, 'cide_retailer_cdos', None)
-            api_downloader_instance = get_instance_from_api_module(
-                config_obj, config_obj.name, process, retailer_cdos=retailer_cdos,
-            )
+            api_downloader_instance.destination = user.company_id.partner_id.ref
         api_downloader_instance.start()
 
         output_path = self.get_output_path(cursor, uid)

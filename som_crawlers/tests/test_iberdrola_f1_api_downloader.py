@@ -106,7 +106,7 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
             self.assertEqual(downloader.ticket_poll_interval, 60)
             self.assertEqual(downloader.ticket_timeout, 1800)
 
-    def test_all_other_processes_keep_synchronous_downloads_on_all_three_portals(self):
+    def test_only_iberdrola_atr_uses_destination_filter(self):
         processes = (
             'a1', 'a3', 'b1', 'b2', 'c1', 'c2', 'd1', 'e1', 'e2',
             'j1', 'm1', 'm2', 'p0', 'q1', 'r0', 'r1', 't1',
@@ -115,6 +115,12 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
             other = get_instance_from_api_module(self.config, portal, process=process)
             self.addCleanup(other.session.close)
             self.assertNotIsInstance(other, Iberdrola_F1)
+            if portal == 'iberdrola' and process != 'q1':
+                with mock.patch.object(other, '_download_atr_files') as download_atr:
+                    other.download_files()
+                download_atr.assert_called_once_with()
+                continue
+
             other.session.post = mock.Mock(return_value=self.response(content=self.zip_content))
             other.get_intervals = self.downloader.get_intervals
             other.target_filename = self.downloader.target_filename
