@@ -108,3 +108,28 @@ class SomCrawlersTaskStepTests(testing.OOTestCase):
                 retailer_cdos="0762",
             )
             get_instance.return_value.start.assert_called_once_with()
+
+    def test_iberdrola_destination_pilot_only_routes_selected_atr_processes(self):
+        with Transaction().start(self.database) as txn:
+            cursor, uid = txn.cursor, txn.user
+            partner = self.pool.get('res.users').browse(cursor, uid, uid).company_id.partner_id
+            partner.write({'ref': '0123'})
+            self.pool.get('res.config').set(
+                cursor, uid, 'som_crawlers_iberdrola_destination_processes', 'C1, f1, q1',
+            )
+            result_id = self.model_data.get_object_reference(
+                cursor, uid, 'som_crawlers', 'demo_result_1',
+            )[1]
+            module = 'som_crawlers.models.som_crawlers_task_step'
+            with mock.patch(module + '.IberdrolaAtr') as atr, mock.patch(
+                module + '.get_instance_from_api_module'
+            ) as legacy, mock.patch.object(self.task_step, 'attach_files_zip', return_value=''):
+                for process in ('c1', 'c2', 'f1', 'q1'):
+                    step_id = self.model_data.get_object_reference(
+                        cursor, uid, 'som_crawlers', 'pas_descarregar_iberdrola_api_' + process,
+                    )[1]
+                    self.task_step.download_api_files(cursor, uid, step_id, result_id)
+
+            atr.assert_called_once_with(mock.ANY, 'c1', '0123')
+            atr.return_value.start.assert_called_once_with()
+            self.assertEqual([call[0][2] for call in legacy.call_args_list], ['c2', 'f1', 'q1'])

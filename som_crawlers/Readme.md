@@ -64,6 +64,28 @@ Aquest ajust del payload encara s'ha de contrastar amb una prova real a i-DE.
   l'importador. Una descàrrega invàlida o una fallada de publicació no substitueix
   un fitxer de destinació existent.
 
+### Pilot ATR d'Iberdrola: només missatges adreçats a la comercialitzadora
+
+Per defecte es conserva la descàrrega síncrona. Per provar el filtre amb un
+procés (p. ex. C1), definiu el paràmetre ERP
+`som_crawlers_iberdrola_destination_processes` amb el valor `c1`. Accepta una
+llista separada per comes; buidar-la restaura el flux anterior. El pilot només
+s'aplica a les tasques ATR d'Iberdrola i no canvia F1 ni Q1.
+
+El client consulta `API/gmagente/consultaMensajes` amb `empresaDestino` igual
+al codi REE de la companyia de l'usuari que executa la tasca. Manté la finestra
+de recepció i l'opció `Pendientes Descargar` / `Todos`. Un cop completat el
+llistat paginat, recupera cada XML amb `API/gmagente/mensajeXML`, valida que
+correspongui al llistat i publica el ZIP complet per a l'importador existent.
+Si la consulta torna un missatge fora del filtre o no es pot completar el lot,
+el job falla sense publicar un ZIP parcial. El pilot no demana cap marcatge.
+
+Abans d'activar-lo en producció, confirmeu amb un lot petit que i-DE respecta
+el filtre i que `ClaveInterna` i `FechaRecepcion` del llistat són els valors
+acceptats per `codMensaje` i `fechaRecepcion` a `mensajeXML`. Compareu els
+entrants del portal amb els resultats d'importació; un recompte inferior
+d'errors no és suficient per validar la cobertura.
+
 ### Interval de dates
 
 `get_intervals()` usa sempre la data i hora actuals, independentment del nom del
