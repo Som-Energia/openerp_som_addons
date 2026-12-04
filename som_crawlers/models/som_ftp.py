@@ -1,11 +1,11 @@
-from ftplib import FTP, FTP_TLS, FTP_PORT
+from ftplib import FTP
 import os
 
 
 class SomFtp:
     def __init__(self, server_data):
         self.ftpcon = FTP()
-        self.ftpcon.set_pasv(True)
+        self.ftpcon.set_pasv(False)
         self.ftpcon.connect(server_data["url_portal"], int(server_data["port"]))
         self.ftpcon.login(server_data["usuari"], server_data["contrasenya"])
 
@@ -28,9 +28,7 @@ class SomFtp:
         return file_list, dir_list
 
     def download_file(self, remote_path, destination_path):
-        self.ftpcon.retrbinary(
-            "RETR " + remote_path, open(destination_path, "wb").write
-        )
+        self.ftpcon.retrbinary("RETR " + remote_path, open(destination_path, "wb").write)
 
     def close(self):
         return self.ftpcon.quit()

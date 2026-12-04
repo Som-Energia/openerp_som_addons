@@ -4,19 +4,19 @@
     "description": """Aquest mòdul afegeix les següents funcionalitats:
   * Afegeix el model de dades per a clients electrodependents
 """,
-    "version": "2.103.13",
+    "version": "0-dev",
     "author": "SOMEnergia",
     "category": "Master",
-    "depends":[
+    "depends": [
         "base",
     ],
     "init_xml": [],
     "demo_xml": [],
-    "update_xml":[
-        'som_documents_sensibles_view.xml',
-        'som_documents_sensibles_data.xml',
-        'security/ir.model.access.csv',
+    "update_xml": [
+        "som_documents_sensibles_view.xml",
+        "som_documents_sensibles_data.xml",
+        "security/ir.model.access.csv",
     ],
     "active": False,
-    "installable": True
+    "installable": True,
 }

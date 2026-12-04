@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<openerp>
+    <data noupdate="1">
+        <record model="res.config" id="som_flag_change_tariff_switch" forcecreate="1">
+            <field name="name">som_flag_change_tariff_switch</field>
+            <field name="value">0</field>
+            <field name="description">Permet el canvi de tarifa mode switching des de OV</field>
+        </record>
+
+        <record model="res.config" id="som_indexada_consum_tipus">
+            <field name="name">som_indexada_consum_tipus</field>
+            <field name="value">{'2.0TD': {'preu_sense_F': 141.040813},'3.0TD': {'preu_sense_F': 124.513594},'6.1TD': {'preu_sense_F': 108.8907065},'3.0TDVE': {'preu_sense_F': 161.7511729}}</field>
+            <field name="description">Consums tipus per potència definits pel càlcul de simulacions en canvis de tarifes i Fs.</field>
+        </record>
+    </data>
+</openerp>

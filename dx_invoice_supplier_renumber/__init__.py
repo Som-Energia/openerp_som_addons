@@ -2,7 +2,7 @@
 ##############################################################################
 #
 #    OpenERP, Open Source Management Solution
-#    Copyright (c) 2010 Domatix Technologies  S.L. (http://www.domatix.com) 
+#    Copyright (c) 2010 Domatix Technologies  S.L. (http://www.domatix.com)
 #                       info <info@domatix.com>
 #                        Angel Moya <angel.moya@domatix.com>
 #
@@ -22,8 +22,8 @@
 #    along with this program.  If not, see http://www.gnu.org/licenses/.
 #
 ##############################################################################
-
-import account_invoice
-import wizard
+from __future__ import absolute_import
+from . import account_invoice
+from . import wizard
 
 # vim:expandtab:smartindent:tabstop=4:softtabstop=4:shiftwidth=4:

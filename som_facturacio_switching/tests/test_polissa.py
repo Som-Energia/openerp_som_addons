@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 from destral import testing
 from destral.transaction import Transaction
-from mock import patch, PropertyMock
-from osv import osv
+import mock
 
 
 class TestsEscullLlistaPreus(testing.OOTestCase):
@@ -18,73 +17,99 @@ class TestsEscullLlistaPreus(testing.OOTestCase):
     def model(self, model_name):
         return self.openerp.pool.get(model_name)
 
-    def get_demo_contract(self):
-        imd_obj = self.model('ir.model.data')
+    def get_demo_contract(self, indexed=False, location=False):
+        imd_obj = self.model("ir.model.data")
         pol_obj = self.model("giscedata.polissa")
+        municipi_obj = self.model("res.municipi")
+        cups_obj = self.model("giscedata.cups.ps")
 
         pol_id = imd_obj.get_object_reference(
-            self.cursor, self.uid, 'giscedata_polissa', 'polissa_0001'
+            self.cursor, self.uid, "giscedata_polissa", "polissa_0001"
         )[1]
 
-        return pol_obj.browse(self.cursor, self.uid, pol_id)
-
-    def get_demo_pricelist_list(self):
-        imd_obj = self.model('ir.model.data')
-
-        pricelist_som_id = imd_obj.get_object_reference(
-            self.cursor, self.uid, 'som_facturacio_switching', 'pricelist_20A_SOM'
-        )[1]
-        pricelist_som_insular_id = imd_obj.get_object_reference(
-            self.cursor, self.uid, 'som_facturacio_switching', 'pricelist_20A_SOM_INSULAR'
-        )[1]
-        pricelist_electricidad_id = imd_obj.get_object_reference(
-            self.cursor, self.uid, 'giscedata_facturacio', 'pricelist_tarifas_electricidad'
+        tariff_id = imd_obj.get_object_reference(
+            self.cursor, self.uid, "giscedata_polissa", "tarifa_20TD"
         )[1]
 
-        return [
-            pricelist_som_id, pricelist_som_insular_id, pricelist_electricidad_id
-        ]
+        pol = pol_obj.browse(self.cursor, self.uid, pol_id)
+        pol_obj.write(self.cursor, self.uid, pol_id, {"tarifa": tariff_id})
+
+        if location == "balears":
+            xml_id_prov = "ES07"
+            id_prov = imd_obj.get_object_reference(
+                self.cursor, self.uid, "l10n_ES_toponyms", xml_id_prov
+            )[1]
+            municipi_id = municipi_obj.search(
+                self.cursor, self.uid, [("state", "=", id_prov)], limit=1
+            )[0]
+
+            cups_obj.write(
+                self.cursor,
+                self.uid,
+                pol.cups.id,
+                {"id_municipi": municipi_id},
+            )
+
+        if indexed:
+            pol_obj.write(self.cursor, self.uid, pol_id, {"mode_facturacio": "index"})
+
+        return pol
+
+    def get_demo_pricelist_dict(self):
+        imd_obj = self.model("ir.model.data")
+
+        mapping = {
+            'peninsula': ("som_indexada", "pricelist_periodes_20td_peninsula"),
+            'insular': ("som_indexada", "pricelist_periodes_20td_insular"),
+            'electricitat': ("giscedata_facturacio", "pricelist_tarifas_electricidad"),
+            'indexada_2024': ("som_indexada", "pricelist_indexada_20td_peninsula_2024"),
+            'indexada_balears_2024': ("som_indexada", "pricelist_indexada_20td_balears_2024"),
+            'indexada_canaries_2024': ("som_indexada", "pricelist_indexada_20td_canaries_2024"),
+        }
+
+        return {
+            key: imd_obj.get_object_reference(self.cursor, self.uid, module, xml_id)[1]
+            for key, (module, xml_id) in mapping.items()
+        }
 
     def test_escull_llista_preus_peninsular(self):
         pol = self.get_demo_contract()
-        pricelist_list = self.get_demo_pricelist_list()
+        pricelists = self.get_demo_pricelist_dict()
 
-        with patch.object(
-                pol.cups.id_municipi.subsistema_id, 'code',
-                new_callable=PropertyMock(return_value="PE")
-            ) as mock:
-            result = pol.escull_llista_preus(pricelist_list)
+        result = pol.escull_llista_preus(list(pricelists.values()))
 
-            # pricelist_20A_SOM is the first one
-            self.assertEqual(result.id, pricelist_list[0])
+        self.assertEqual(result.id, pricelists['peninsula'])
 
     def test_escull_llista_preus_insular(self):
+        pol = self.get_demo_contract(location="balears")
+        pricelists = self.get_demo_pricelist_dict()
+
+        result = pol.escull_llista_preus(list(pricelists.values()))
+
+        self.assertEqual(result.id, pricelists['insular'])
+
+    @mock.patch("som_indexada.giscedata_polissa.GiscedataPolissa._get_tariff_zone_from_location")
+    def test_escull_llista_preus_insular_canaries(self, mock_function):
+        mock_function.return_value = "canaries"
         pol = self.get_demo_contract()
-        pricelist_list = self.get_demo_pricelist_list()
+        pricelists = self.get_demo_pricelist_dict()
 
-        with patch.object(
-                pol.cups.id_municipi.subsistema_id, 'code',
-                new_callable=PropertyMock(return_value="TF")
-            ) as mock:
-            result = pol.escull_llista_preus(pricelist_list)
+        result = pol.escull_llista_preus(list(pricelists.values()))
 
-            # pricelist_20A_SOM_INSULAR is the second one
-            self.assertEqual(result.id, pricelist_list[0])
+        self.assertEqual(result.id, pricelists['insular'])
 
-    def test_escull_llista_preus_1_llista(self):
-        imd_obj = self.model('ir.model.data')
+    def test_escull_llista_preus_indexada_peninsular(self):
+        pol = self.get_demo_contract(indexed=True)
+        pricelists = self.get_demo_pricelist_dict()
 
-        pol = self.get_demo_contract()
-        pricelist_list = self.get_demo_pricelist_list()
+        result = pol.escull_llista_preus(list(pricelists.values()))
 
-        with patch.object(
-                pol.cups.id_municipi.subsistema_id, 'code',
-                new_callable=PropertyMock(return_value="TF")
-            ) as mock:
+        self.assertEqual(result.id, pricelists['indexada_2024'])
 
-            default_pricelist_id = imd_obj.get_object_reference(
-                self.cursor, self.uid, 'giscedata_facturacio', 'pricelist_tarifas_electricidad'
-            )[1]
-            result = pol.escull_llista_preus([default_pricelist_id])
+    def test_escull_llista_preus_indexada_balears(self):
+        pol = self.get_demo_contract(indexed=True, location="balears")
+        pricelists = self.get_demo_pricelist_dict()
 
-            self.assertEqual(result.id, default_pricelist_id)
+        result = pol.escull_llista_preus(list(pricelists.values()))
+
+        self.assertEqual(result.id, pricelists['indexada_balears_2024'])
