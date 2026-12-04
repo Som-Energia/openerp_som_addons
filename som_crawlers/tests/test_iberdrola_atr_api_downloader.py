@@ -102,6 +102,38 @@ class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
 
         self.assertEqual(self.save_zip.call_count, 1)
 
+    def test_download_accepts_the_r1_complaint_header(self):
+        self.downloader.process = 'R1'
+        listing = self._listing('101')
+        listing.content = listing.content.replace(b'C1', b'R1').replace(b'REQ1', b'201607211259')
+        message = u'''<?xml version="1.0" encoding="UTF-8"?>
+<MensajeAceptacionReclamacion xmlns="http://localhost/elegibilidad">
+  <CabeceraReclamacion>
+    <CodigoREEEmpresaEmisora>0021</CodigoREEEmpresaEmisora>
+    <CodigoREEEmpresaDestino>0123</CodigoREEEmpresaDestino>
+    <CodigoDelProceso>R1</CodigoDelProceso>
+    <CodigoDePaso>02</CodigoDePaso>
+    <CodigoDeSolicitud>201607211259</CodigoDeSolicitud>
+    <SecuencialDeSolicitud>01</SecuencialDeSolicitud>
+    <FechaSolicitud>2016-07-21T12:59:47</FechaSolicitud>
+  </CabeceraReclamacion>
+  <AceptacionReclamacion>
+    <DatosAceptacion>
+      <FechaAceptacion>2016-07-21</FechaAceptacion>
+      <CodigoReclamacionDistribuidora>1234</CodigoReclamacionDistribuidora>
+    </DatosAceptacion>
+  </AceptacionReclamacion>
+</MensajeAceptacionReclamacion>'''
+        detail = mock.Mock(status_code=200)
+        detail.json.return_value = {'mensaje': message}
+        self.post.side_effect = [listing, detail]
+
+        self.downloader.download_files()
+
+        self.save_zip.assert_called_once()
+        with zipfile.ZipFile(io.BytesIO(self.save_zip.call_args[0][0])) as archive:
+            self.assertEqual(archive.read('R1_000001.xml'), message.encode('utf-8'))
+
     def test_missing_ree_code_does_not_fall_back_to_bulk_download(self):
         self.downloader.destination = False
 

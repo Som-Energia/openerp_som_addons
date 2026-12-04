@@ -197,7 +197,7 @@ class Iberdrola(BaseApiDownloader):
         return node.xpath('normalize-space(*[local-name()=$tag])', tag=tag)
 
     def _read_header(self, node):
-        headers = node.xpath('*[local-name()="Cabecera"]')
+        headers = node.xpath('*[local-name()="Cabecera" or local-name()="CabeceraReclamacion"]')
         if len(headers) != 1:
             raise CrawlingProcessException("Falta una capçalera ATR vàlida a la resposta d'i-DE")
         header = headers[0]
