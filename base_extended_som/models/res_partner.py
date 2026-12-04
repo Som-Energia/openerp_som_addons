@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
 
 from osv import osv, fields
 import re
@@ -260,29 +261,22 @@ class ResPartner(osv.osv):
         return "%s" % int(re.sub("[^0-9]+", "", num_soci))
 
     def _www_soci(self, cursor, uid, ids, field_name, arg, context=None):
-        if not context:
-            context = {}
-        partner_obj = self.pool.get("res.partner")
-        partner_categ_obj = self.pool.get("res.partner.category")
-        search_categ = [("name", "=", "Soci")]
-        categs_ids = partner_categ_obj.search(cursor, uid, search_categ)
-        if categs_ids and len(categs_ids) > 0:
-            soci_category_id = categs_ids[0]
-        else:
-            soci_category_id = []
         empty_num_soci = "---------"
-        read_fields = ["ref", "category_id"]
+        imd_obj = self.pool.get("ir.model.data")
+        try:
+            _, soci_category_id = imd_obj.get_object_reference(
+                cursor, uid, "som_partner_account", "res_partner_category_soci"
+            )
+        except ValueError:
+            # base_extended_som can be installed without som_partner_account.
+            return dict.fromkeys(ids, empty_num_soci)
+
         res = {}
-        for partner_id in ids:
-            for soci in partner_obj.read(cursor, uid, [partner_id], read_fields):
-                if soci["ref"]:
-                    if soci_category_id in soci["category_id"]:
-                        res[partner_id] = self.clean_num_soci(soci["ref"])
-                    else:
-                        res[partner_id] = empty_num_soci
-                    break
-                else:
-                    res[partner_id] = empty_num_soci
+        for partner in self.read(cursor, uid, ids, ["ref", "category_id"], context=context):
+            if partner["ref"] and soci_category_id in partner["category_id"]:
+                res[partner["id"]] = self.clean_num_soci(partner["ref"])
+            else:
+                res[partner["id"]] = empty_num_soci
         return res
 
     def _fnct_has_debt_dummy(self, cursor, uid, ids, field_name, arg, context=None):

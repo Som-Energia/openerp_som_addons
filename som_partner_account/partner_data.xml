@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openerp>
-    <data noupdate="0">
-		<record id="res_partner_category_soci" model="res.partner.category">
+    <data noupdate="1">
+        <record id="res_partner_category_soci" model="res.partner.category">
             <field name="name">Soci</field>
         </record>
     </data>
