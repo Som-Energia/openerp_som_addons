@@ -22,7 +22,7 @@ class GiscedataFacturacioFacturador(osv.osv):
             context = {}
 
         extra_consums = super(GiscedataFacturacioFacturador, self).get_extra_consums_a_facturar(
-            compt, tar_id, context = context
+            compt, tar_id, context=context
         )
         ctx = context.copy()
         ctx.update({'evitar_descomptar_corba_sg': True})
