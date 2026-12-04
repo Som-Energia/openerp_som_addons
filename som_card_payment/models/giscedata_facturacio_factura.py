@@ -25,6 +25,73 @@ class GiscedataFacturacioFactura(osv.osv):
         ("review", "Pendent de revisio"),
     ]
 
+    def migrate_recurring_card_invoices(
+        self, cursor, uid, polissa_id, payment_type_id, today, context=None
+    ):
+        context = (context or {}).copy()
+        invoice_obj = self.pool.get("account.invoice")
+        self.check_perm(cursor, uid, "read", context=context)
+        invoice_obj.check_perm(cursor, uid, "write", context=context)
+        domain = [
+            ("polissa_id", "=", polissa_id),
+            ("type", "=", "out_invoice"),
+            ("state", "=", "open"),
+            ("residual", ">", 0),
+            ("date_due", ">=", today),
+        ]
+        factura_ids = self.search(cursor, uid, domain, order="id", context=context)
+        result = {"migrated": [], "remitted": [], "failed": [], "unchanged": []}
+        if not factura_ids:
+            return result
+        invoices = self.read(cursor, uid, factura_ids, ["invoice_id"], context=context)
+        invoice_obj._lock_payment_route(
+            cursor, uid, [invoice["invoice_id"][0] for invoice in invoices], context=context
+        )
+        # A competing transaction may have changed eligibility while we waited.
+        eligible_ids = set(self.search(
+            cursor, uid, domain + [("id", "in", factura_ids)], context=context
+        ))
+        for factura in self.browse(cursor, uid, factura_ids, context=context):
+            if factura.payment_order_id:
+                result["remitted"].append(factura.id)
+                continue
+            if factura.id not in eligible_ids:
+                result["unchanged"].append(
+                    {"id": factura.id, "reason_code": "invoice_not_eligible"}
+                )
+                continue
+            if factura.redsys_collection_state:
+                result["unchanged"].append(
+                    {"id": factura.id, "reason_code": "card_attempted"}
+                )
+                continue
+            if (
+                factura.invoice_id.payment_type
+                and factura.invoice_id.payment_type.id == payment_type_id
+            ):
+                result["unchanged"].append(
+                    {"id": factura.id, "reason_code": "already_recurring"}
+                )
+                continue
+            savepoint = "recurring_card_invoice_%s_%s" % (factura.id, id(cursor))
+            cursor.savepoint(savepoint)
+            try:
+                invoice_obj.write(
+                    cursor,
+                    uid,
+                    [factura.invoice_id.id],
+                    {"payment_type": payment_type_id},
+                    context=context,
+                )
+            except Exception:
+                cursor.rollback(savepoint)
+                result["failed"].append(
+                    {"id": factura.id, "reason_code": "payment_type_write_failed"}
+                )
+            else:
+                result["migrated"].append(factura.id)
+        return result
+
     def _is_recurrent_card_payment(self, cursor, uid, ids, name, arg, context=None):
         result = {}
         for factura in self.browse(cursor, uid, ids, context=context):
@@ -174,10 +241,11 @@ class GiscedataFacturacioFactura(osv.osv):
             "Ds_Merchant_SumTotal": amount_cents,
             "Ds_Merchant_Identifier": card.token,
             "Ds_Merchant_Cof_TxnID": card.cof_txnid,
-            "Ds_Merchant_Cof_Type": "R",
+            "Ds_Merchant_Cof_Type": "C",
             "Ds_Merchant_Excep_SCA": "MIT",
             "Ds_Merchant_DirectPayment": "true",
             "Ds_Merchant_PayMethods": "C",
+            "Ds_Merchant_ProductDescription": "Factura: %s" % invoice_ref,
             "Ds_Merchant_MerchantData": "invoice:%s" % invoice_ref,
         }, order_ref
 
@@ -205,14 +273,20 @@ class GiscedataFacturacioFactura(osv.osv):
         merchant_params = result.get("merchant_parameters") or {}
         raw = result.get("raw") or {}
         return (
-            merchant_params.get("Ds_Response") or raw.get("Ds_Response")
-            or raw.get("Ds_ErrorCode") or raw.get("error") or raw.get("message"),
+            merchant_params.get("Ds_Response") or raw.get("Ds_Response"),
             raw.get("error") or raw.get("message") or raw.get("Ds_ErrorCode"),
         )
 
     def _is_redsys_success(self, response_code):
         try:
             return 0 <= int("%s" % response_code) <= 99
+        except (TypeError, ValueError):
+            return False
+
+    def _is_redsys_decline(self, response_code):
+        try:
+            response_code = "%s" % response_code
+            return response_code.isdigit() and 100 <= int(response_code) <= 299
         except (TypeError, ValueError):
             return False
 
@@ -311,6 +385,60 @@ class GiscedataFacturacioFactura(osv.osv):
             factura.payment_type
             and factura.payment_type.code == self._redsys_recurrent_card_payment_type_code
         )
+
+    def _send_redsys_declined_email(self, cursor, uid, factura_id, context=None):
+        try:
+            template_id = self.pool.get("ir.model.data").get_object_reference(
+                cursor,
+                uid,
+                "som_card_payment",
+                "email_card_payment_failure",
+            )[1]
+            template = self.pool.get("poweremail.templates").browse(
+                cursor, uid, template_id, context=context
+            )
+            send_wizard = self.pool.get("poweremail.send.wizard")
+            mailbox_obj = self.pool.get("poweremail.mailbox")
+            send_context = (context or {}).copy()
+            send_context.update({
+                "active_ids": [factura_id],
+                "active_id": factura_id,
+                "template_id": template_id,
+                "src_model": "giscedata.facturacio.factura",
+                "src_rec_ids": [factura_id],
+                "from": template.enforce_from_account.id,
+                "state": "single",
+                "priority": "0",
+            })
+            params = {
+                "state": "single",
+                "priority": "0",
+                "from": send_context["from"],
+            }
+            wizard_id = send_wizard.create(cursor, uid, params, send_context)
+            mail_ids = send_wizard.save_to_mailbox(
+                cursor, uid, [wizard_id], context=send_context
+            )
+            if not mail_ids:
+                return -1
+
+            mail_id = mail_ids[0]
+            if not mailbox_obj.is_valid(cursor, uid, mail_id):
+                mailbox_obj.write(
+                    cursor, uid, [mail_id], {"folder": "error"}, context=send_context
+                )
+                return -1
+
+            mailbox_obj.write(
+                cursor, uid, [mail_id], {"folder": "outbox"}, context=send_context
+            )
+            return True
+        except Exception as exc:
+            logger.info(
+                "ERROR sending Redsys decline email to factura {factura_id}: "
+                "{exc}".format(factura_id=factura_id, exc=str(exc))
+            )
+            return -1
 
     def _charge_factura_by_redsys(self, cursor, uid, factura_id, context=None):
         context = context or {}
@@ -438,6 +566,21 @@ class GiscedataFacturacioFactura(osv.osv):
             )
             return True
 
+        if not self._is_redsys_decline(response_code):
+            self.write(
+                cursor,
+                uid,
+                [factura.id],
+                {
+                    "redsys_collection_state": "review",
+                    "redsys_response_code": response_code or False,
+                    "redsys_response_message": response_message or False,
+                },
+                context=context,
+            )
+            return True
+
+        decline_message = "%s" % (response_message or _("Sense detall"))
         self.write(
             cursor,
             uid,
@@ -445,11 +588,31 @@ class GiscedataFacturacioFactura(osv.osv):
             {
                 "redsys_collection_state": "declined",
                 "redsys_response_code": "%s" % (response_code or "HTTP"),
-                "redsys_response_message": "%s" % (response_message or _("Sense detall")),
+                "redsys_response_message": decline_message,
             },
             context=context,
         )
         self.go_on_pending(cursor, uid, [factura.id], context=context)
+        email_result = self._send_redsys_declined_email(
+            cursor, uid, factura.id, context=context
+        )
+        if email_result != -1:
+            self.go_on_pending(cursor, uid, [factura.id], context=context)
+        else:
+            email_error = (
+                "Redsys decline email was not sent using "
+                "som_card_payment.email_card_payment_failure"
+            )
+            self.write(
+                cursor,
+                uid,
+                [factura.id],
+                {"redsys_response_message": "%s | %s" % (
+                    decline_message, email_error
+                )},
+                context=context,
+            )
+            logger.error("%s for factura %s", email_error, factura.id)
         return True
 
 

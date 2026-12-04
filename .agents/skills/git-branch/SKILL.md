@@ -66,6 +66,11 @@ git pull --ff-only origin main
 git switch -c <type>_<description>
 ```
 
+No cal sincronitzar les dependències ERP per crear o obrir la branca.
+Si les necessites, prepara-les amb la skill
+[`erp-workspace-sync`](../erp-workspace-sync/SKILL.md) abans de la primera
+execució o validació que les utilitzi.
+
 ### Pas 4: Fer canvis i commit
 
 (Utilitza la skill `git-commit`)

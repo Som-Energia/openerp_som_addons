@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from destral import testing
 from destral.transaction import Transaction
 from tools.misc import cache
@@ -37,8 +39,10 @@ class TestsAutoActiva(testing.OOTestCase):
 
         self.malditas_tarifas_contatibles(cursor, uid)
 
-        for fact_id in fact_obj.search(cursor, uid, []):
-            fact_obj.write(cursor, uid, [fact_id], {"state": "open"})
+        polissa_obj = self.model("giscedata.polissa")
+        if "process_id" in polissa_obj.fields_get(cursor, uid):
+            for fact_id in fact_obj.search(cursor, uid, []):
+                fact_obj.write(cursor, uid, [fact_id], {"state": "open"})
 
         # We make sure that all warnings are active
         warn_ids = warn_obj.search(cursor, uid, [], context={"active_test": False})
@@ -111,7 +115,7 @@ class TestsAutoActiva(testing.OOTestCase):
             codes = {"distri": "1234", "comer": "4321"}
 
         partner_obj.write(cursor, uid, [partner_id], {"ref": codes.pop(where)})
-        partner_obj.write(cursor, uid, [other_id], {"ref": codes.values()[0]})
+        partner_obj.write(cursor, uid, [other_id], {"ref": next(iter(codes.values()))})
         partner_obj.write(cursor, uid, [another_id], {"ref": "5555"})
         cups_id = imd_obj.get_object_reference(cursor, uid, "giscedata_cups", "cups_01")[1]
         distri_ids = {"distri": partner_id, "comer": other_id}
@@ -267,8 +271,14 @@ class TestsAutoActiva(testing.OOTestCase):
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)
         cas = atc_obj.browse(cursor, uid, cas.id)
         self.assertFalse(cas.tancar_cac_al_finalitzar_r1)
-        self.assertEqual(r1.ref, "giscedata.atc, {}".format(cas.id))
-        self.assertEqual(cas.ref, "giscedata.switching, {}".format(r1.id))
+        self.assertEqual(
+            [value.strip() for value in r1.ref.split(",")],
+            ["giscedata.atc", str(cas.id)],
+        )
+        self.assertEqual(
+            [value.strip() for value in cas.ref.split(",")],
+            ["giscedata.switching", str(r1.id)],
+        )
         self.assertEqual(cas.state, "pending")
         self.assertEqual(cas.time_tracking_id.code, "1")
         self.assertEqual(cas.process_step, "01")
@@ -416,8 +426,14 @@ class TestsAutoActiva(testing.OOTestCase):
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)
         cas = atc_obj.browse(cursor, uid, cas.id)
         self.assertFalse(cas.tancar_cac_al_finalitzar_r1)
-        self.assertEqual(r1.ref, "giscedata.atc, {}".format(cas.id))
-        self.assertEqual(cas.ref, "giscedata.switching, {}".format(r1.id))
+        self.assertEqual(
+            [value.strip() for value in r1.ref.split(",")],
+            ["giscedata.atc", str(cas.id)],
+        )
+        self.assertEqual(
+            [value.strip() for value in cas.ref.split(",")],
+            ["giscedata.switching", str(r1.id)],
+        )
         self.assertEqual(cas.state, "pending")
         self.assertEqual(cas.time_tracking_id.code, "1")
         self.assertEqual(cas.process_step, "01")
@@ -556,7 +572,10 @@ class TestsAutoActiva(testing.OOTestCase):
 
         # Cridem l'assistent de crear R1 amb el context obringut.
         wiz_o = self.openerp.pool.get("wizard.subtype.r1")
-        wiz_id = wiz_o.create(cursor, uid, {"comentaris": "TEST"}, context)
+        wiz_id = wiz_o.create(cursor, uid, {
+            "comentaris": "TEST",
+            "reclamacio_tipus_atencio_incorrecte": "05",
+        }, context)
         res = wiz_o.action_create_r1_case(cursor, uid, [wiz_id], context)
         r1_id = dict(res).get("domain")[0][2]
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)

@@ -1,4 +1,6 @@
 # -*- encoding: utf-8 -*-
+from __future__ import absolute_import, division
+
 from osv import osv, fields
 from oorq.decorators import job
 from datetime import datetime, timedelta
@@ -419,9 +421,11 @@ class SomGurbCups(osv.osv):
             )
         gurb_cups = self.browse(cursor, uid, gurb_cups_id, context=context)
         if gurb_cups.state == "atr_pending":
-            gurb_cups.send_signal(["button_confirm_atr"])
+            gurb_cups.send_signal(["button_reject_atr"])
         elif gurb_cups.state == "comming_registration":
             gurb_cups.send_signal(["button_activate_cups"])
+        elif gurb_cups.state == "comming_modification":
+            gurb_cups.send_signal(["button_activate_modification"])
 
     def check_only_one_gurb_service(self, cursor, uid, gurb_cups_id, context=None):
         if context is None:
@@ -572,8 +576,31 @@ class SomGurbCups(osv.osv):
     def cancel_gurb_cups(self, cursor, uid, gurb_cups_id, end_date, context=None):
         if context is None:
             context = {}
+        context = context.copy()
+        confirmed = context.pop("gurb_cancellation_confirmed", False)
 
         state = self.read(cursor, uid, gurb_cups_id, ["state"])["state"]
+
+        if confirmed:
+            if state == "cancel":
+                return
+            if state not in (
+                "active", "atr_pending", "comming_cancellation", "comming_modification"
+            ):
+                raise osv.except_osv(
+                    _("Error"),
+                    _("Cannot confirm GURB cancellation from state '%s'.") % state
+                )
+            if state == "comming_modification":
+                # Normalize workflow state only; do not promote the pending beta.
+                self.send_signal(cursor, uid, [gurb_cups_id], [
+                    "button_activate_modification", "button_coming_cancellation",
+                ])
+            elif state == "active":
+                self.send_signal(cursor, uid, [gurb_cups_id], "button_coming_cancellation")
+            elif state == "atr_pending":
+                self.send_signal(cursor, uid, [gurb_cups_id], "button_confirm_atr")
+            state = self.read(cursor, uid, gurb_cups_id, ["state"])["state"]
 
         if state == "active":
             self.send_signal(cursor, uid, [gurb_cups_id], "button_atr_pending")
@@ -581,6 +608,15 @@ class SomGurbCups(osv.osv):
             # Desactivate GURB CUPS, Close Beta, Unsubscribe Service
             self.send_signal(cursor, uid, [gurb_cups_id], "button_cancel_cups")
             self.write(cursor, uid, gurb_cups_id, {"active": False, "end_date": end_date})
+            beta_obj = self.pool.get("som.gurb.cups.beta")
+            beta_ids = beta_obj.search(cursor, uid, [
+                ("gurb_cups_id", "=", gurb_cups_id),
+                ("active", "=", True),
+            ], context=context)
+            beta_obj.write(cursor, uid, beta_ids, {
+                "active": False,
+                "end_date": end_date,
+            }, context=context)
             self.terminate_service_gurb_cups(
                 cursor, uid, gurb_cups_id, end_date, context=context
             )
@@ -588,6 +624,7 @@ class SomGurbCups(osv.osv):
     def terminate_service_gurb_cups(self, cursor, uid, gurb_cups_id, end_date, context=None):
         if context is None:
             context = {}
+        context = context.copy()
 
         service_o = self.pool.get("giscedata.facturacio.services")
         wiz_terminate_o = self.pool.get("wizard.terminate.service")
@@ -603,7 +640,12 @@ class SomGurbCups(osv.osv):
 
         service_ids = service_o.search(cursor, uid, search_params, context=context)
 
-        wiz_id = wiz_terminate_o.create(cursor, uid, {'data_final': end_date}, context=context)
+        # The search already scopes GURB services; ignore wizard selection defaults.
+        wiz_id = wiz_terminate_o.create(cursor, uid, {
+            'data_final': end_date,
+            'product_id': False,
+            'pricelist_id': False,
+        }, context=context)
         context["active_ids"] = service_ids
         wiz_terminate_o.terminate_services(cursor, uid, [wiz_id], context=context)
 
@@ -749,7 +791,7 @@ class SomGurbCups(osv.osv):
                 errors.append(
                     "[GURB CUPS ID {}]: {}".format(
                         gurb_cups_id,
-                        e.message,
+                        str(e),
                     )
                 )
 

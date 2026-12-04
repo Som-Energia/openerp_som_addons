@@ -24,12 +24,17 @@ Current verification: `.github/workflows/pull_request_labeler.yml` requires at l
 | Quan necessites crear una branca nova per treballar | git-branch | .agents/skills/git-branch/SKILL.md |
 | Quan necessites fer un commit de codi | git-commit | .agents/skills/git-commit/SKILL.md |
 | Quan necessites crear una Pull Request | git-pr | .agents/skills/git-pr/SKILL.md |
+| Quan l'usuari demana afegir una PR a la issue activa d'intervenció setmanal de l'ERP | erp-intervencio-pr | .agents/skills/erp-intervencio-pr/SKILL.md |
+| Quan un agent ERP ha de treballar en un worktree des d'un pane Herdr mantenint el context multirepo | erp-herdr-worktree | .agents/skills/erp-herdr-worktree/SKILL.md |
+| Abans de la primera execució o validació que necessiti les dependències ERP compartides | erp-workspace-sync | .agents/skills/erp-workspace-sync/SKILL.md |
 | Quan necessites executar tests d'un mòdul OpenERP amb destral | erp-test | .agents/skills/erp-test/SKILL.md |
 | Quan necessites arrencar el servei ERP, executar l'ERP, o obrir l'entorn de desenvolupament | erp-start | .agents/skills/erp-start/SKILL.md |
 | Quan necessites crear un script de migració, modificar el model, o actualitzar un mòdul a producció | erp-migration | .agents/skills/erp-migration/SKILL.md |
+| Quan necessites aplicar una PR sobre una branca ERP divergent resolent conflictes reals | erp-apply-pr-divergent | .agents/skills/erp-apply-pr-divergent/SKILL.md |
 | Quan necessites afegir casos de test/demo XML en un mòdul OpenERP | erp-demo-testcase | .agents/skills/erp-demo-testcase/SKILL.md |
 | Quan necessites fer triage d'incidències de Sentry, "analitzar sentry", "triar incidents" | sentry-triage | .agents/skills/sentry-triage/SKILL.md |
 | Quan necessites actualitzar un report legal o contractual `.mako` a partir d'un `docx` o `md` | update-contract-report | .agents/skills/update-contract-report/SKILL.md |
+| Quan necessites calcular o publicar mètriques verificades de tokens i costos d'IA d'una PR | pr-token-cost-logger | .agents/skills/pr-token-cost-logger/SKILL.md |
 
 ## Compact Rules
 
@@ -61,17 +66,47 @@ Current verification: `.github/workflows/pull_request_labeler.yml` requires at l
 - Crear-la contra `main`, autoassignar-la i afegir com a mínim una etiqueta existent
 - Flags requerits: `--base main --assignee "@me" --label "<label>"`
 
+### erp-intervencio-pr
+- Identifica amb `gh` autenticat la issue oberta de `Som-Energia/erp` (setmana, data i estat) i el bloc del repositori de la PR (capçalera i contingut).
+- Si hi ha dubtes, retorna els candidats sense editar; si la PR ja consta al cos, no la dupliquis.
+- Amb petició explícita, afegeix només l'enllaç seguint el format existent. Verifica que la resta del cos, el títol i l'estat no han canviat. No modifiquis la PR ni el checkout.
+
+### erp-herdr-worktree
+- Requereix una sessió dins de Herdr (`HERDR_ENV=1`) i un worktree objectiu explícit; no l'infereixis del `cwd` de l'agent, que pot ser el workspace multirepo.
+- Amb aprovació prèvia per crear-lo, executa `scripts/erp-herdr-worktree.sh create <path-absolut-worktree> <nom-branca>` des del directori de la skill.
+- Per un worktree existent, executa `scripts/erp-herdr-worktree.sh open <path-absolut-worktree>` abans d'editar o fer tests.
+- El companion és només un shell auxiliar; no iniciïs tests ni modifiquis enllaços compartits automàticament.
+
+### erp-workspace-sync
+- Executar `scripts/sync-workspace-repositories.sh` des del checkout o worktree seleccionat abans de la primera execució o validació que necessiti les dependències ERP; no cal per crear ni obrir la branca o el worktree
+- Perfil de refs: `.agents/workspace-repositories.tsv`; el valor per defecte d'`erp` és `rolling_erp01` i `somenergia-utils` només s'aplica a Python 2
+- Excepció puntual: `--branch <repo>=<branca>`; persistent només després d'un sync correcte amb `--persist`, o amb `--persist-only` sense sync
+- Si algun repositori és brut, absent o ha divergit, aturar-se: no fer `stash`, `reset`, ni canviar-lo manualment; una branca reescrita requereix `--accept-rewritten-branch <repo>`
+- `--allow-missing` no valida un entorn equivalent a CI; `--dry-run` només mostra un pla local, sense comprovar refs remotes, divergència ni viabilitat
+
 ### erp-test
-- Requisits: Virtualenv activat + Docker (PostgreSQL, MongoDB, Redis)
-- Command: `scripts/run-tests.sh <database> -m <module_name>`
-- Contenidors esperats: src_db_1, src_mongo_1, src_redis_1
+- Abans de la primera validació amb dependències ERP compartides, preparar-les explícitament amb `erp-workspace-sync`
+- Requisits: virtualenv activat, `WORKSPACE` definit i Docker amb PostgreSQL, MongoDB i Redis
+- Verificar `$WORKSPACE/erp`, `$WORKSPACE/destral` i `$WORKSPACE/openerp_som_addons/docker-compose.yaml`
+- En worktrees, wrapper obligatori: `scripts/run-tests-worktree.sh --addon <module_name> -- <database> --no-requirements -m <module_name>`
+- No executar `run-tests.sh` directament ni modificar manualment els symlinks compartits
+- Compose: `docker compose -f "$WORKSPACE/openerp_som_addons/docker-compose.yaml"`; serveis `postgres`, `mongo`, `redis`
 
 ### erp-start
-- Requisits: Virtualenv activat + Docker (PostgreSQL, MongoDB, Redis)
-- Command: `erpserver -d <database>`
-- Full path: `/home/oriol/somenergia/src/erp/server/bin/openerp-server.py --no-netrpc --price_accuracy=6 --config=$HOME/conf/erp.conf -d <database>`
-- Opcions: --update=<module> per actualitzar mòdul, --run-scripts=<module> per migracions
+- Abans de la primera execució amb dependències ERP compartides, preparar-les explícitament amb `erp-workspace-sync`
+- Requisits: virtualenv activat, `WORKSPACE` definit i Docker amb PostgreSQL, MongoDB i Redis
+- Command: `$WORKSPACE/erp/server/bin/openerp-server.py --no-netrpc --price_accuracy=6 --config=$HOME/conf/erp.conf -d <database>`
+- `erpserver` només es pot utilitzar si `command -v erpserver` té èxit
+- Opcions: `--update=<module>` per actualitzar mòdul, `--run-scripts=<module>` per migracions
+- Compose: `docker compose -f "$WORKSPACE/openerp_som_addons/docker-compose.yaml"`; serveis `postgres`, `mongo`, `redis`
 - Interfície: http://localhost:8069
+
+### erp-apply-pr-divergent
+- Identificar la base real de la PR mitjançant `refs/pull/<PR>/merge` quan estigui disponible
+- No fer un merge directe si la base no és ancestre de la branca objectiu
+- Aplicar els commits de la PR en ordre amb `git cherry-pick`
+- Resoldre manualment preservant els canvis de la branca objectiu i incorporant els de la PR
+- Validar `git diff --check` i absència de conflictes
 
 ### erp-migration
 - Format: `<pre|post>-<0001>_<descripcio>.py`
@@ -99,6 +134,11 @@ Current verification: `.github/workflows/pull_request_labeler.yml` requires at l
 - Tocar només plantilles `.mako`/HTML del report, no backend Python o lògica de render, tret que l'usuari ho demani explícitament
 - Preservar fórmules, subíndexs/superíndexs, notes al peu i enllaços en HTML net
 - Si existeixen versions CA i ES, revisar consistència de contingut entre idiomes
+
+### pr-token-cost-logger
+- Fer servir només mètriques de tokens verificades; no inferir-ne a partir del text
+- Calcular costos només amb tarifes aplicables i identificades; altrament informar només dels tokens
+- Publicar comentaris només si s'ha demanat explícitament i el repositori/PR són inequívocs
 
 ## Project Conventions
 
