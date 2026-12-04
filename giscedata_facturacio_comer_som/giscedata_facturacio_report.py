@@ -1,14 +1,25 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+# pylint: disable=old-division,round-builtin
+
+try:
+    from itertools import izip_longest as zip_longest
+except ImportError:
+    from itertools import zip_longest
+from operator import attrgetter
+
 from osv import osv
 from yamlns import namespace as ns
 from datetime import datetime, timedelta
 import inspect
 from tools.translate import _
 import json
-from operator import attrgetter
 from collections import Counter
 import base64
 from decimal import Decimal
+from .complementary_blocks import merge_complementary_blocks
+
+STRING_TYPES = (str, type(u""))
 
 SENSE_EXCEDENTS = ["31", "32", "33"]
 
@@ -32,6 +43,8 @@ mean_zipcode_consumption_dates = {
 
 show_iva_column_date = "2023-10-10"
 
+excess_maximeter_price_change_date = datetime(2025, 4, 1)
+
 auvi_logo_attachment_name = "auvi_logo.png"
 
 compl_cat = "Facturació Complementaria imputada per part de la Distribuïdora"
@@ -40,7 +53,7 @@ compl_cas = "Facturación Complementaria imputada por parte de la Distribuidora"
 
 def get_lang_partner(fact):
     lang = fact.lang_partner
-    if isinstance(lang, basestring):
+    if isinstance(lang, STRING_TYPES):
         return lang
     return 'es_ES'
 
@@ -298,7 +311,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             if isinstance(data, (list, tuple)):
                 return [ns_to_dict(item) for item in data]
             if isinstance(data, (dict, ns)):
-                return {key: ns_to_dict(value) for key, value in data.iteritems()}
+                return {key: ns_to_dict(value) for key, value in data.items()}
             return data
 
         data = self.get_components_data(cursor, uid, f_id, context=context)[f_id]
@@ -884,7 +897,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
 
     def get_gkwh_owner(self, line):
         """Gets owner of gkwh line kwh"""
-        if not line.is_gkwh().values()[0]:
+        has_gkwh = line.is_gkwh()[line.id]
+        if not has_gkwh:
             return ""
 
         line_owner_obj = line.pool.get("generationkwh.invoice.line.owner")
@@ -1287,13 +1301,51 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         returns a dictionary with all the flags data needed for the flag component
         """
         lang = get_lang_partner(fact).lower()[0:2]
+        is_autoconsum = te_autoconsum(fact, pol)
+        is_gkwh = te_gkwh(fact)
         data = {
-            "is_autoconsum": te_autoconsum(fact, pol),  # fact.te_autoconsum
+            "is_autoconsum": is_autoconsum,
             "autoconsum_flag": "flag_auto_little_{}.png".format(lang),
-            "is_gkwh": te_gkwh(fact),
+            "autoconsum_banner": self.get_flag_banner(
+                fact, "invoice_flag_autoconsum_{}".format(lang)
+            ) if is_autoconsum else False,
+            "is_gkwh": is_gkwh,
             "gkwh_flag": "flag_gkwh_little.png",
+            "gkwh_banner": self.get_flag_banner(
+                fact, "invoice_flag_gkwh"
+            ) if is_gkwh else False,
         }
         return data
+
+    def get_masked_card_number(self, card_number):
+        digits = u"".join(
+            char for char in u"%s" % (card_number or u"") if char.isdigit()
+        )
+        if not digits:
+            return u""
+        masked_number = digits[-4:].rjust(16, u"*")
+        return u" ".join([
+            masked_number[index:index + 4] for index in range(0, 16, 4)
+        ])
+
+    def get_recurrent_card_payment_data(self, fact):
+        is_recurrent_card_payment = bool(
+            getattr(fact, "is_recurrent_card_payment", False)
+        )
+        masked_card_number = u""
+        if is_recurrent_card_payment:
+            pol_obj = self.pool.get("giscedata.polissa")
+            invoice_date = fact.date_invoice or datetime.today().strftime("%Y-%m-%d")
+            pol = pol_obj.browse(
+                self.cursor, self.uid, fact.polissa_id.id,
+                context={"date": invoice_date}
+            )
+            card = getattr(pol, "creditcard", False)
+            if card:
+                masked_card_number = self.get_masked_card_number(
+                    getattr(card, "masked_number", u"")
+                )
+        return is_recurrent_card_payment, masked_card_number
 
     def get_component_contract_data_data(self, fact, pol):
         """
@@ -1312,6 +1364,9 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         )
         pricelist = pol.llista_preu.nom_comercial or pol.llista_preu.name
         auvi_data = self.get_auvi_data(fact, pol)
+        is_recurrent_card_payment = bool(
+            getattr(fact, "is_recurrent_card_payment", False)
+        )
         data = {
             "start_date": pol.data_alta,
             "renovation_date": get_renovation_date(pol.data_alta, datetime.now()),
@@ -1343,6 +1398,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             and (is_3X(pol) or is_DHS(pol)),
             "is_auvi": True if auvi_data else False,
             "auvi_data": auvi_data,
+            "is_recurrent_card_payment": is_recurrent_card_payment,
+            "is_transfer_payment": pol.tipo_pago.code == "TRANSFERENCIA_CSB",
         }
         return data
 
@@ -1865,6 +1922,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         """
         dphone = self.get_distri_phone(pol) or " "
         cphone = fact.company_id.partner_id.address[0].phone
+        cphone = cphone.replace(".", "").replace(" ", "")
 
         data = {
             "distri_name": pol.distribuidora.name,
@@ -1875,9 +1933,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             "has_agreement_partner": pol.soci.ref in agreementPartners.keys(),
             "agreement_partner_name": pol.soci.name,
             "is_energetica": pol.soci.ref in agreementPartners.keys() and pol.soci.ref == "S019753",
-            "comer_phone": ".".join([cphone[i: i + 3] for i in range(0, len(cphone), 3)])
-            if "." not in cphone
-            else cphone,
+            "comer_phone": " ".join([cphone[i: i + 3] for i in range(0, len(cphone), 3)]),
             "lang": get_lang_partner(fact),
         }
         return data
@@ -2258,18 +2314,27 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         sup_territorials_tec_271_comer_obj = fact.pool.get(
             "giscedata.suplements.territorials.2013.tec271.comer"
         )
-        text = sup_territorials_tec_271_comer_obj.get_info_text(self.cursor, self.uid, cups)
-        if text:
-            text = text.format(distribuidora=pol.distribuidora.name)
+        if sup_territorials_tec_271_comer_obj:
+            text = sup_territorials_tec_271_comer_obj.get_info_text(self.cursor, self.uid, cups)
+            if text:
+                text = text.format(distribuidora=pol.distribuidora.name)
 
-        data = {
-            "is_visible": fact.has_tec271_line(),
-            "distri_name": pol.distribuidora.name,
-            "html_table": sup_territorials_tec_271_comer_obj.get_info_html(
-                self.cursor, self.uid, cups
-            ),
-            "text": text,
-        }
+            data = {
+                "is_visible": fact.has_tec271_line(),
+                "distri_name": pol.distribuidora.name,
+                "html_table": sup_territorials_tec_271_comer_obj.get_info_html(
+                    self.cursor, self.uid, cups
+                ),
+                "text": text,
+            }
+        else:
+            data = {
+                "is_visible": False,
+                "distri_name": "Deprecated",
+                "html_table": "",
+                "text": "",
+            }
+
         return data
 
     def get_component_amount_destination_data(self, fact, pol):
@@ -2593,7 +2658,10 @@ class GiscedataFacturacioFacturaReport(osv.osv):
     def get_component_partner_info_data(self, fact, pol):
         cc_name = _(u"")
         bank_name = _(u"")
-        if pol.tipo_pago.code != "TRANSFERENCIA_CSB":
+        is_recurrent_card_payment, masked_card_number = (
+            self.get_recurrent_card_payment_data(fact)
+        )
+        if not is_recurrent_card_payment and pol.tipo_pago.code != "TRANSFERENCIA_CSB":
             if fact.partner_bank:
                 cc_name = "**** " * 5 + fact.partner_bank.iban[-4:]
                 if fact.partner_bank.bank:
@@ -2608,6 +2676,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             "payment_type": pol.tipo_pago.code,
             "cc_name": cc_name,
             "bank_name": bank_name,
+            "is_recurrent_card_payment": is_recurrent_card_payment,
+            "masked_card_number": masked_card_number,
         }
         return data
 
@@ -2693,7 +2763,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         parametres = ["comptador", "data_anterior", "data_actual"]
         periodes_max_d = [p.read(parametres)[0] for p in periodes_max]
 
-        lectures = map(None, periodes_act_d, periodes_rea_d, periodes_max_d)
+        lectures = zip_longest(periodes_act_d, periodes_rea_d, periodes_max_d)
 
         comptador_actual = None
         comptador_anterior = None
@@ -2853,6 +2923,13 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             "iva_column": has_iva_column(fact),
             "amount_total": fact.amount_total,
         }
+        energy = data["energy"]
+        other_concepts = data["other_concepts"]
+        complementary_blocks = (other_concepts.get("compl_info") or {}).get("energy_lines_data", [])
+        if energy["adjustment_services"] and complementary_blocks:
+            energy["defer_adjustment_services"] = True
+            energy["header_multi"] -= 1
+            other_concepts["deferred_adjustment_services"] = energy["adjustment_services"]
         return data
 
     def get_sub_component_invoice_details_td(self, fact, pol, linies, lectures=None):
@@ -3321,16 +3398,20 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         total = 0
         iva = None
         count = 0
+        is_generation_adjustment = False
         for l in fact.linia_ids:  # noqa: E741
             if l.invoice_line_id.product_id.code in ("SAJU", "DSAJU"):
                 total += l.price_subtotal
                 iva = get_iva_line(l)
                 count += 1
+                if "generation" in (l.name or "").lower():
+                    is_generation_adjustment = True
 
         if count:
             return {
                 "total": total,
-                "iva": iva
+                "iva": iva,
+                "is_generation_adjustment": is_generation_adjustment,
             }
         else:
             return None
@@ -3596,7 +3677,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 fact, pol, data['compl_lines'])
         return data
 
-    def get_sub_component_expedient_data(self, fact, pol, lines):
+    def get_sub_component_expedient_data(self, fact, pol, lines):  # noqa: C901
         extra_obj = fact.pool.get("giscedata.facturacio.extra")
         f1_obj = fact.pool.get("giscedata.facturacio.importacio.linia")
         f1f_obj = fact.pool.get("giscedata.facturacio.importacio.linia.factura")
@@ -3626,7 +3707,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             [
                 ("cups_id", "=", pol.cups.id),
                 ("invoice_number_text", "in", origins),
-                ("type_factura", "=", "C")
+                ("type_factura", "in", ["C", "R", "A"]),
             ],
             context={"active_test": False}
         )
@@ -3638,13 +3719,34 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 ).format(fact.number),
             )
 
-        f1_datas = f1_obj.read(
-            self.cursor,
-            self.uid,
-            f1_ids,
-            ['num_expedient']
-        )
-        expedient = ','.join(list(set([f1_data['num_expedient'] for f1_data in f1_datas])))
+        def get_expedient_name_from_ids(cursor, uid, f1_ids):
+            expedients = []
+            for f1_id in f1_ids:
+                f1_data = f1_obj.read(
+                    cursor,
+                    uid,
+                    f1_id,
+                    ['num_expedient', 'type_factura', 'factura_rectificada', 'cups_id']
+                )
+                if "num_expedient" in f1_data and f1_data["num_expedient"]:
+                    expedients.append(f1_data["num_expedient"])
+                elif f1_data["type_factura"] in ["R", "A"] and f1_data["factura_rectificada"]:
+                    f1r_ids = f1_obj.search(
+                        cursor,
+                        uid,
+                        [
+                            ("cups_id", "=", f1_data["cups_id"][1]),
+                            ("invoice_number_text", "in", f1_data["factura_rectificada"]),
+                            ("type_factura", "in", ["C", "R"]),
+                        ],
+                        context={"active_test": False}
+                    )
+                    expedients.extend(get_expedient_name_from_ids(cursor, uid, f1r_ids))
+            return expedients
+
+        expedients = get_expedient_name_from_ids(self.cursor, self.uid, f1_ids)
+        expedient = ','.join(list(set(expedients))) if expedients else ""
+
         f1f_ids = f1f_obj.search(
             self.cursor,
             self.uid,
@@ -3702,32 +3804,56 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         ]
 
         block = []
+        source_signatures = []
+        # A global expediente label cannot establish per-line provenance when
+        # several source invoices/F1s are involved. Keep those blocks separate.
+        known_origin = (
+            len(origins) == 1 and bool(origins[0]) and len(f1_ids) == 1
+            and len(set(expedients)) == 1 and len(types) == 1
+        )
         for type, units, compl_lines_x in compl_matrix:
             for start_date in sorted(set([x.data_desde for x in compl_lines_x])):
                 date_lines = [x for x in compl_lines_x if x.data_desde == start_date]
                 lines = {}
+                period_sources = {}
+                power_basis_known = True
                 total = 0.0
                 for l in date_lines:  # noqa: E741
+                    sign = -1.0 if l.price_subtotal < 0.0 else 1.0
                     if type != 'reactiva':
                         atr_tolls = self.get_atr_price(fact, tarifa_peajes, l)
                         atr_charges = self.get_atr_price(fact, tarifa_cargos, l)
                     else:
                         atr_tolls = 0.0
                         atr_charges = 0.0
+                    source = (
+                        l.tipus, l.product_id.id, l.uos_id.id,
+                        tuple(sorted(tax.id for tax in l.invoice_line_tax_id)),
+                        l.price_unit_multi, atr_tolls * sign, atr_charges * sign,
+                    )
+                    if type == 'potencia':
+                        # Power is a level, not consumption. Compare its raw
+                        # multiplier and unit before legacy grouping hides them.
+                        multiplier_unit = l.uom_multi_id.id if l.uom_multi_id else False
+                        source += (l.quantity, l.multi, multiplier_unit)
+                        power_basis_known = (
+                            power_basis_known and l.multi > 0 and bool(multiplier_unit)
+                        )
+                    period_sources.setdefault(l.product_id.name, []).append(source)
                     if l.product_id.name in lines:
                         lines[l.product_id.name]["quantity"] += l["quantity"]
                         lines[l.product_id.name]["price_subtotal"] += l["price_subtotal"]
-                        lines[l.product_id.name]["tolls"] += (atr_tolls * l["quantity"])
-                        lines[l.product_id.name]["charges"] += (atr_charges * l["quantity"])
+                        lines[l.product_id.name]["tolls"] += (atr_tolls * l["quantity"] * sign)
+                        lines[l.product_id.name]["charges"] += (atr_charges * l["quantity"] * sign)
                     else:
                         lines[l.product_id.name] = {
                             "quantity": l["quantity"],
                             "price_subtotal": l["price_subtotal"],
                             "price_unit_multi": l["price_unit_multi"],
-                            "price_tolls": atr_tolls,
-                            "price_charges": atr_charges,
-                            "tolls": (atr_tolls * l["quantity"]),
-                            "charges": (atr_charges * l["quantity"]),
+                            "price_tolls": atr_tolls * sign,
+                            "price_charges": atr_charges * sign,
+                            "tolls": (atr_tolls * l["quantity"] * sign),
+                            "charges": (atr_charges * l["quantity"] * sign),
                         }
                     total += l["price_subtotal"]
                 lines["total"] = total
@@ -3737,8 +3863,24 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 lines["type"] = type
                 lines["units"] = units
                 block.append(lines)
+                homogeneous = all(
+                    all(source == sources[0] for source in sources)
+                    for sources in period_sources.values())
+                if type == 'potencia':
+                    homogeneous = homogeneous and all(
+                        len(sources) == 1 for sources in period_sources.values())
+                same_end = len(set(x.data_fins for x in date_lines)) == 1
+                if known_origin and homogeneous and same_end and power_basis_known:
+                    source_signatures.append(tuple(
+                        (period, sources[0])
+                        for period, sources in sorted(period_sources.items())))
+                else:
+                    source_signatures.append(None)
 
-        data['energy_lines_data'] = block
+        data['energy_lines_data'] = merge_complementary_blocks(block, source_signatures)
+        if len(data['energy_lines_data']) < len(block):
+            # Native containers survive fill_all_components_data's YAML roundtrip.
+            data['original_energy_lines_data'] = block
         return data
 
     def get_sub_component_invoice_details_td_excess_power_maximeter(self, fact, pol):
@@ -3774,7 +3916,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 items["date_from"] = excess_lines["date_from"]
                 items["date_to"] = excess_lines["date_to"]
                 items["pre_2025_04_01"] = datetime.strptime(
-                    excess_lines["date_to"], "%d/%m/%Y") < datetime(2025, 04, 1)
+                    excess_lines["date_to"], "%d/%m/%Y") < excess_maximeter_price_change_date
                 items["iva"] = excess_lines["iva"]
             excess_data.append(items)
         data = {
@@ -4002,12 +4144,12 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         p_tolls = self.get_sub_component_invoice_details_td_power_tolls_data(fact, pol)
         if not p_tolls["is_visible"]:
             p_tolls = self.get_sub_component_invoice_details_td_power_tolls_CT_data(fact, pol)
-        all_tolls += p_tolls["total"]
+        all_tolls += p_tolls["total"] if "total" in p_tolls else 0.0
 
         e_tolls = self.get_sub_component_invoice_details_td_energy_tolls_data(fact, pol)
         if not e_tolls["is_visible"]:
             e_tolls = self.get_sub_component_invoice_details_td_energy_tolls_CT_data(fact, pol)
-        all_tolls += e_tolls["total"]
+        all_tolls += e_tolls["total"] if "total" in e_tolls else 0.0
 
         discount_power = self.get_sub_component_invoice_details_td_power_discount_BOE17_2021_data(
             fact, pol
@@ -4021,7 +4163,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         )
         if not p_charges["is_visible"]:
             p_charges = self.get_sub_component_invoice_details_td_power_charges_CT_data(fact, pol)
-        all_charges += p_charges["total"]
+        all_charges += p_charges["total"] if "total" in p_charges else 0.0
 
         e_charges = self.get_sub_component_invoice_details_td_energy_charges_data(
             fact, pol, discount_energy
@@ -4030,12 +4172,15 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             e_charges = self.get_sub_component_invoice_details_td_energy_charges_CT_data(
                 fact, pol
             )
-        all_charges += e_charges["total"]
+        all_charges += e_charges["total"] if "total" in e_charges else 0.0
 
         other_data = self.get_sub_component_invoice_details_td_other_concepts_data(fact, pol)
         if 'compl_info' in other_data and 'energy_lines_data' in other_data['compl_info']:
             periods = self.get_matrix_show_periods(pol)
-            for block in other_data['compl_info']['energy_lines_data']:
+            compl_info = other_data['compl_info']
+            blocks = compl_info.get('original_energy_lines_data', compl_info['energy_lines_data'])
+            # Retain historical per-original-block, per-period cent rounding.
+            for block in blocks:
                 for period in periods:
                     if period in block:
                         data = block[period]
@@ -4075,6 +4220,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return data
 
     def get_component_energy_consumption_detail_td_data(self, fact, pol):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         if not is_TD(pol):
             return {}
 
@@ -4104,6 +4250,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return data
 
     def get_sub_component_energy_consumption_detail_meter_td_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
+
         def visibility(subs):
             return any([sub["is_visible"] for sub in subs])
 
@@ -4161,6 +4309,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return False
 
     def get_sub_component_energy_consumption_detail_td_active_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         (a, a, a, a, lectures_a, a, a, a, a, a, a, a, a, a, a, a, a, a, a) = self.get_readings_data(
             fact
         )
@@ -4187,12 +4336,14 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 data["final_date"] = reading[5]
                 if "final_type" not in data or reading[7] != u"real":
                     data["final_type"] = reading[7]
-                adjust_reason.append(reading[9])
+                if reading[8] != 0:
+                    adjust_reason.append(reading[9])
 
         data["adjust_reason"] = self.adjust_readings_priority(adjust_reason)
         return data
 
     def get_sub_component_energy_consumption_detail_td_surplus_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         (a, a, a, a, a, a, a, lectures_g, a, a, a, a, a, a, a, a, a, a, a) = self.get_readings_data(
             fact
         )
@@ -4223,7 +4374,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 data["final_date"] = reading[5]
                 if "final_type" not in data or reading[7] != u"real":
                     data["final_type"] = reading[7]
-                adjust_reason.append(reading[9])
+                if reading[8] != 0:
+                    adjust_reason.append(reading[9])
         data["hide_total_surplus"] = (
             te_autoconsum_collectiu(fact, pol) and te_autoconsum_no_collectiu(fact, pol)
         )
@@ -4231,6 +4383,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return data
 
     def get_sub_component_energy_consumption_detail_td_inductive_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         (a, a, a, a, a, lectures_r, a, a, a, a, a, a, a, a, a, a, a, a, a) = self.get_readings_data(
             fact
         )
@@ -4262,6 +4415,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return data
 
     def get_sub_component_energy_consumption_detail_td_capacitive_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         (a, a, a, a, a, a, lectures_c, a, a, a, a, a, a, a, a, a, a, a, a) = self.get_readings_data(
             fact
         )
@@ -4293,6 +4447,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         return data
 
     def get_sub_component_energy_consumption_detail_td_maximeter_data(self, fact, pol, meter):
+        context = {"lang": get_lang_partner(fact)}  # noqa: F841
         excess_lines = [l for l in fact.linia_ids if l.tipus == "exces_potencia"]  # noqa: E741
 
         data = {
@@ -4311,8 +4466,14 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             lectures_m.append((lectura.name, lectura.pot_contract, lectura.pot_maximetre))
 
         fact_potencia = dict([(p, 0) for p in periodes_m])
-        for p in [(p.product_id.name, p.quantity) for p in excess_lines]:
-            fact_potencia.update({p[0]: max(fact_potencia.get(p[0], 0), p[1])})
+        for product_name, quantity in [
+            (line.product_id.name, line.quantity) for line in excess_lines
+        ]:
+            fact_potencia.update(
+                {
+                    product_name: max(fact_potencia.get(product_name, 0), quantity)
+                }
+            )
 
         for reading in lectures_m:
             data[reading[0]] = {
@@ -4586,6 +4747,39 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             'link_ov_suns': link_ov_suns,
             'link_no_compens': link_nc,
         }
+
+    def get_flag_banner(self, fact, code):
+        """Return a data URI for a configured invoice flag, or False."""
+        date = fact.date_invoice or fact.data_final
+        if not date:
+            return False
+
+        banner_obj = self.pool.get("report.banner")
+        model = "giscedata.facturacio.factura"
+        banner_id = banner_obj.get_banner_id(
+            self.cursor, self.uid, model, date, code=code, model_id=fact.id
+        )
+        if not banner_id:
+            return False
+
+        banner = banner_obj.read(
+            self.cursor, self.uid, banner_id,
+            ["code", "start_date", "end_date", "image_mongo"]
+        )
+        # get_banner_id may return a model-wide default outside the search.
+        if (banner["code"] != code or not banner["image_mongo"]
+                or banner["start_date"] > date
+                or (banner["end_date"] and banner["end_date"] < date)):
+            return False
+        image = banner_obj.get_banner(
+            self.cursor, self.uid, model, date, code=code, model_id=fact.id
+        )
+        if not image:
+            return False
+        if not isinstance(image, STRING_TYPES):
+            image = image.decode("ascii")
+        mime = "image/jpeg" if image.startswith("/9j/") else "image/png"
+        return "data:{};base64,{}".format(mime, image)
 
 
 GiscedataFacturacioFacturaReport()

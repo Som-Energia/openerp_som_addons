@@ -541,7 +541,7 @@ class GenerationkwhInvestment(osv.osv):
                 purchase_date = isodate(inv['purchase_date']),
                 nominal_amount = gkwh.shareValue*inv['nshares'],
             )
-            for pending in invstate.pendingAmortizations(isodate(current_date)):
+            for pending in invstate.pendingAmortizations(datetime.strptime(str(current_date)[:10], '%Y-%m-%d').date()):
                 (
                     amortization_number,
                     amortization_total_number,
@@ -1926,10 +1926,10 @@ class GenerationkwhInvestment(osv.osv):
             end_year_days = (date_end_dt - datetime(end_year,1,1)).days + 1
             start_year_days_factor = float(start_year_days) / (366 if isleap(start_year) else 365)
             end_year_days_factor = float(end_year_days) / (366 if isleap(end_year) else 365)
-            interest = amount * interest_rate/100 * (start_year_days_factor + end_year_days_factor)
+            interest = amount * interest_rate/100.0 * (start_year_days_factor + end_year_days_factor)
             return round(interest, 2)
 
-        daily_interest = (interest_rate/100) / (366 if isleap(start_year) else 365)
+        daily_interest = (interest_rate/100.0) / (366 if isleap(start_year) else 365)
         return round(amount * daily_interest * days_of_interest, 2)
 
     def interest(self, cursor, uid, ids, vals, context=None):

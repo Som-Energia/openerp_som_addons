@@ -6,18 +6,25 @@ base_extended_som:
 -  base_extended_som/**
 giscedata_facturacio_comer_som:
 -  giscedata_facturacio_comer_som/**
+giscedata_facturacio_indexada_som:
+-  giscedata_facturacio_indexada_som/**
 giscedata_facturacio_som:
 -  giscedata_facturacio_som/**
 GithubActions:
 -  .github/**
 docs:
 -  docs/**
+-  .agents/**
+devolucions_base_som:
+-  devolucions_base_som/**
 powersms:
 -  powersms/**
 report_tester:
 -  report_tester/**
 scripts:
 -  scripts/**
+account_analytic_som:
+-  account_analytic_som/**
 som_account_invoice_pending:
 -  som_account_invoice_pending/**
 som_atc:
@@ -28,6 +35,8 @@ som_autoreclama:
 -  som_autoreclama/**
 som_auvidi:
 -  som_auvidi/**
+som_card_payment:
+-  som_card_payment/**
 som_control_reports:
 -  som_control_reports/**
 som_crawlers:

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from osv import osv, fields
 from datetime import datetime, date
 from tools.translate import _
@@ -138,7 +140,7 @@ class GiscedataSwitchingAparell(osv.osv):
         )
 
         vals = {
-            "preu_lloguer": round(preu, 6),
+            "preu_lloguer": round(preu, 6),  # pylint: disable=round-builtin
             "lloguer": True,
             "uom_id": uoms["ALQ/dia"],
             "txt": txt,
@@ -363,6 +365,49 @@ class GiscedataSwitching(osv.osv):
             cac_obj.case_cancel(cursor, uid, cacs_to_cancel, *args)
         return True
 
+    def importar_xml_post_hook(self, cursor, uid, sw_id, context=None):
+        res = super(GiscedataSwitching, self).importar_xml_post_hook(
+            cursor, uid, sw_id, context=context)
+        self._update_cac_on_step_09_import(cursor, uid, sw_id, context=context)
+        return res
+
+    def _update_cac_on_step_09_import(self, cursor, uid, sw_id, context=None):
+        sw = self.browse(cursor, uid, sw_id)
+        if sw.step_id.name != '09':
+            return
+        if sw.proces_id.name not in ['R1']:
+            return
+
+        atc_obj = self.pool.get('giscedata.atc')
+        atc_ids = atc_obj.search(cursor, uid, [
+            ('ref', '=', 'giscedata.switching,{}'.format(sw_id)),
+        ], context=context)
+        if not atc_ids:
+            atc_ids = atc_obj.search(cursor, uid, [
+                ('ref2', '=', 'giscedata.switching,{}'.format(sw_id)),
+            ], context=context)
+
+        if not atc_ids:
+            return
+
+        for atc_id in atc_ids:
+            atc = atc_obj.browse(cursor, uid, atc_id)
+            if atc.process_step in ['08', '09'] and atc.state in ['open', 'pending']:
+                atc_obj.write(cursor, uid, atc_id, {
+                    'state': 'open',
+                }, context=context)
+                tracking_obj = self.pool.get('crm.time.tracking')
+                tracking_ids = tracking_obj.search(
+                    cursor, uid, [('code', '=', '0')], context=context)
+                tracking_id = tracking_ids[0] if tracking_ids else False
+                vals_log = {
+                    'state': 'open',
+                    'time_tracking_id': tracking_id,
+                    'agent_actual': '06',
+                }
+                atc_obj.write(cursor, uid, atc_id, vals_log, context=context)
+                atc_obj.case_log(cursor, uid, atc_id, context=context)
+
     def case_cancel(self, cursor, uid, ids, *args):
         if not isinstance(ids, (list, tuple)):
             ids = [ids]
@@ -432,6 +477,53 @@ class GiscedataSwitching(osv.osv):
 
 
 GiscedataSwitching()
+
+
+class GiscedataSwitchingTelefon(osv.osv):
+
+    _name = 'giscedata.switching.telefon'
+    _inherit = 'giscedata.switching.telefon'
+
+    def get_atr_telephone_values(self, cursor, uid, partner_addr_id,
+                                 context=None):
+        address_obj = self.pool.get('res.partner.address')
+        header_obj = self.pool.get('giscedata.switching.step.header')
+        address = address_obj.read(
+            cursor, uid, partner_addr_id,
+            ['phone', 'mobile', 'phone_prefix', 'mobile_prefix'],
+            context=context
+        )
+        values = []
+        for number_field, prefix_field in [
+            ('phone', 'phone_prefix'), ('mobile', 'mobile_prefix')
+        ]:
+            number = address[number_field]
+            prefix = address[prefix_field]
+            if not number:
+                continue
+            if prefix and prefix[1]:
+                prefix = prefix[1]
+                values.append({
+                    'numero': ''.join(char for char in number if char.isdigit()),
+                    'prefix': prefix[1:] if prefix.startswith('+') else prefix,
+                })
+            else:
+                cleaned_number = header_obj.clean_tel_number(number)
+                values.append({
+                    'numero': cleaned_number['tel'],
+                    'prefix': cleaned_number['pre'],
+                })
+        return values
+
+    def dummy_create(self, cursor, uid, partner_addr_id, context=None):
+        telephone_ids = []
+        for values in self.get_atr_telephone_values(
+                cursor, uid, partner_addr_id, context=context):
+            telephone_ids.append(self.create(cursor, uid, values, context=context))
+        return telephone_ids
+
+
+GiscedataSwitchingTelefon()
 
 
 class GiscedataFacturacioImportacioLinia(osv.osv):
@@ -570,7 +662,7 @@ class GiscedataFacturacioImportacioLinia(osv.osv):
 
     def _get_last_history_line(self, cr, uid, ids, name, arg, context=None):
         """Nom de la situació de la instal·lació"""
-        res = dict([(i, "") for i in ids])
+        res = dict([(i, False) for i in ids])
 
         for f1 in self.read(cr, uid, ids, ["user_observations"], context=context):
             if f1["user_observations"]:

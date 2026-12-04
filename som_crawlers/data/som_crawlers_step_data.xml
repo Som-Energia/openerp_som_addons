@@ -436,6 +436,35 @@
             <field name="params">{}</field>
             <field name="task_id" ref="descargar_iberdrola_w1"/>
         </record>
+        <!--CIDE-->
+        <record model="som.crawlers.task.step" id="pas_descarregar_cide_switching">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process":"switching"}</field>
+            <field name="task_id" ref="descargar_cide_api_switching"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_cide_switching">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_cide_api_switching"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_cide_f1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process":"f1"}</field>
+            <field name="task_id" ref="descargar_cide_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_cide_api_f1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_cide_api_f1"/>
+        </record>
         <!--fenosa-->
         <record model="som.crawlers.task.step" id="pas_descarregar_fenosa">
             <field name="name">Descarregar fitxers</field>
@@ -1686,6 +1715,21 @@
             <field name="params">{}</field>
             <field name="task_id" ref="descargar_eriste_ftp"/>
         </record>
+        <!-- Serosense -->
+        <record model="som.crawlers.task.step" id="taskStep_serosense_ftp_download">
+            <field name="name">Descarregar fitxers FTP Serosense</field>
+            <field name="sequence">1</field>
+            <field name="function">download_ftp_files</field>
+            <field name="params">{"dir_list": ["Entrada"]}</field>
+            <field name="task_id" ref="descarregar_serosense_ftp"/>
+        </record>
+        <record model="som.crawlers.task.step" id="taskStep_serosense_ftp_import">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_ftp_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descarregar_serosense_ftp"/>
+        </record>
         <!-- 6eis (formerly aseme) -->
         <record model="som.crawlers.task.step" id="pas_descarregar_ftp_aseme">
             <field name="name">Descarregar fitxers FTP 6eis (abans aseme)</field>
@@ -1812,6 +1856,741 @@
             <field name="function">import_xml_files</field>
             <field name="params">{}</field>
             <field name="task_id" ref="descarregar_alginet"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_a1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_a1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_a3">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a3"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_a3">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_b1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_b1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_b2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b2"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_b2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_c1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_c1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_c2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c2"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_c2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_d1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "d1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_d1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_e1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_e1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_e2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e2"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_e2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_f1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "f1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_f1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_j1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "j1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_j1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_m1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_m1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_m2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m2"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_m2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_p0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "p0"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_p0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_r0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r0"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_r0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_r1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_r1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_t1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "t1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_t1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_iberdrola_api_t1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_t1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_iberdrola_api_q1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "q1"}</field>
+            <field name="task_id" ref="descargar_iberdrola_api_q1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_a1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_a1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_a3">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a3"}</field>
+            <field name="task_id" ref="descargar_conquense_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_a3">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_b1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_b1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_b2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b2"}</field>
+            <field name="task_id" ref="descargar_conquense_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_b2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_c1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_c1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_c2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c2"}</field>
+            <field name="task_id" ref="descargar_conquense_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_c2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_d1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "d1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_d1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_e1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_e1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_e2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e2"}</field>
+            <field name="task_id" ref="descargar_conquense_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_e2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_f1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "f1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_f1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_j1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "j1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_j1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_m1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_m1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_m2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m2"}</field>
+            <field name="task_id" ref="descargar_conquense_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_m2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_p0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "p0"}</field>
+            <field name="task_id" ref="descargar_conquense_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_p0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_q1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "q1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_q1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_r0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r0"}</field>
+            <field name="task_id" ref="descargar_conquense_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_r0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_r1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_r1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_conquense_api_t1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "t1"}</field>
+            <field name="task_id" ref="descargar_conquense_api_t1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_conquense_api_t1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_conquense_api_t1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_a1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_a1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_a1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_a3">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "a3"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_a3">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_a3"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_b1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_b1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_b1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_b2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "b2"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_b2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_b2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_c1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_c1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_c1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_c2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "c2"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_c2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_c2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_d1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "d1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_d1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_d1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_e1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_e1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_e1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_e2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "e2"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_e2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_e2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_f1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "f1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_f1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_f1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_j1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "j1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_j1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_j1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_m1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_m1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_m1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_m2">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "m2"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_m2">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_m2"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_p0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "p0"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_p0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_p0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_q1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "q1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_q1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_r0">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r0"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_r0">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_r0"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_r1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "r1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_r1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_r1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_descarregar_anselmo_api_t1">
+            <field name="name">Descarregar fitxers</field>
+            <field name="sequence">1</field>
+            <field name="function">download_api_files</field>
+            <field name="params">{"process": "t1"}</field>
+            <field name="task_id" ref="descargar_anselmo_api_t1"/>
+        </record>
+        <record model="som.crawlers.task.step" id="pas_importar_anselmo_api_t1">
+            <field name="name">Importar fitxers XML</field>
+            <field name="sequence">2</field>
+            <field name="function">import_xml_files</field>
+            <field name="params">{}</field>
+            <field name="task_id" ref="descargar_anselmo_api_t1"/>
         </record>
     </data>
 </openerp>

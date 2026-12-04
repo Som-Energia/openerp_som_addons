@@ -10,10 +10,6 @@
     <title>${_(u"Liquidació préstec Generation kWh")}</title>
     <style type="text/css">
     ${css}
-    img {
-        width: 120px;
-        height: 75px;
-    }
     .logos {
         display: flex;
         justify-content: center;
@@ -127,9 +123,8 @@ for account.invoice in objects:
  setLang(account.invoice.lang_partner)
 %>
     <div class="logos">
-        <img src="${addons_path}/som_generationkwh/report/Logo-SomEnergia-blanco-quadrado-250x250px.png" />
-        <img src="${addons_path}/som_generationkwh/report/Logo_Generation-04-Horizontal.png" />
-    </ div>
+        <img src="${addons_path}/som_assets/img/logo.svg" width="200" height="100" alt="Logo Som Energia"/>
+    </div>
     <div>
         <p id="cabecera"><b>${_(u"Liquidació Generation kWh")}</b><br>${_(u"Emissió: ")} ${data.receiptDate} </ p>
     </ div>
@@ -256,7 +251,7 @@ for account.invoice in objects:
             </b></th>
         </tr>
         <tr>
-            <td id="account"> ${data.inversionBankAccount} </td>
+            <td id="account"> ${(data.inversionBankAccount or '')[-4:].rjust(len(data.inversionBankAccount or ''), '*')} </td>
         </tr>
     </table>
     %if data.countInvestmentsGkwh > 1:

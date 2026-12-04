@@ -9,10 +9,12 @@
     "author": "GISCE",
     "category": "SomEnergia",
     "depends": [
+        "base_extended_som",
         "giscedata_facturacio_comer",
         "giscedata_lectures_estimacio",
         "giscedata_polissa_category",
         "giscedata_switching_comer",
+        "giscedata_repercusio_bo_social",
     ],
     "test_depends": [
         "giscedata_tarifas_peajes_20150101",

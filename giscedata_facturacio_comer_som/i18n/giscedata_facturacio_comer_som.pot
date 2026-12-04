@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenERP Server 5.0.14\n"
 "Report-Msgid-Bugs-To: support@openerp.com\n"
-"POT-Creation-Date: 2026-04-29 11:27+0000\n"
-"PO-Revision-Date: 2026-04-29 11:27+0000\n"
+"POT-Creation-Date: 2026-05-05 17:06+0000\n"
+"PO-Revision-Date: 2026-05-05 17:06+0000\n"
 "Last-Translator: <>\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Generated-By: Babel 2.9.1\n"
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4263
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4293
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:7
 msgid "Energia Reactiva Capacitiva (kVArh)"
 msgstr ""
@@ -38,7 +38,7 @@ msgid "Reimprimir Pdf (no caché)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:3685
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:3714
 msgid "Factura amb linies complementaries de tipus desconegut {}"
 msgstr ""
 
@@ -48,8 +48,8 @@ msgid "Reimprimir factura en pdf"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2865
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2869
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2873
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2877
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:11
 msgid "calculada"
 msgstr ""
@@ -86,14 +86,15 @@ msgid "Reports Facturació SOM (Comercialitzadora)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4293
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4323
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:8
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_maximetre/energy_consumption_detail_td_maximetre.mako:7
+#: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_maximetre/energy_consumption_detail_td_maximetre.mako:57
 msgid "Maxímetre (kW)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2909
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2917
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_energy/invoice_details_td_energy.mako:7
 msgid "sense lectura"
 msgstr ""
@@ -104,14 +105,14 @@ msgid "La llista de preu no és compatible amb la tarifa d'accés."
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:1054
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:1061
 msgid ""
 "Variables que marquen l'inici i/o final de l'aplicació del mecanisme del "
 "topall de gas no estàn configurades"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2663
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2671
 msgid "(sense lectura)"
 msgstr ""
 
@@ -121,15 +122,15 @@ msgid "Sortir"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:229
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2861
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:236
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2869
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:9
 msgid "real"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4389
 #: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4419
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4449
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_collective/energy_consumption_detail_td_collective.mako:11
 msgid "Autoconsum compartit (kWh)"
 msgstr ""
@@ -140,18 +141,18 @@ msgid "Invalid XML for View Architecture!"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4163
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4193
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:4
 msgid "Energia Activa (kWh)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2859
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2867
 msgid "estimada"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:3628
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:3636
 msgid "No s'han trobats F1's d'expedient de anomalia/frau al generar pdf per {}"
 msgstr ""
 
@@ -161,19 +162,19 @@ msgid "Reimpressió de pdf's de factura:"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2594
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2602
 msgid " (Som Energia, SCCL)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:230
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:383
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:237
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:390
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:12
 msgid "estimada distribuïdora"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4195
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4225
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:5
 msgid "Energia Excedentària (kWh)"
 msgstr ""
@@ -184,7 +185,7 @@ msgid "wizard.reprint.invoice.som"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2661
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2669
 msgid "(estimada)"
 msgstr ""
 
@@ -199,18 +200,18 @@ msgid "State"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4232
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:4262
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:6
 msgid "Energia Reactiva Inductiva (kVArh)"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2595
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2603
 msgid "TRANSFERÈNCIA"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:231
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:238
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:10
 msgid "calculada per Som Energia"
 msgstr ""
@@ -226,7 +227,7 @@ msgid "E-Mail factura adjunta"
 msgstr ""
 
 #. module: giscedata_facturacio_comer_som
-#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2665
+#: code:addons/giscedata_facturacio_comer_som/giscedata_facturacio_report.py:2673
 msgid "(real)"
 msgstr ""
 
@@ -679,8 +680,16 @@ msgid ""
 "sense condicions de permanència"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/contract_data/contract_data.mako:53
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data/contract_data.mako:56
 msgid "Forma de pagament: rebut domiciliat"
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data/contract_data.mako:54
+msgid "Forma de pagament: cobrament recurrent per targeta"
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data/contract_data.mako:56
+msgid "Forma de pagament: transferència bancària"
 msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/contract_data/contract_data.mako:54
@@ -758,7 +767,15 @@ msgstr ""
 msgid "Data d'alta del contracte: <span style=\"font-weight: bold;\">%s</span>"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/contract_data_td/contract_data_td.mako:81
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data_td/contract_data_td.mako:82
+msgid "Forma de pagament: <span style=\"font-weight: bold;\">Cobrament recurrent per targeta</span>"
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data_td/contract_data_td.mako:84
+msgid "Forma de pagament: <span style=\"font-weight: bold;\">Transferència bancària</span>"
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/contract_data_td/contract_data_td.mako:86
 msgid ""
 "Forma de pagament: <span style=\"font-weight: bold;\">Rebut "
 "domiciliat</span>"
@@ -954,8 +971,8 @@ msgstr ""
 #: rml:giscedata_facturacio_comer_som/report/components/emergency_complaints_td/emergency_complaints_td.mako:26
 #, python-format
 msgid ""
-"Horari de 9 a 14 h. 900 103 605 (Gratuït. cost de la trucada per a la "
-"cooperativa).<br />Si tens tarifa plana de telefonia, també pots trucar-"
+"Horari: de 9:30 a 14h (dilluns i dimecres fins a les 17h). 900 103 605: gratuït, cost de la trucada per a la "
+"cooperativa. Si tens tarifa plana de telefonia, també pots trucar-"
 "nos al %s.<br />Adreça electrònica: reclama@somenergia.coop<br />Adreça "
 "postal: C/ Riu Güell, 68 - 17005 - Girona<br />"
 msgstr ""
@@ -1123,7 +1140,7 @@ msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_base/energy_consumption_detail_td_base.mako:43
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_surplus/energy_consumption_detail_td_surplus.mako:38
-msgid "Total periode "
+msgid "Total període "
 msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_collective/energy_consumption_detail_td_collective.mako:9
@@ -1209,10 +1226,6 @@ msgstr ""
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_maximetre/energy_consumption_detail_td_maximetre.mako:40
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_maximetre/energy_consumption_detail_td_maximetre.mako:82
 msgid "Potència excedida"
-msgstr ""
-
-#: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_maximetre/energy_consumption_detail_td_maximetre.mako:57
-msgid "Maximetre (kW)"
 msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_graphic/energy_consumption_graphic.mako:15
@@ -2162,6 +2175,7 @@ msgid ""
 msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:187
+#: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:224
 msgid ""
 "En virtut del Reial Decret-llei 7/2026, del 20 de març, l'Impost Especial"
 " sobre l'Electricitat aplicat a la factura es troba reduït del "
@@ -2189,13 +2203,6 @@ msgstr ""
 msgid "%s kWh x 0,0005 €/kWh (aplicant Art 99.2 de la Llei 28/2014)"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:224
-msgid ""
-"En virtut del Reial Decret-llei 7/2026, del 20 de març, l'impost Especial"
-" sobre l'Electricitat aplicat a la factura es troba reduït del "
-"5,11269632% al 0,5%."
-msgstr ""
-
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:249
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:265
 #, python-format
@@ -2210,7 +2217,7 @@ msgstr ""
 
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:253
 msgid ""
-"En virtut del Reial Decret-llei 7/2026, del 20 de març, l’IVA aplicat a "
+"En virtut del Reial Decret-llei 10/2026, del 28 d'abril, l’IVA aplicat a "
 "la factura es troba reduït del 21% al 10%."
 msgstr ""
 
@@ -2409,21 +2416,29 @@ msgstr ""
 msgid "DADES DE PAGAMENT"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:19
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:20
+msgid "Targeta:"
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:22
 msgid "Entitat bancària:"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:20
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:23
 msgid "Núm. compte bancari:"
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:25
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:29
+msgid "L'import d'aquesta factura es carregarà a la teva targeta. El seu pagament queda justificat amb l'apunt bancari o comprovant de la transacció."
+msgstr ""
+
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:31
 msgid ""
 "L'import d'aquesta factura es carregarà al teu compte. El seu pagament "
 "queda justificat amb l'apunt bancari corresponent."
 msgstr ""
 
-#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:27
+#: rml:giscedata_facturacio_comer_som/report/components/partner_info/partner_info.mako:33
 msgid ""
 "L'import d'aquesta factura es pagarà mitjançant transferència bancària al"
 " compte indicat."

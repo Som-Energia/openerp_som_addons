@@ -7,112 +7,151 @@ from som_indexada.utils import calculate_new_indexed_prices
 from datetime import date, timedelta
 
 
-PRICE_CHANGE_DATE = "2026-05-01"  # FIXME: This should not be hardcoded
+_DECIMALS = {
+    ("preus_nous_generation", "P1"): 3,
+    ("preus_nous_generation", "P2"): 3,
+    ("preus_nous_generation", "P3"): 3,
+    ("preus_nous_generation", "P4"): 3,
+    ("preus_nous_generation", "P5"): 3,
+    ("preus_nous_generation", "P6"): 3,
+    ("preus_nous_generation_imp", "P1"): 3,
+    ("preus_nous_generation_imp", "P2"): 3,
+    ("preus_nous_generation_imp", "P3"): 3,
+    ("preus_nous_generation_imp", "P4"): 3,
+    ("preus_nous_generation_imp", "P5"): 3,
+    ("preus_nous_generation_imp", "P6"): 3,
+    ("preus_antics_generation", "P1"): 3,
+    ("preus_antics_generation", "P2"): 3,
+    ("preus_antics_generation", "P3"): 3,
+    ("preus_antics_generation", "P4"): 3,
+    ("preus_antics_generation", "P5"): 3,
+    ("preus_antics_generation", "P6"): 3,
+    ("preus_antics_generation_imp", "P1"): 3,
+    ("preus_antics_generation_imp", "P2"): 3,
+    ("preus_antics_generation_imp", "P3"): 3,
+    ("preus_antics_generation_imp", "P4"): 3,
+    ("preus_antics_generation_imp", "P5"): 3,
+    ("preus_antics_generation_imp", "P6"): 3,
+    ("preus_nous", "te", "P1"): 3,
+    ("preus_nous", "te", "P2"): 3,
+    ("preus_nous", "te", "P3"): 3,
+    ("preus_nous", "te", "P4"): 3,
+    ("preus_nous", "te", "P5"): 3,
+    ("preus_nous", "te", "P6"): 3,
+    ("preus_nous", "tp", "P1"): 3,
+    ("preus_nous", "tp", "P2"): 3,
+    ("preus_nous", "tp", "P3"): 3,
+    ("preus_nous", "tp", "P4"): 3,
+    ("preus_nous", "tp", "P5"): 3,
+    ("preus_nous", "tp", "P6"): 3,
+    ("preus_antics", "te", "P1"): 3,
+    ("preus_antics", "te", "P2"): 3,
+    ("preus_antics", "te", "P3"): 3,
+    ("preus_antics", "te", "P4"): 3,
+    ("preus_antics", "te", "P5"): 3,
+    ("preus_antics", "te", "P6"): 3,
+    ("preus_antics", "tp", "P1"): 3,
+    ("preus_antics", "tp", "P2"): 3,
+    ("preus_antics", "tp", "P3"): 3,
+    ("preus_antics", "tp", "P4"): 3,
+    ("preus_antics", "tp", "P5"): 3,
+    ("preus_antics", "tp", "P6"): 3,
+    ("preus_nous_imp", "te", "P1"): 3,
+    ("preus_nous_imp", "te", "P2"): 3,
+    ("preus_nous_imp", "te", "P3"): 3,
+    ("preus_nous_imp", "te", "P4"): 3,
+    ("preus_nous_imp", "te", "P5"): 3,
+    ("preus_nous_imp", "te", "P6"): 3,
+    ("preus_nous_imp", "tp", "P1"): 3,
+    ("preus_nous_imp", "tp", "P2"): 3,
+    ("preus_nous_imp", "tp", "P3"): 3,
+    ("preus_nous_imp", "tp", "P4"): 3,
+    ("preus_nous_imp", "tp", "P5"): 3,
+    ("preus_nous_imp", "tp", "P6"): 3,
+    ("preus_antics_imp", "te", "P1"): 3,
+    ("preus_antics_imp", "te", "P2"): 3,
+    ("preus_antics_imp", "te", "P3"): 3,
+    ("preus_antics_imp", "te", "P4"): 3,
+    ("preus_antics_imp", "te", "P5"): 3,
+    ("preus_antics_imp", "te", "P6"): 3,
+    ("preus_antics_imp", "tp", "P1"): 3,
+    ("preus_antics_imp", "tp", "P2"): 3,
+    ("preus_antics_imp", "tp", "P3"): 3,
+    ("preus_antics_imp", "tp", "P4"): 3,
+    ("preus_antics_imp", "tp", "P5"): 3,
+    ("preus_antics_imp", "tp", "P6"): 3,
+    ("dades_index", "f_antiga"): 3,
+    ("dades_index", "f_nova"): 3,
+    ("dades_index", "f_antiga_eie"): 6,
+    ("dades_index", "f_nova_eie"): 6,
+    ("preu_nou",): 0,
+    ("preu_nou_imp",): 0,
+    ("preu_vell",): 0,
+    ("preu_vell_imp",): 0,
+    ("consum_total",): 0,
+    ("preu_auto_antic", ): 3,
+    ("preu_auto_nou", ): 3,
+    ("preu_auto_antic_imp", ): 3,
+    ("preu_auto_nou_imp", ): 3,
+    ("gkwh_estimation", "consum_total",): 0,
+    ("gkwh_estimation", "preu_nou"): 0,
+    ("gkwh_estimation", "preu_nou_imp",): 0,
+    ("gkwh_estimation", "preu_vell",): 0,
+    ("gkwh_estimation", "preu_vell_imp",): 0,
+}
 
 
-class ReportBackendMailcanvipreus(ReportBackend):
+class ReportBackendMailcanvipreusEnviamentMassiu(ReportBackend):
     _source_model = "som.enviament.massiu"
     _name = "report.backend.mailcanvipreus"
 
-    _decimals = {
-        ("preus_nous_generation", "P1"): 3,
-        ("preus_nous_generation", "P2"): 3,
-        ("preus_nous_generation", "P3"): 3,
-        ("preus_nous_generation", "P4"): 3,
-        ("preus_nous_generation", "P5"): 3,
-        ("preus_nous_generation", "P6"): 3,
-        ("preus_nous_generation_imp", "P1"): 3,
-        ("preus_nous_generation_imp", "P2"): 3,
-        ("preus_nous_generation_imp", "P3"): 3,
-        ("preus_nous_generation_imp", "P4"): 3,
-        ("preus_nous_generation_imp", "P5"): 3,
-        ("preus_nous_generation_imp", "P6"): 3,
-        ("preus_antics_generation", "P1"): 3,
-        ("preus_antics_generation", "P2"): 3,
-        ("preus_antics_generation", "P3"): 3,
-        ("preus_antics_generation", "P4"): 3,
-        ("preus_antics_generation", "P5"): 3,
-        ("preus_antics_generation", "P6"): 3,
-        ("preus_antics_generation_imp", "P1"): 3,
-        ("preus_antics_generation_imp", "P2"): 3,
-        ("preus_antics_generation_imp", "P3"): 3,
-        ("preus_antics_generation_imp", "P4"): 3,
-        ("preus_antics_generation_imp", "P5"): 3,
-        ("preus_antics_generation_imp", "P6"): 3,
-        ("preus_nous", "te", "P1"): 3,
-        ("preus_nous", "te", "P2"): 3,
-        ("preus_nous", "te", "P3"): 3,
-        ("preus_nous", "te", "P4"): 3,
-        ("preus_nous", "te", "P5"): 3,
-        ("preus_nous", "te", "P6"): 3,
-        ("preus_nous", "tp", "P1"): 3,
-        ("preus_nous", "tp", "P2"): 3,
-        ("preus_nous", "tp", "P3"): 3,
-        ("preus_nous", "tp", "P4"): 3,
-        ("preus_nous", "tp", "P5"): 3,
-        ("preus_nous", "tp", "P6"): 3,
-        ("preus_antics", "te", "P1"): 3,
-        ("preus_antics", "te", "P2"): 3,
-        ("preus_antics", "te", "P3"): 3,
-        ("preus_antics", "te", "P4"): 3,
-        ("preus_antics", "te", "P5"): 3,
-        ("preus_antics", "te", "P6"): 3,
-        ("preus_antics", "tp", "P1"): 3,
-        ("preus_antics", "tp", "P2"): 3,
-        ("preus_antics", "tp", "P3"): 3,
-        ("preus_antics", "tp", "P4"): 3,
-        ("preus_antics", "tp", "P5"): 3,
-        ("preus_antics", "tp", "P6"): 3,
-        ("preus_nous_imp", "te", "P1"): 3,
-        ("preus_nous_imp", "te", "P2"): 3,
-        ("preus_nous_imp", "te", "P3"): 3,
-        ("preus_nous_imp", "te", "P4"): 3,
-        ("preus_nous_imp", "te", "P5"): 3,
-        ("preus_nous_imp", "te", "P6"): 3,
-        ("preus_nous_imp", "tp", "P1"): 3,
-        ("preus_nous_imp", "tp", "P2"): 3,
-        ("preus_nous_imp", "tp", "P3"): 3,
-        ("preus_nous_imp", "tp", "P4"): 3,
-        ("preus_nous_imp", "tp", "P5"): 3,
-        ("preus_nous_imp", "tp", "P6"): 3,
-        ("preus_antics_imp", "te", "P1"): 3,
-        ("preus_antics_imp", "te", "P2"): 3,
-        ("preus_antics_imp", "te", "P3"): 3,
-        ("preus_antics_imp", "te", "P4"): 3,
-        ("preus_antics_imp", "te", "P5"): 3,
-        ("preus_antics_imp", "te", "P6"): 3,
-        ("preus_antics_imp", "tp", "P1"): 3,
-        ("preus_antics_imp", "tp", "P2"): 3,
-        ("preus_antics_imp", "tp", "P3"): 3,
-        ("preus_antics_imp", "tp", "P4"): 3,
-        ("preus_antics_imp", "tp", "P5"): 3,
-        ("preus_antics_imp", "tp", "P6"): 3,
-        ("dades_index", "f_antiga"): 3,
-        ("dades_index", "f_nova"): 3,
-        ("dades_index", "f_antiga_eie"): 6,
-        ("dades_index", "f_nova_eie"): 6,
-        ("preu_nou",): 0,
-        ("preu_nou_imp",): 0,
-        ("preu_vell",): 0,
-        ("preu_vell_imp",): 0,
-        ("consum_total",): 0,
-        ("preu_auto_antic", ): 3,
-        ("preu_auto_nou", ): 3,
-        ("preu_auto_antic_imp", ): 3,
-        ("preu_auto_nou_imp", ): 3,
-    }
+    _decimals = _DECIMALS
 
     @report_browsify
     def get_data(self, cursor, uid, env, context=None):
-        imd_obj = self.pool.get('ir.model.data')
         if context is None:
             context = {}
 
-        context['iva10'] = env.polissa_id.potencia < 10
+        backend_o = self.pool.get("report.backend.mailcanvipreus.pdf")
 
-        impostos_str, impostos_value = self.getImpostos(env.polissa_id.fiscal_position_id, context)
+        data = backend_o.get_data(cursor, uid, env.polissa_id.id, context=context)
 
-        if impostos_str == 'IVA del 10%':
+        return data
+
+    def get_lang(self, cursor, uid, record_id, context=None):
+        if context is None:
+            context = {}
+
+        env_o = self.pool.get("som.enviament.massiu")
+        env_br = env_o.browse(cursor, uid, record_id, context=context)
+
+        return env_br.polissa_id.titular.lang
+
+
+ReportBackendMailcanvipreusEnviamentMassiu()
+
+
+class ReportBackendMailcanvipreusPDF(ReportBackend):
+    _source_model = "giscedata.polissa"
+    _name = "report.backend.mailcanvipreus.pdf"
+
+    _decimals = _DECIMALS
+
+    @report_browsify
+    def get_data(self, cursor, uid, pol_id, context=None):
+        imd_obj = self.pool.get('ir.model.data')
+        pol_obj = self.pool.get("giscedata.polissa")
+        if context is None:
+            context = {}
+
+        # context['iva10'] = pol_id.potencia <= 10
+
+        self.simplified_taxes = pol_obj.get_simplified_taxes(
+            cursor, uid, pol_id.id, context=context)
+
+        impostos_str = self.get_iva_text()
+
+        if 'IVA' in self.simplified_taxes and self.simplified_taxes['IVA'] < 0.21:
             fp_id = imd_obj.get_object_reference(
                 cursor, uid, 'som_polissa_condicions_generals', 'fp_iva_reduit')[1]
             context.update({'force_fiscal_position': fp_id})
@@ -124,34 +163,34 @@ class ReportBackendMailcanvipreus(ReportBackend):
         context_preus_nous["date"] = (date.today() + timedelta(days=60)).strftime("%Y-%m-%d")
 
         preus_antics = self.get_preus(
-            cursor, uid, env.polissa_id, with_taxes=False, context=context_preus_antics
+            cursor, uid, pol_id, with_taxes=False, context=context_preus_antics
         )
         preus_nous = self.get_preus(
-            cursor, uid, env.polissa_id, with_taxes=False, context=context_preus_nous
+            cursor, uid, pol_id, with_taxes=False, context=context_preus_nous
         )
         preus_antics_imp = self.get_preus(
-            cursor, uid, env.polissa_id, with_taxes=True, context=context_preus_antics
+            cursor, uid, pol_id, with_taxes=True, context=context_preus_antics
         )
         preus_nous_imp = self.get_preus(
-            cursor, uid, env.polissa_id, with_taxes=True, context=context_preus_nous
+            cursor, uid, pol_id, with_taxes=True, context=context_preus_nous
         )
 
-        gurb = self.has_gurb(cursor, uid, env.polissa_id, context)
+        gurb = self.has_gurb(cursor, uid, pol_id, context)
 
-        canaries = self.esCanaries(cursor, uid, env, context=context)
-        balears = self.esBalears(cursor, uid, env, context=context)
+        canaries = self.esCanaries(cursor, uid, pol_id, context=context)
+        balears = self.esBalears(cursor, uid, pol_id, context=context)
 
         data = {
-            "codi_polissa": env.polissa_id.name,
+            "codi_polissa": pol_id.name,
             "canaries": canaries,
             "balears": balears,
-            "tarifa_acces": env.polissa_id.tarifa.name,
-            "mode_facturacio": env.polissa_id.mode_facturacio,
-            "text_legal": self.get_text_legal(cursor, uid, env, context=context),
-            "lang": env.polissa_id.titular.lang,
-            "nom_titular": self.getPartnerName(cursor, uid, env),
-            "iva_reduit": env.polissa_id.potencia < 10 and not canaries,
-            "te_gkwh": env.polissa_id.te_assignacio_gkwh,
+            "tarifa_acces": pol_id.tarifa.name,
+            "mode_facturacio": pol_id.mode_facturacio,
+            "text_legal": self.get_text_legal(cursor, uid, pol_id, context=context),
+            "lang": pol_id.titular.lang,
+            "nom_titular": self.getPartnerName(cursor, uid, pol_id),
+            "iva_reduit": pol_id.potencia <= 10 and not canaries,
+            "te_gkwh": pol_id.te_assignacio_gkwh,
             "preus_antics": preus_antics,
             "preus_nous": preus_nous,
             "preus_antics_imp": preus_antics_imp,
@@ -160,29 +199,30 @@ class ReportBackendMailcanvipreus(ReportBackend):
 
             "impostos_str": impostos_str,
             "modcon": (
-                env.polissa_id.modcontractuals_ids[0].state == "pendent"
-                and env.polissa_id.mode_facturacio
-                != env.polissa_id.modcontractuals_ids[0].mode_facturacio
-                and env.polissa_id.modcontractuals_ids[0].mode_facturacio
+                bool(pol_id.modcontractuals_ids)
+                and pol_id.modcontractuals_ids[0].state == "pendent"
+                and pol_id.mode_facturacio
+                != pol_id.modcontractuals_ids[0].mode_facturacio
+                and pol_id.modcontractuals_ids[0].mode_facturacio
             ),
             'autoconsum': {
-                'es_autoconsum': env.polissa_id.es_autoconsum,
-                'compensacio': env.polissa_id.tipus_subseccio in ['21']
+                'es_autoconsum': pol_id.es_autoconsum,
+                'compensacio': pol_id.tipus_subseccio in ['21']
             },
         }
 
         if data['autoconsum']['compensacio'] and data['mode_facturacio'] == 'atr':
             preu_auto_antic = get_atr_price(
-                cursor, uid, env.polissa_id, 'P1', 'ac', context_preus_antics, with_taxes=False)[0]
+                cursor, uid, pol_id, 'P1', 'ac', context_preus_antics, with_taxes=False)[0]
 
             preu_auto_nou = get_atr_price(
-                cursor, uid, env.polissa_id, 'P1', 'ac', context_preus_nous, with_taxes=False)[0]
+                cursor, uid, pol_id, 'P1', 'ac', context_preus_nous, with_taxes=False)[0]
 
             preu_auto_antic_imp = get_atr_price(
-                cursor, uid, env.polissa_id, 'P1', 'ac', context_preus_antics, with_taxes=True)[0]
+                cursor, uid, pol_id, 'P1', 'ac', context_preus_antics, with_taxes=True)[0]
 
             preu_auto_nou_imp = get_atr_price(
-                cursor, uid, env.polissa_id, 'P1', 'ac', context_preus_nous, with_taxes=True)[0]
+                cursor, uid, pol_id, 'P1', 'ac', context_preus_nous, with_taxes=True)[0]
             data['preu_auto_antic'] = preu_auto_antic
             data['preu_auto_nou'] = preu_auto_nou
             data['preu_auto_antic_imp'] = preu_auto_antic_imp
@@ -190,31 +230,31 @@ class ReportBackendMailcanvipreus(ReportBackend):
 
         if data["te_gkwh"]:
             data["preus_antics_generation"] = self.get_preus_gkwh(
-                cursor, uid, env.polissa_id, with_taxes=False, context=context_preus_antics
+                cursor, uid, pol_id, with_taxes=False, context=context_preus_antics
             )
             data["preus_antics_generation_imp"] = self.get_preus_gkwh(
-                cursor, uid, env.polissa_id, with_taxes=True, context=context_preus_antics
+                cursor, uid, pol_id, with_taxes=True, context=context_preus_antics
             )
             data["preus_nous_generation"] = self.get_preus_gkwh(
-                cursor, uid, env.polissa_id, with_taxes=False, context=context_preus_nous
+                cursor, uid, pol_id, with_taxes=False, context=context_preus_nous
             )
             data["preus_nous_generation_imp"] = self.get_preus_gkwh(
-                cursor, uid, env.polissa_id, with_taxes=True, context=context_preus_nous
+                cursor, uid, pol_id, with_taxes=True, context=context_preus_nous
             )
-            data.update(self.get_gkwh_estimation(cursor, uid, env, context=context_preus_nous))
+            data.update(self.get_gkwh_estimation(cursor, uid, pol_id, context=context_preus_nous))
 
-        data.update(self.getEstimacioData(cursor, uid, env, context=context_preus_nous))
-        data.update(self.getTarifaCorreu(cursor, uid, env, context))
+        data.update(self.getEstimacioData(cursor, uid, pol_id, context=context_preus_nous))
+        data.update(self.getTarifaCorreu(cursor, uid, pol_id, context))
         return data
 
     def get_lang(self, cursor, uid, record_id, context=None):
         if context is None:
             context = {}
 
-        env_o = self.pool.get("som.enviament.massiu")
-        env_br = env_o.browse(cursor, uid, record_id, context=context)
+        pol_o = self.pool.get("giscedata.polissa")
+        pol_br = pol_o.browse(cursor, uid, record_id, context=context)
 
-        return env_br.polissa_id.titular.lang
+        return pol_br.titular.lang
 
     def getConsumEstimatPotencia(self, potencia):  # noqa: C901
         res = 0
@@ -307,14 +347,16 @@ class ReportBackendMailcanvipreus(ReportBackend):
             "tp": sorted(pol.tarifa.get_periodes("tp", context=context).keys()),
             "te": sorted(pol.tarifa.get_periodes("te", context=context).keys()),
         }
-        if (pol.modcontractuals_ids[0].state == "pendent"
+        if (pol.modcontractuals_ids
+            and pol.modcontractuals_ids[0].state == "pendent"
             and pol.mode_facturacio
             != pol.modcontractuals_ids[0].mode_facturacio
                 and pol.modcontractuals_ids[0].mode_facturacio == 'index'):
             context["force_pricelist"] = pol.modcontractuals_ids[1].llista_preu.id
-        elif(pol.modcontractuals_ids[0].state == "pendent"
-             and pol.mode_facturacio
-             != pol.modcontractuals_ids[0].mode_facturacio
+        elif (pol.modcontractuals_ids
+              and pol.modcontractuals_ids[0].state == "pendent"
+              and pol.mode_facturacio
+              != pol.modcontractuals_ids[0].mode_facturacio
                 and pol.modcontractuals_ids[0].mode_facturacio == 'atr'):
             context["force_pricelist"] = pol.modcontractuals_ids[0].llista_preu.id
         for terme, values in periods.items():
@@ -339,10 +381,11 @@ class ReportBackendMailcanvipreus(ReportBackend):
         is_gkwh=False,
         context=None,
     ):
-        # bo_social_price = 2.299047  # 2024
-        # bo_social_price = 4.650987  # 2025
-        bo_social_price = 6.979247  # 2026  # FIXME: Això s'ha d'agafar del ERP D:
-        preu_estimat_servei_ajust = 0.028  # FIXME: Això segurament haurà d'anar a un altre lloc
+        conf_obj = self.pool.get('res.config')
+        bo_social_price = self.get_bo_social_price(
+            cursor, uid, polissa_id.llista_preu, context=context)
+        preu_estimat_servei_ajust = float(
+            conf_obj.get(cursor, uid, 'serveis_ajust_estimated_kwh_price'))
 
         ctx = context or {}
         if date:
@@ -354,12 +397,14 @@ class ReportBackendMailcanvipreus(ReportBackend):
             types = {'gkwh': consums or {}}
         else:
             types = {"tp": potencies or {}, "te": consums or {}}
-            if (polissa_id.modcontractuals_ids[0].state == "pendent"
+            if (polissa_id.modcontractuals_ids
+                    and polissa_id.modcontractuals_ids[0].state == "pendent"
                     and polissa_id.mode_facturacio
                     != polissa_id.modcontractuals_ids[0].mode_facturacio
                     and polissa_id.modcontractuals_ids[0].mode_facturacio == 'index'):
                 ctx["force_pricelist"] = polissa_id.modcontractuals_ids[1].llista_preu.id
-            elif (polissa_id.modcontractuals_ids[0].state == "pendent"
+            elif (polissa_id.modcontractuals_ids
+                    and polissa_id.modcontractuals_ids[0].state == "pendent"
                     and polissa_id.mode_facturacio
                     != polissa_id.modcontractuals_ids[0].mode_facturacio
                     and polissa_id.modcontractuals_ids[0].mode_facturacio == 'atr'):
@@ -378,6 +423,12 @@ class ReportBackendMailcanvipreus(ReportBackend):
             imports += bo_social_price
 
         return imports
+
+    def get_bo_social_price(self, cursor, uid, pricelist, context=None):
+        tarifa_obj = self.pool.get("giscedata.polissa.tarifa")
+        return (
+            tarifa_obj.get_bo_social_price(cursor, uid, pricelist, context=context)[0]
+        ) * 365
 
     def aplicarCoeficients(self, consum_anual, tarifa):
         coeficients = {
@@ -414,45 +465,31 @@ class ReportBackendMailcanvipreus(ReportBackend):
         consums = {k: consum_anual * coeficients[tarifa][k] for k in coeficients[tarifa].keys()}
         return consums
 
-    def getConanyDict(self, cursor, uid, env):
+    def getConanyDict(self, cursor, uid, pol_id):
         conany = {
-            "P1": env.polissa_id.cups.conany_kwh_p1,
-            "P2": env.polissa_id.cups.conany_kwh_p2,
-            "P3": env.polissa_id.cups.conany_kwh_p3,
+            "P1": pol_id.cups.conany_kwh_p1,
+            "P2": pol_id.cups.conany_kwh_p2,
+            "P3": pol_id.cups.conany_kwh_p3,
         }
-        if env.polissa_id.tarifa_codi != "2.0TD":
+        if pol_id.tarifa_codi != "2.0TD":
             conany.update(
                 {
-                    "P4": env.polissa_id.cups.conany_kwh_p4,
-                    "P5": env.polissa_id.cups.conany_kwh_p5,
-                    "P6": env.polissa_id.cups.conany_kwh_p6,
+                    "P4": pol_id.cups.conany_kwh_p4,
+                    "P5": pol_id.cups.conany_kwh_p5,
+                    "P6": pol_id.cups.conany_kwh_p6,
                 }
             )
         return conany
 
-    # FIMXE: tot hardcoded hahahaha salu2
-    def calcularImpostosPerCostAnualEstimat(self, preu, fiscal_position, context=False):
-        iva = 0.1 if context and context.get('iva10') else 0.21
-        impost_electric = 0.005
-        if fiscal_position:
-            if fiscal_position.id in [33, 47, 56, 52, 61, 38, 21, 19, 87, 89, 94, 97, 99, 101]:
-                iva = 0.03
-            if fiscal_position.id in [34, 48, 53, 57, 53, 62, 39, 25, 88, 90, 98, 100]:
-                iva = 0.0
-        preu_imp = round(preu * (1 + impost_electric), 2)
-        return round(preu_imp * (1 + iva))
+    def calc_tax_for_anual_estimation(self, preu, context=None):
+        iva = self.simplified_taxes.get('IGIC', self.simplified_taxes.get('IVA', 0.21))
+        impost_electric = self.simplified_taxes.get('IE', 0)
+        preu_imp = round(preu * (1 + impost_electric), 2)  # pylint: disable=round-builtin
+        return round(preu_imp * (1 + iva))  # pylint: disable=round-builtin
 
-    def getImpostos(self, fiscal_position, context=False):
-        imp_str = "IVA del 10%" if context and context.get('iva10') else "IVA del 21%"
-        imp_value = 21
-        if fiscal_position:
-            if fiscal_position.id in [33, 47, 56, 52, 61, 38, 21, 19, 87, 89, 94, 97, 99, 101]:
-                imp_str = "IGIC del 3%"
-                imp_value = 3
-            if fiscal_position.id in [34, 48, 53, 57, 53, 62, 39, 25, 88, 90, 98, 100]:
-                imp_str = "IGIC del 0%"
-                imp_value = 0
-        return imp_str, float(imp_value)
+    def get_iva_text(self, context=None):
+        iva_str = 'IVA' if 'IVA' in self.simplified_taxes else 'IGIC'
+        return '{} del {:.0f}%'.format(iva_str, self.simplified_taxes[iva_str] * 100)
 
     def has_gurb(self, cursor, uid, polissa, context=False):
         gurb_cups_obj = self.pool.get("som.gurb.cups")
@@ -461,34 +498,34 @@ class ReportBackendMailcanvipreus(ReportBackend):
 
         return gurb_cups_id
 
-    def getEstimacioData(self, cursor, uid, env, context=False):
-        potencies = self.getPotenciesPolissa(cursor, uid, env.polissa_id)
+    def getEstimacioData(self, cursor, uid, pol_id, context=False):
+        potencies = self.getPotenciesPolissa(cursor, uid, pol_id)
 
-        tarifa = env.polissa_id.tarifa.name
+        tarifa = pol_id.tarifa.name
         consums = ""
         origen = ""
-        potencia = env.polissa_id.potencia
-        if "index" in env.polissa_id.mode_facturacio:
+        potencia = pol_id.potencia
+        if "index" in pol_id.mode_facturacio:
             origen = "indexada"
-            consums = self.getConanyDict(cursor, uid, env)
-            consum_total = env.polissa_id.cups.conany_kwh
+            consums = self.getConanyDict(cursor, uid, pol_id)
+            consum_total = pol_id.cups.conany_kwh
         elif any(
             [
-                env.polissa_id.cups.conany_kwh_p1,
-                env.polissa_id.cups.conany_kwh_p2,
-                env.polissa_id.cups.conany_kwh_p3,
+                pol_id.cups.conany_kwh_p1,
+                pol_id.cups.conany_kwh_p2,
+                pol_id.cups.conany_kwh_p3,
             ]
         ):
-            consums = self.getConanyDict(cursor, uid, env)
-            consum_total = env.polissa_id.cups.conany_kwh
-            origen = env.polissa_id.cups.conany_origen
+            consums = self.getConanyDict(cursor, uid, pol_id)
+            consum_total = pol_id.cups.conany_kwh
+            origen = pol_id.cups.conany_origen
         else:
-            consum_total = self.getConsumEstimatPotencia(env.polissa_id.potencia)
+            consum_total = self.getConsumEstimatPotencia(pol_id.potencia)
             consums = self.aplicarCoeficients(consum_total, tarifa)
             origen = "estadistic"
 
         if origen == "indexada":
-            dades_index = calculate_new_indexed_prices(cursor, uid, env.polissa_id, context=context)
+            dades_index = calculate_new_indexed_prices(cursor, uid, pol_id, context=context)
             preu_vell = dades_index["import_total_anual_antiga"]
             preu_nou = dades_index["import_total_anual_nova"]
             preu_vell_imp = dades_index["import_total_anual_antiga_amb_impost"]
@@ -497,7 +534,7 @@ class ReportBackendMailcanvipreus(ReportBackend):
             preu_vell = self.calcularPreuTotal(
                 cursor,
                 uid,
-                env.polissa_id,
+                pol_id,
                 consums,
                 potencies,
                 afegir_servei_ajust=False,
@@ -508,21 +545,17 @@ class ReportBackendMailcanvipreus(ReportBackend):
             preu_nou = self.calcularPreuTotal(
                 cursor,
                 uid,
-                env.polissa_id,
+                pol_id,
                 consums,
                 potencies,
-                afegir_servei_ajust=True,
+                afegir_servei_ajust=False,
                 bo_social_separat=True,
-                date=PRICE_CHANGE_DATE,
+                date=self.get_price_change_date(cursor, uid, pol_id, context),
                 context=context,
             )
 
-            preu_vell_imp = self.calcularImpostosPerCostAnualEstimat(
-                preu_vell, env.polissa_id.fiscal_position_id, context=context
-            )
-            preu_nou_imp = self.calcularImpostosPerCostAnualEstimat(
-                preu_nou, env.polissa_id.fiscal_position_id, context=context
-            )
+            preu_vell_imp = self.calc_tax_for_anual_estimation(preu_vell)
+            preu_nou_imp = self.calc_tax_for_anual_estimation(preu_nou)
 
         return {
             "origen": origen,
@@ -534,11 +567,14 @@ class ReportBackendMailcanvipreus(ReportBackend):
             "potencia": potencia,
         }
 
-    def get_gkwh_estimation(self, cursor, uid, env, context=False):
+    def get_gkwh_estimation(self, cursor, uid, pol_id, context=False):
         pol_o = self.pool.get("giscedata.polissa")
 
+        # Historical use must not inherit the future date used for pricing.
+        context_consum = dict(context or {})
+        context_consum.pop('date', None)
         consums, origen = pol_o.generationkwh_anual_estimation(
-            cursor, uid, env.polissa_id.id, context=context)
+            cursor, uid, pol_id.id, context=context_consum)
 
         if origen == 'no_data':
             consum_total = False
@@ -552,7 +588,7 @@ class ReportBackendMailcanvipreus(ReportBackend):
             preu_vell = self.calcularPreuTotal(
                 cursor,
                 uid,
-                env.polissa_id,
+                pol_id,
                 consums,
                 {},
                 afegir_servei_ajust=False,
@@ -564,22 +600,18 @@ class ReportBackendMailcanvipreus(ReportBackend):
             preu_nou = self.calcularPreuTotal(
                 cursor,
                 uid,
-                env.polissa_id,
+                pol_id,
                 consums,
                 {},
-                afegir_servei_ajust=True,
+                afegir_servei_ajust=False,
                 bo_social_separat=False,
-                date=PRICE_CHANGE_DATE,
+                date=self.get_price_change_date(cursor, uid, pol_id, context),
                 is_gkwh=True,
                 context=context,
             )
 
-            preu_vell_imp = self.calcularImpostosPerCostAnualEstimat(
-                preu_vell, env.polissa_id.fiscal_position_id, context=context
-            )
-            preu_nou_imp = self.calcularImpostosPerCostAnualEstimat(
-                preu_nou, env.polissa_id.fiscal_position_id, context=context
-            )
+            preu_vell_imp = self.calc_tax_for_anual_estimation(preu_vell)
+            preu_nou_imp = self.calc_tax_for_anual_estimation(preu_nou)
 
         return {
             "gkwh_estimation": {
@@ -592,15 +624,27 @@ class ReportBackendMailcanvipreus(ReportBackend):
             }
         }
 
-    def esCanaries(self, cursor, uid, env, context=False):
-        return env.polissa_id.cups.id_municipi.subsistema_id.code in [
-            'TF', 'PA', 'LG', 'HI', 'GC', 'FL'
+    def get_price_change_date(self, cursor, uid, polissa, context=None):
+        today = date.today().strftime("%Y-%m-%d")
+        if polissa.llista_preu:
+            versions = polissa.llista_preu.version_id
+            future_version_starts = [
+                v.date_start for v in versions
+                if v.active and v.date_start and v.date_start > today
+            ]
+            if future_version_starts:
+                return min(future_version_starts)
+        return (date.today() + timedelta(days=60)).strftime("%Y-%m-%d")
+
+    def esCanaries(self, cursor, uid, pol_id, context=False):
+        return pol_id.cups.id_municipi.subsistema_id.code in [
+            'TF', 'PA', 'LG', 'HI', 'GC', 'FL', 'TG'
         ]
 
-    def esBalears(self, cursor, uid, env, context=False):
-        return env.polissa_id.cups.id_municipi.subsistema_id.code in ['MM', 'IF']
+    def esBalears(self, cursor, uid, pol_id, context=False):
+        return pol_id.cups.id_municipi.subsistema_id.code in ['MM', 'IF', 'SB']
 
-    def getTarifaCorreu(self, cursor, uid, env, context=False):
+    def getTarifaCorreu(self, cursor, uid, pol_id, context=False):
         key_prefixes = ["Indexada", "Periodes"]
         tariffs = ["20TD", "30TD", "61TD", "30TDVE"]
         regions = ["Peninsula", "Canaries", "Balears"]
@@ -612,17 +656,17 @@ class ReportBackendMailcanvipreus(ReportBackend):
                     data["{}{}{}".format(prefix, tariff, region)] = False
         data.update({"igic": False, "indexada": False, "periodes": False})
 
-        mode_facturacio = env.polissa_id.mode_facturacio
-        tarifa = env.polissa_id.tarifa.name.replace(".", "")
+        mode_facturacio = pol_id.mode_facturacio
+        tarifa = pol_id.tarifa.name.replace(".", "")
 
         operation = "Indexada" if "index" in mode_facturacio else "Periodes"
         data[operation.lower()] = True
 
         for t in tariffs:
             if t in tarifa:
-                if self.esCanaries(cursor, uid, env):
+                if self.esCanaries(cursor, uid, pol_id):
                     region_key = "Canaries"
-                elif self.esBalears(cursor, uid, env):
+                elif self.esBalears(cursor, uid, pol_id):
                     region_key = "Balears"
                 else:
                     region_key = "Peninsula"
@@ -636,18 +680,18 @@ class ReportBackendMailcanvipreus(ReportBackend):
 
         return data
 
-    def getPartnerName(self, cursor, uid, env):
+    def getPartnerName(self, cursor, uid, pol_id):
         try:
-            p_obj = env.pool.get("res.partner")
-            if not p_obj.vat_es_empresa(env._cr, env._uid, env.polissa_id.titular.vat):
-                nom_titular = " " + env.polissa_id.titular.name.split(",")[1].strip() + ","
+            p_obj = pol_id.pool.get("res.partner")
+            if not p_obj.vat_es_empresa(pol_id._cr, pol_id._uid, pol_id.titular.vat):
+                nom_titular = " " + pol_id.titular.name.split(",")[1].strip() + ","
             else:
                 nom_titular = ","
         except Exception:
             nom_titular = ","
         return nom_titular
 
-    def get_text_legal(self, cursor, uid, env, context=None):
+    def get_text_legal(self, cursor, uid, pol_id, context=None):
         def render(text_to_render, object_):
             templ = Template(text_to_render)
             return templ.render_unicode(object=object_, format_exceptions=True)
@@ -662,10 +706,10 @@ class ReportBackendMailcanvipreus(ReportBackend):
             cursor, uid, "som_poweremail_common_templates", "common_template_legal_footer"
         )[1]
         data = render(
-            t_obj.read(cursor, uid, [template_id], ["def_body_text"])[0]["def_body_text"], env
+            t_obj.read(cursor, uid, [template_id], ["def_body_text"])[0]["def_body_text"], pol_id
         )
 
         return data
 
 
-ReportBackendMailcanvipreus()
+ReportBackendMailcanvipreusPDF()
