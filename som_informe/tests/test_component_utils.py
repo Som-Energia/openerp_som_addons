@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
 from destral import testing
 from mock import patch
 from som_informe.report.components.component_utils import (
