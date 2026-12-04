@@ -2,10 +2,13 @@
 from __future__ import absolute_import, unicode_literals, division
 import unittest
 import os
+import base64
 from datetime import datetime
+import mock
 from destral import testing
 from destral.transaction import Transaction
 from mako.template import Template
+from som_indexada.utils import get_fs_from_k_change
 
 
 class TestReportBackendCCPP(testing.OOTestCase):
@@ -73,7 +76,7 @@ class TestReportBackendCCPP(testing.OOTestCase):
             u'distri': u'Agrolait',
             u'name': u'ES0021126262693495FV',
             u'provincia': u'Girona',
-            u'ref_catastral': u'referencia catastral',
+            u'ref_catastral': u'referenciacatastral1',
             u'ref_dist': u'',
             u'tensio': 127}
         )
@@ -304,6 +307,56 @@ class TestReportBackendCCPP(testing.OOTestCase):
         self.assertTrue('coeficient_k' in result['pricelists'][0])
         self.assertTrue('coeficient_k_untaxed' in result['pricelists'][0])
 
+    def test_get_prices_data_uses_contract_coefficient_over_pricelist(self):
+        self.pol_obj.send_signal(
+            self.cursor, self.uid, [self.contract_20TD_id], ["validar", "contracte"])
+        context = {"active_id": self.contract_20TD_id, "change_type": "from_period_to_index"}
+        wiz_id = self.wiz_change_to_index_obj.create(self.cursor, self.uid, {}, context=context)
+        self.wiz_change_to_index_obj.change_to_indexada(
+            self.cursor, self.uid, [wiz_id], context=context)
+        self.pol_obj.write(
+            self.cursor, self.uid, [self.contract_20TD_id], {'coeficient_k': 3.478}
+        )
+        self.k_change_obj.unlink(
+            self.cursor, self.uid, self.k_change_obj.search(self.cursor, self.uid, [])
+        )
+
+        pol_20td = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        result = self.backend_obj.get_prices_data(self.cursor, self.uid, pol_20td, context={})
+
+        self.assertEqual(result['coeficient_k_untaxed'], 0.003478)
+        for pricelist in result['pricelists']:
+            self.assertEqual(pricelist['coeficient_k_untaxed'], 0.003478)
+
+    def test_get_prices_data_uses_contract_fallback_without_pricelist_coefficient(self):
+        self.pol_obj.send_signal(
+            self.cursor, self.uid, [self.contract_20TD_id], ["validar", "contracte"])
+        context = {"active_id": self.contract_20TD_id, "change_type": "from_period_to_index"}
+        wiz_id = self.wiz_change_to_index_obj.create(self.cursor, self.uid, {}, context=context)
+        self.wiz_change_to_index_obj.change_to_indexada(
+            self.cursor, self.uid, [wiz_id], context=context)
+        self.pol_obj.write(
+            self.cursor, self.uid, [self.contract_20TD_id], {
+                'coeficient_k': 0.0,
+                'coeficient_d': 3.478,
+            }
+        )
+        self.k_change_obj.unlink(
+            self.cursor, self.uid, self.k_change_obj.search(self.cursor, self.uid, [])
+        )
+
+        pol_20td = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        with mock.patch.object(
+            self.backend_obj, '_get_coeficient_k_from_pricelist', return_value=False
+        ):
+            result = self.backend_obj.get_prices_data(
+                self.cursor, self.uid, pol_20td, context={}
+            )
+
+        self.assertEqual(result['coeficient_k_untaxed'], 0.003478)
+        for pricelist in result['pricelists']:
+            self.assertEqual(pricelist['coeficient_k_untaxed'], 0.003478)
+
     def test_get_coeficient_k_for_pricelist_uses_k_old_for_current_block(self):
         fs_data = {'k_old': 12.0, 'k_new': 19.0}
         dades_tarifa = {'date_end': '2026-12-31', 'date_start': False}
@@ -311,6 +364,28 @@ class TestReportBackendCCPP(testing.OOTestCase):
         result = self.backend_obj._get_coeficient_k_for_pricelist(fs_data, dades_tarifa, 0.0)
 
         self.assertEqual(result, 0.012)
+
+    def test_imported_csv_mwh_values_are_converted_once_in_ccpp(self):
+        pol = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        wizard = self.openerp.pool.get('wizard.massive.k.change')
+        content = 'Contracte,F_actual,F_nova\n{},"8,548","10,082"\n'.format(pol.name)
+        wiz_id = wizard.create(self.cursor, self.uid, {
+            'csv_file': base64.b64encode(content.encode('utf-8')),
+            'process_type': 'import_k_version',
+        })
+        with mock.patch.object(self.k_change_obj, 'calculate_multipunt_values'):
+            wizard.import_k_from_csv(self.cursor, self.uid, [wiz_id])
+        fs_data = get_fs_from_k_change(self.cursor, self.uid, pol)
+        self.assertEqual(fs_data['k_old'], 8.548)
+        self.assertEqual(fs_data['k_new'], 10.082)
+        current = self.backend_obj._get_coeficient_k_for_pricelist(
+            fs_data, {'date_start': False, 'date_end': '2026-12-31'}, 0
+        )
+        future = self.backend_obj._get_coeficient_k_for_pricelist(
+            fs_data, {'date_start': '2099-01-01', 'date_end': False}, 0
+        )
+        self.assertAlmostEqual(current, 0.008548)
+        self.assertAlmostEqual(future, 0.010082)
 
     def test_get_coeficient_k_for_pricelist_uses_k_new_for_future_block(self):
         fs_data = {'k_old': 12.0, 'k_new': 19.0}

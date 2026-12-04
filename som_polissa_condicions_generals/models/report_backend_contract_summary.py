@@ -9,9 +9,6 @@ from .report_backend_ccpp import ReportBackendCondicionsParticulars
 
 
 CARD_PAYMENT_TYPE = "COBRAMENT_RECURRENT_TARGETA"
-CARD_FALLBACK_LITERAL = (
-    u"Tarjeta de crédito (pago seleccionado mediante tarjeta bancaria)"
-)
 
 
 class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
@@ -42,10 +39,10 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
     def _is_autoconsum_active(self, pol):
         return getattr(pol, "tipus_subseccio", False) not in (False, "", "00", "0C")
 
-    def get_duration_text(self, today=None):
+    def get_duration_data(self, today=None):
         today = today or datetime.today()
         quarter = ((today.month - 1) // 3) + 1
-        return u"{}º trimestre {}".format(int(quarter), today.year)
+        return int(quarter), today.year
 
     def get_payment_data(self, cursor, uid, pol, context=None):
         payment_type = getattr(pol, "tipo_pago", False)
@@ -56,7 +53,7 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
         if is_card:
             masked_number = getattr(getattr(pol, "creditcard", False), "masked_number", "")
             last4 = self._extract_last_4_digits(masked_number)
-            label = self._mask_last_4_digits(last4, groups=3) or CARD_FALLBACK_LITERAL
+            label = self._mask_last_4_digits(last4, groups=3)
         else:
             printable_iban = getattr(getattr(pol, "bank", False), "printable_iban", "")
             last4 = self._extract_last_4_digits(printable_iban)
@@ -143,9 +140,7 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
             "collective": autoconsum and getattr(autoconsum, "collectiu", False) or False,
         }
 
-    def get_economic_summary(self, prices, features):
-        pricelists = prices.get("pricelists", [])
-        pricelist = pricelists and pricelists[0] or {}
+    def get_economic_summary(self, pricelist, prices, features):
         power_prices = []
         for period, value in sorted(pricelist.get("power_prices_untaxed", {}).items()):
             power_prices.append({"period": period, "value": value})
@@ -160,8 +155,6 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
                 generation_prices.append({"period": period, "value": value})
 
         return {
-            "is_indexed": prices.get("mostra_indexada", False),
-            "validity_text": pricelist.get("text_vigencia", ""),
             "tax_text": pricelist.get("text_impostos", ""),
             "power_prices": power_prices,
             "energy_prices": energy_prices,
@@ -182,6 +175,8 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
         if features["has_generation"]:
             tariff_label = u"{} / Generation".format(tariff_label)
 
+        duration_quarter, duration_year = self.get_duration_data()
+
         visible_powers = []
         for periode in potencies_data.get("periodes", []):
             if not periode:
@@ -194,38 +189,28 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
                 "power": power,
             })
 
+        price_summaries = []
+        for pricelist in prices.get("pricelists", []):
+            price_summaries.append({
+                "validity_text": pricelist.get("text_vigencia", ""),
+                "economic_summary": self.get_economic_summary(
+                    pricelist, prices, features
+                ),
+            })
+
         return {
             "tariff_label": tariff_label,
-            "duration_text": self.get_duration_text(),
+            "duration_quarter": duration_quarter,
+            "duration_year": duration_year,
             "powers": visible_powers,
-            "economic_summary": self.get_economic_summary(prices, features),
+            "is_indexed": prices.get("mostra_indexada", False),
+            "price_summaries": price_summaries,
         }
 
     def get_discount_data(self, cursor, uid, pol, context=None):
         has_autoconsum = self._is_autoconsum_active(pol)
         return {
-            "text": "N/A" if not has_autoconsum else (
-                u"En caso de que se te aplique el descuento flux solar se informará del mismo a la siguiente factura a aquella en la que no haya sido posible compensar todo el valor económico de los excedentes de la instalación de autoconsumo."  # noqa: E501
-            ),
             "show_legal_text": has_autoconsum,
-        }
-
-    def get_cnmc_data(self, cursor, uid, pol, context=None):
-        report_v2_obj = self.pool.get("giscedata.facturacio.factura.report.v2")
-        link_qr = "https://comparador.cnmc.gob.es/"
-        qr_image = False
-        if report_v2_obj and hasattr(report_v2_obj, "_get_qr_comparador_cnmc"):
-            try:
-                link_qr, qr_image = report_v2_obj._get_qr_comparador_cnmc({})
-            except Exception:
-                qr_image = False
-
-        return {
-            "is_visible": True,
-            "lang": self._get_lang_from_context(context, pol).lower(),
-            "link_qr": link_qr,
-            "has_gkwh": bool(getattr(pol, "te_assignacio_gkwh", False)),
-            "qr_image": qr_image,
         }
 
     @report_browsify
@@ -245,7 +230,6 @@ class ReportBackendContractSummary(ReportBackendCondicionsParticulars):
             "discounts": self.get_discount_data(cursor, uid, pol, context=context),
             "features": features,
             "self_consumption": self_consumption,
-            "cnmc": self.get_cnmc_data(cursor, uid, pol, context=context),
             "bono_social_estimate": "",
             "gurb": features["gurb"],
         }

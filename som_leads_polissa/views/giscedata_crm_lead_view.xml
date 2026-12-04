@@ -9,7 +9,12 @@
             <field name="arch" type="xml">
                 <xpath expr="//field[@name='polissa_id']" position="after">
                     <group colspan="2" attrs="{'invisible': [('polissa_id', '=', False)]}">
-                        <button name="button_send_mail" type="object" string="Enviar correu conforme ha contractat" icon="send" colspan="2" confirm="Aquesta acció enviarà un correu electrònic, vols procedir?"/>
+                        <button name="button_send_mail" type="object" string="Enviar correu conforme ha contractat" icon="mail" colspan="2" confirm="Aquesta acció enviarà un correu electrònic, vols procedir?"/>
+                    </group>
+                    <group colspan="2" attrs="{'invisible': [('signature_process', '=', False)]}">
+                        <button name="send_sign_email" type="object"
+                            string="Enviar correu per Signar (correu instantani)" confirm="Aquesta acció enviarà un correu electrònic INSTANTANI, vols procedir?"
+                            icon="mail-fast" colspan="2"/>
                     </group>
                 </xpath>
                 <xpath expr="//field[@name='llista_preu']" position="replace">
@@ -60,6 +65,7 @@
                         <field name="titular_number" colspan="4" col="4"/>
                         <field name="donation" colspan="4" col="4"/>
                         <field name="comercial_info_accepted" colspan="4" col="4"/>
+                        <field name="lead_tag" colspan="4" col="4"/>
                         <field name="crm_lead_id" colspan="4" col="4" readonly="1"/>
                     </page>
                 </xpath>
@@ -72,6 +78,32 @@
                     <field name="titular_mobile_prefix" colspan="4"/>
                     <field name="titular_mobile" colspan="4"/>
                 </xpath>
+                <xpath expr="//field[@name='data_alta_prevista']" position="attributes">
+                    <attribute name="on_change">onchange_data_alta_prevista(data_alta_prevista)</attribute>
+                </xpath>
+            </field>
+        </record>
+        <record id="giscedata_crm_leads_switching_form_som_view" model="ir.ui.view">
+            <field name="name">giscedata.crm.lead.switghing.form.som</field>
+            <field name="model">giscedata.crm.lead</field>
+            <field name="type">form</field>
+            <field name="inherit_id" ref="giscedata_crm_leads_switching.giscedata_crm_leads_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='activacio_cicle']" position="attributes">
+                    <attribute name="attrs">{'readonly': [('data_alta_prevista', '!=', False)]}</attribute>
+                </xpath>
+            </field>
+        </record>
+        <record id="giscedata_crm_leads_switching_som_view" model="ir.ui.view">
+            <field name="name">giscedata.crm.lead.switching.som</field>
+            <field name="model">giscedata.crm.lead</field>
+            <field name="type">form</field>
+            <field name="inherit_id" ref="giscedata_crm_leads_switching.giscedata_crm_leads_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='atr_proces_name']" position="attributes">
+                    <attribute name="colspan">16</attribute>
+                </xpath>
+                <xpath expr="//field[@name='atr_proces_name']/following-sibling::label[1]" position="replace"/>
             </field>
         </record>
     </data>
