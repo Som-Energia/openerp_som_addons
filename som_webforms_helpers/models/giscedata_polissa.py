@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
 
-from osv import osv, fields
+from osv import osv
 from giscedata_facturacio.report.utils import get_atr_price, get_comming_atr_price
 
 
@@ -18,5 +19,6 @@ class GiscedataPolissa(osv.osv):
         """erppeek compatible"""
         pol = self.browse(cursor, uid, ids)[0]
         return get_atr_price(cursor, uid, pol, pname, tipus, context, with_taxes)
+
 
 GiscedataPolissa()
