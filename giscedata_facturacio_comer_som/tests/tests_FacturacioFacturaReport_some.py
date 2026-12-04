@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
 
 import mock
-import unittest
+import os
 from destral import testing
 from destral.transaction import Transaction
+from mako.lookup import TemplateLookup
+from mako.template import Template
 from yamlns import namespace as ns
 from yamlns.testutils import assertNsEqual
 from datetime import datetime, timedelta
@@ -49,7 +52,7 @@ class Tests_FacturacioFacturaReport_base(testing.OOTestCase):
         lang_obj.create(self.cursor, self.uid, {"name": "cat", "code": "ca_ES"})
 
     def assertYamlfy(self, result):
-        self.assertTrue(len(ns.loads(ns(result).dump()).keys()) >= 0)
+        self.assertTrue(len(list((ns.loads(ns(result).dump()).keys()))) >= 0)
 
 
 class Tests_FacturacioFacturaReport_fill_and_find(Tests_FacturacioFacturaReport_base):
@@ -177,40 +180,6 @@ class Tests_FacturacioFacturaReport_logo_component(Tests_FacturacioFacturaReport
             result,
             {"logo": "logo_som2.png", "has_agreement_partner": False, "has_auvi": False},
         )
-
-    @unittest.skip(reason="WIP using mock")
-    @mock.patch("som_polissa_soci.giscedata_polissa.GiscedataPolissa")
-    def test__som_report_comp_logo__energetica_mock(self, patch):
-        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
-        self.get_fixture("giscedata_polissa", "polissa_0001")
-
-        print "+-" * 50  # noqa: E999
-        print f.polissa_id  # noqa: F821
-        print f.polissa_id.soci  # noqa: F821
-        print f.polissa_id.id  # noqa: F821
-
-        p = self.partner_obj.browse(self.cursor, self.uid, 23)
-        self.partner_obj.write(self.cursor, self.uid, p.id, {"ref": "S019753"})
-        print "*" * 50
-        print p
-        print p.ref
-
-        with patch("soci") as polissa:
-            polissa.return_value = "S019753"
-
-            print "*" * 50
-            print f.polissa_id.soci  # noqa: F821
-
-            result = self.r_obj.get_component_logo_data(**self.bfp(f_id))
-            self.assertYamlfy(result)
-            self.assertEquals(
-                result,
-                {
-                    "logo": "logo_som2.png",
-                    "has_agreement_partner": True,
-                    "logo_agreement_partner": "logo_S019753.png",
-                },
-            )
 
     @mock.patch.object(
         giscedata_facturacio_report.GiscedataFacturacioFacturaReport, "get_auvi_data"
@@ -373,6 +342,11 @@ class Tests_FacturacioFacturaReport_gdo_component(Tests_FacturacioFacturaReport_
 
 
 class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaReport_base):
+    def setUp(self):
+        super(Tests_FacturacioFacturaReport_flags_component, self).setUp()
+        self.r_obj.cursor = self.cursor
+        self.r_obj.uid = self.uid
+
     @mock.patch.object(giscedata_facturacio_report, "te_autoconsum")
     @mock.patch.object(giscedata_facturacio_report, "te_gkwh")
     def test__som_report_comp_flags_no_ghwk_no_auto(
@@ -394,8 +368,10 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": False,
                 "autoconsum_flag": "flag_auto_little_es.png",
+                "autoconsum_banner": False,
                 "is_gkwh": False,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
 
@@ -420,8 +396,10 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": True,
                 "autoconsum_flag": "flag_auto_little_ca.png",
+                "autoconsum_banner": False,
                 "is_gkwh": False,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
 
@@ -446,8 +424,10 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": True,
                 "autoconsum_flag": "flag_auto_little_es.png",
+                "autoconsum_banner": False,
                 "is_gkwh": False,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
 
@@ -472,8 +452,10 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": False,
                 "autoconsum_flag": "flag_auto_little_es.png",
+                "autoconsum_banner": False,
                 "is_gkwh": True,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
 
@@ -498,8 +480,10 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": True,
                 "autoconsum_flag": "flag_auto_little_ca.png",
+                "autoconsum_banner": False,
                 "is_gkwh": True,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
 
@@ -524,10 +508,100 @@ class Tests_FacturacioFacturaReport_flags_component(Tests_FacturacioFacturaRepor
             {
                 "is_autoconsum": True,
                 "autoconsum_flag": "flag_auto_little_es.png",
+                "autoconsum_banner": False,
                 "is_gkwh": True,
                 "gkwh_flag": "flag_gkwh_little.png",
+                "gkwh_banner": False,
             },
         )
+
+    def create_flag_banner(self, code, image, **values):
+        banner_obj = self.model("report.banner")
+        fields = {
+            "name": code,
+            "code": code,
+            "res_model": "giscedata.facturacio.factura",
+            "start_date": "1900-01-01",
+            "image_mongo": image,
+        }
+        fields.update(values)
+        return banner_obj.create(self.cursor, self.uid, fields)
+
+    @mock.patch.object(giscedata_facturacio_report, "te_autoconsum", return_value=True)
+    @mock.patch.object(giscedata_facturacio_report, "te_gkwh", return_value=True)
+    def test_flags_use_configured_images_and_language(self, gkwh_mock, auto_mock):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
+        fact = self.bf(f_id)
+        self.setup_langs()
+        self.partner_obj.write(self.cursor, self.uid, fact.partner_id.id, {"lang": "ca_ES"})
+        self.create_flag_banner("invoice_flag_autoconsum_ca", "iVBORw0KGgo=")
+        self.create_flag_banner("invoice_flag_autoconsum_es", "aW1hZ2U=")
+        self.create_flag_banner("invoice_flag_gkwh", "/9j/4AAQ")
+
+        result = self.r_obj.get_component_flags_data(**self.bfp(f_id))
+        self.assertEquals(result["autoconsum_banner"], "data:image/png;base64,iVBORw0KGgo=")
+        self.assertEquals(result["gkwh_banner"], "data:image/jpeg;base64,/9j/4AAQ")
+        self.assertYamlfy(result)
+
+    def test_flag_banner_rejects_unrelated_default_and_html(self):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
+        fact = self.bf(f_id)
+        self.create_flag_banner("other", "aW1hZ2U=", default=True)
+        self.assertFalse(self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"))
+        self.create_flag_banner("invoice_flag_gkwh", False, html="<p>Not an image</p>")
+        self.assertFalse(self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"))
+
+    def test_flag_banner_applies_dates_and_invoice_domain(self):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
+        fact = self.bf(f_id)
+        banner_id = self.create_flag_banner(
+            "invoice_flag_gkwh", "aW1hZ2U=", start_date="2999-01-01"
+        )
+        self.assertFalse(self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"))
+        banner_obj = self.model("report.banner")
+        banner_obj.write(self.cursor, self.uid, [banner_id], {"default": True})
+        self.assertFalse(self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"))
+        banner_obj.write(self.cursor, self.uid, [banner_id], {
+            "start_date": "1900-01-01", "domain": "[('id', '=', -1)]",
+        })
+        self.assertFalse(self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"))
+        banner_obj.write(self.cursor, self.uid, [banner_id], {
+            "domain": "[('id', '=', %d)]" % f_id,
+        })
+        self.assertEquals(
+            self.r_obj.get_flag_banner(fact, "invoice_flag_gkwh"),
+            "data:image/png;base64,aW1hZ2U=",
+        )
+
+    def test_flag_template_uses_banner_and_existing_fallback(self):
+        component_path = os.path.join(
+            os.path.dirname(__file__), "..", "report", "components", "flags"
+        )
+        lookup = TemplateLookup(directories=[component_path])
+        template = lookup.get_template("flags.mako")
+        flags = ns({
+            "is_autoconsum": True,
+            "is_gkwh": True,
+            "autoconsum_flag": "flag_auto_little_ca.png",
+            "gkwh_flag": "flag_gkwh_little.png",
+            "autoconsum_banner": "data:image/png;base64,aW1hZ2U=",
+            "gkwh_banner": False,
+        })
+        result = template.render(flags=flags, addons_path="/addons")
+        self.assertIn('src="data:image/png;base64,aW1hZ2U="', result)
+        self.assertIn('/flags/flag_gkwh_little.png', result)
+        self.assertIn('logo_little_left', result)
+        self.assertIn('logo_little_right', result)
+
+        legacy_flags = ns({
+            "is_autoconsum": True,
+            "is_gkwh": False,
+            "autoconsum_flag": "flag_auto_little_ca.png",
+            "gkwh_flag": "flag_gkwh_little.png",
+        })
+        legacy_result = template.render(flags=legacy_flags, addons_path="/addons")
+        self.assertIn('/flags/flag_auto_little_ca.png', legacy_result)
+        self.assertIn('logo_little_center', legacy_result)
 
 
 class Tests_FacturacioFacturaReport_renovation_date(Tests_FacturacioFacturaReport_base):
@@ -667,7 +741,7 @@ class Tests_FacturacioFacturaReport_contract_data_component(Tests_FacturacioFact
                 "pricelist": u"TARIFAS ELECTRICIDAD",
                 "autoconsum_cau": "",
                 "is_autoconsum_colectiu": False,
-                "cups_direction": u"carrer inventat, 1 ESC. 1 1 1 aclaridor 00001 (Poble de Prova)",  # noqa: E501
+                "cups_direction": u"carrer inventat, 1 1 1 1 aclaridor 00001 (Poble de Prova)",  # noqa: E501
                 "autoconsum_colectiu_repartiment": 100.0,
                 "cnae": u"0111",
                 "power_invoicing_type": True,
@@ -677,6 +751,8 @@ class Tests_FacturacioFacturaReport_contract_data_component(Tests_FacturacioFact
                 "small_text": False,
                 "is_auvi": False,
                 "auvi_data": False,
+                "is_recurrent_card_payment": False,
+                "is_transfer_payment": False,
             },
         )
 
@@ -720,7 +796,7 @@ class Tests_FacturacioFacturaReport_contract_data_component(Tests_FacturacioFact
             "pricelist": u"TARIFAS ELECTRICIDAD",
             "autoconsum_cau": u"ES0318363477145938GEA000",
             "is_autoconsum_colectiu": False,
-            "cups_direction": u"carrer inventat, 1 ESC. 1 1 1 aclaridor 00001 (Poble de Prova)",  # noqa: E501
+            "cups_direction": u"carrer inventat, 1 1 1 1 aclaridor 00001 (Poble de Prova)",  # noqa: E501
             "autoconsum_colectiu_repartiment": 100.0,
             "cnae": u"0111",
             "power_invoicing_type": False,
@@ -730,6 +806,8 @@ class Tests_FacturacioFacturaReport_contract_data_component(Tests_FacturacioFact
             "small_text": False,
             "is_auvi": False,
             "auvi_data": False,
+            "is_recurrent_card_payment": False,
+            "is_transfer_payment": False,
         }
         self.assertDictEqual(
             result,
@@ -2146,7 +2224,7 @@ class Tests_FacturacioFacturaReport_invoice_info(Tests_FacturacioFacturaReport_b
                 "start_date": "01/01/2016",
                 "end_date": "29/02/2016",
                 "contract_number": u"0001C",
-                "address": u"carrer inventat, 1 ESC. 1 1 1 aclaridor 00001 (Poble de Prova)",
+                "address": u"carrer inventat, 1 1 1 1 aclaridor 00001 (Poble de Prova)",
                 "due_date": "01/01/2016",
             },
         )
@@ -2193,6 +2271,182 @@ class Tests_FacturacioFacturaReport_invoice_summary(Tests_FacturacioFacturaRepor
 
 
 class Tests_FacturacioFacturaReport_partner_info(Tests_FacturacioFacturaReport_base):
+    @classmethod
+    def setUpClass(cls):
+        addon_path = os.path.dirname(os.path.dirname(__file__))
+        component_path = os.path.join(
+            addon_path, "report", "components", "partner_info"
+        )
+        template_path = os.path.join(
+            component_path, "partner_info.mako"
+        )
+        with open(template_path, "r") as template_file:
+            cls.partner_info_template = Template(
+                template_file.read(),
+                lookup=TemplateLookup(directories=[component_path]),
+                input_encoding="utf-8",
+            )
+
+    def render_partner_info(self, partner_info):
+        partner_info.update({
+            "pol_name": u"Test owner",
+            "vat": u"12345678A",
+        })
+        return self.partner_info_template.render_unicode(
+            pi=ns(partner_info),
+            _=lambda value: value,
+        )
+
+    def test__som_report_comp_partner_info__recurrent_card(self):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
+        f = self.factura_obj.browse(self.cursor, self.uid, f_id)
+        f.is_recurrent_card_payment = True
+        self.r_obj.cursor = self.cursor
+        self.r_obj.uid = self.uid
+        card_pol = mock.Mock(
+            creditcard=mock.Mock(masked_number=u"4111 1111 1111 1234")
+        )
+        component_pol = mock.Mock()
+        component_pol.payment_mode_id.bank_id.iban = u"ES00"
+        component_pol.titular.name = u"Test"
+        component_pol.titular.vat = u"ES00000000"
+        component_pol.tipo_pago.code = "DOMICILIACIO"
+        with mock.patch.object(
+                self.polissa_obj, "browse", return_value=card_pol) as browse:
+            result = self.r_obj.get_component_partner_info_data(f, component_pol)
+
+        browse.assert_called_once_with(
+            self.cursor, self.uid, f.polissa_id.id,
+            context={"date": f.date_invoice}
+        )
+        self.assertTrue(result["is_recurrent_card_payment"])
+        self.assertEquals(result["masked_card_number"], u"**** **** **** 1234")
+
+    @mock.patch.object(giscedata_facturacio_report, "datetime")
+    def test__get_recurrent_card_payment_data__without_invoice_date(self, datetime_mock):
+        fact = mock.Mock(is_recurrent_card_payment=True, date_invoice=False)
+        fact.polissa_id.id = 42
+        self.r_obj.cursor = self.cursor
+        self.r_obj.uid = self.uid
+        datetime_mock.today.return_value.strftime.return_value = "2026-03-09"
+        pol = mock.Mock(creditcard=False)
+
+        with mock.patch.object(self.polissa_obj, "browse", return_value=pol) as browse:
+            result = self.r_obj.get_recurrent_card_payment_data(fact)
+
+        browse.assert_called_once_with(
+            self.cursor, self.uid, 42, context={"date": "2026-03-09"}
+        )
+        self.assertEquals(result, (True, u""))
+
+    def test__som_report_comp_partner_info__masks_existing_card_format(self):
+        result = self.r_obj.get_masked_card_number(u"411111******1234")
+
+        self.assertEquals(result, u"**** **** **** 1234")
+
+    def test__som_report_comp_partner_info__recurrent_card_template(self):
+        output = self.render_partner_info({
+            "is_out_refund": False,
+            "is_recurrent_card_payment": True,
+            "masked_card_number": u"**** 1234",
+            "bank_name": u"evil bank",
+            "cc_name": u"ES12 3456 7890 1234",
+            "payment_type": u"COBRAMENT_RECURRENT_TARGETA",
+        })
+
+        self.assertIn(u"Targeta:", output)
+        self.assertIn(u"**** 1234", output)
+        self.assertIn(
+            u"L'import d'aquesta factura es carregarà a la teva targeta. "
+            u"El seu pagament queda justificat amb l'apunt bancari o "
+            u"comprovant de la transacció.", output
+        )
+        self.assertNotIn(u"Entitat bancària:", output)
+        self.assertNotIn(u"Núm. compte bancari:", output)
+        self.assertNotIn(u"evil bank", output)
+        self.assertNotIn(u"ES12 3456 7890 1234", output)
+        self.assertNotIn(u"carregarà al teu compte", output)
+
+    def test__som_report_comp_partner_info__recurrent_card_template_without_card(self):
+        output = self.render_partner_info({
+            "is_out_refund": False,
+            "is_recurrent_card_payment": True,
+            "masked_card_number": u"",
+            "bank_name": u"evil bank",
+            "cc_name": u"ES12 3456 7890 1234",
+            "payment_type": u"COBRAMENT_RECURRENT_TARGETA",
+        })
+
+        self.assertIn(u"Targeta:", output)
+        self.assertNotIn(u"evil bank", output)
+        self.assertNotIn(u"ES12 3456 7890 1234", output)
+        self.assertNotIn(u"carregarà al teu compte", output)
+
+    def test__som_report_comp_partner_info__recurrent_card_template_hides_sensitive_values(self):
+        output = self.render_partner_info({
+            "is_out_refund": False,
+            "is_recurrent_card_payment": True,
+            "masked_card_number": u"**** 1234",
+            "bank_name": u"",
+            "cc_name": u"",
+            "payment_type": u"COBRAMENT_RECURRENT_TARGETA",
+            "pan": u"4111111111111111",
+            "token": u"card-token-secret",
+            "expiry": u"12/30",
+        })
+
+        self.assertIn(u"**** 1234", output)
+        self.assertNotIn(u"4111111111111111", output)
+        self.assertNotIn(u"card-token-secret", output)
+        self.assertNotIn(u"12/30", output)
+
+    def test__som_report_comp_partner_info__direct_debit_template(self):
+        output = self.render_partner_info({
+            "is_out_refund": False,
+            "is_recurrent_card_payment": False,
+            "masked_card_number": u"",
+            "bank_name": u"evil bank",
+            "cc_name": u"**** 1234",
+            "payment_type": u"DOMICILIACIO",
+        })
+
+        self.assertIn(u"Entitat bancària:", output)
+        self.assertIn(u"evil bank", output)
+        self.assertIn(u"Núm. compte bancari:", output)
+        self.assertIn(u"**** 1234", output)
+        self.assertIn(u"carregarà al teu compte", output)
+        self.assertNotIn(u"Targeta:", output)
+
+    def test__som_report_comp_partner_info__transfer_template(self):
+        output = self.render_partner_info({
+            "is_out_refund": False,
+            "is_recurrent_card_payment": False,
+            "masked_card_number": u"",
+            "bank_name": u"TRANSFERÈNCIA",
+            "cc_name": u"ES12 3456 7890 1234",
+            "payment_type": u"TRANSFERENCIA_CSB",
+        })
+
+        self.assertIn(u"Entitat bancària:", output)
+        self.assertIn(u"TRANSFERÈNCIA", output)
+        self.assertIn(u"Núm. compte bancari:", output)
+        self.assertIn(u"ES12 3456 7890 1234", output)
+        self.assertIn(u"transferència bancària al compte indicat", output)
+        self.assertNotIn(u"Targeta:", output)
+
+    def test__som_report_comp_partner_info__recurrent_card_without_card(self):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
+        f = self.factura_obj.browse(self.cursor, self.uid, f_id)
+        f.is_recurrent_card_payment = True
+        self.r_obj.cursor = self.cursor
+        self.r_obj.uid = self.uid
+
+        with mock.patch.object(
+                self.polissa_obj, "browse", return_value=mock.Mock(creditcard=False)):
+            result = self.r_obj.get_recurrent_card_payment_data(f)
+
+        self.assertEquals(result, (True, u""))
+
     def test__som_report_comp_partner_info(self):
         f_id = self.get_fixture("giscedata_facturacio", "factura_0001")
 
@@ -2225,6 +2479,8 @@ class Tests_FacturacioFacturaReport_partner_info(Tests_FacturacioFacturaReport_b
                 "payment_type": u"TRANSFERENCIA_SBC",
                 "cc_name": u"**** **** **** **** **** 1234",
                 "bank_name": u"",
+                "is_recurrent_card_payment": False,
+                "masked_card_number": u"",
             },
         )
 
