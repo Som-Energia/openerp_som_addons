@@ -148,10 +148,35 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
             if social is not None:
                 data.is_social_tariff = social
             result = self.render_component("invoice_summary_td", invs=data)
-            self.assertNotIn(u"amb descompte social aplicat", result)
-            self.assertIn(u"Electricitat utilitzada</td>", result)
+            label = (u"Electricitat utilitzada amb descompte social aplicat"
+                     if social else u"Electricitat utilitzada")
+            self.assertIn(label + u"</td>", result)
             self.assertIn("28 &euro;", result)
             self.assertIn("43 &euro;", result)
+
+    def test_summary_social_spanish_catalog_and_render(self):
+        from babel.messages.pofile import read_po
+        path = os.path.join(os.path.dirname(__file__), "..", "i18n")
+        with open(os.path.join(path, "giscedata_facturacio_comer_som.pot"), "rb") as source:
+            pot = read_po(source)
+        with open(os.path.join(path, "es_ES.po"), "rb") as source:
+            spanish = read_po(source)
+        phrase = u"Electricitat utilitzada amb descompte social aplicat"
+        translation = u"Electricidad utilizada con descuento social aplicado"
+        self.assertIn(phrase, pot)
+        self.assertEqual(spanish[phrase].string, translation)
+        data = ns(total_power=12, total_energy=28, has_exces_potencia=False,
+                  has_autoconsum=False, inductive_is_visible=False,
+                  capacitive_is_visible=False, total_bosocial2023=0, iese=1,
+                  total_rent=2, total_boe17_2021=0, total_altres=0,
+                  total_bosocial=0, impostos={}, has_flux_solar_discount=False,
+                  donatiu=0, total_amount=43, is_social_tariff=True)
+        result = self.render_component(
+            "invoice_summary_td", invs=data,
+            translate=lambda text: spanish[text].string if text in spanish else text)
+        self.assertIn(translation + u"</td>", result)
+        self.assertIn("28 &euro;", result)
+        self.assertIn("43 &euro;", result)
 
     def test_energy_social_period_indexed_and_cached_payload(self):
         line = ns(origin="real", date_from="01/01/2026", date_to="31/01/2026",

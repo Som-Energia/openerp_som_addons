@@ -2378,6 +2378,9 @@ msgstr "Donativo voluntario (0,01 &euro;/kWh) (exento de IVA)"
 msgid "Electricitat utilitzada"
 msgstr "Electricidad utilizada"
 
+msgid "Electricitat utilitzada amb descompte social aplicat"
+msgstr "Electricidad utilizada con descuento social aplicado"
+
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_summary_td/invoice_summary_td.mako:14
 msgid "Electricitat excedentaria"
 msgstr "Electricidad excedentaria"
