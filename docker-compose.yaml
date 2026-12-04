@@ -17,7 +17,6 @@ services:
         -c track_functions=none
         -c wal_level=minimal
         -c synchronous_commit=off
-        -c fsync=off
         -c max_wal_size=2GB
         -c min_wal_size=512MB
         -c max_wal_senders=0
