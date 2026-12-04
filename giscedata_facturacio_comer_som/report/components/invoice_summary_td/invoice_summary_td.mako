@@ -19,6 +19,9 @@
     % if invs.capacitive_is_visible:
         <tr><td>${_(u"Penalització per energia reactiva capacitiva")}</td><td class="e">${"%s &euro;" % formatLang(invs.total_capacitive)}</td></tr>
     % endif
+    % if invs.total_bosocial2023 != 0:
+        <tr><td>${_(u"Bo social")}</td><td class="e">${"%s &euro;" % formatLang(invs.total_bosocial2023)}</td></tr>
+    % endif
         <tr><td>${_(u"Impost d'electricitat")}</td><td class="e">${"%s &euro;" % formatLang(invs.iese)}</td></tr>
         <tr><td>${_(u"Lloguer del comptador")}</td><td class="e">${"%s &euro;" % formatLang(invs.total_rent)}</td></tr>
     % if invs.total_boe17_2021 != 0:
@@ -30,6 +33,9 @@
     % for n, v in invs.impostos.items():
         <tr><td>${n}</td><td class="e">${"%s &euro;" % formatLang(v)}</td></tr>
     % endfor
+    % if invs.has_flux_solar_discount:
+        <tr><td>${_(u"Descompte per Flux Solar")}</td><td class="e">${"%s &euro;" % formatLang(invs.flux_solar_discount)}</td></tr>
+    % endif
     % if invs.donatiu > 0:
         <tr><td>${_(u"Donatiu voluntari (0,01 &euro;/kWh) (exempt d'IVA)")}</td><td class="e">${"%s &euro;" % formatLang(invs.donatiu)}</td></tr>
     % endif

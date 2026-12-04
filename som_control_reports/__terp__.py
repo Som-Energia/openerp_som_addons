@@ -6,19 +6,13 @@
         * Report de control de l'estat y creixement de diferents àmbits, com
         socis, contractes, ATR, etc ...
     """,
-    "version": "2.103.13",
+    "version": "0-dev",
     "author": "SOM ENERGIA",
     "category": "SomEnergia",
-    "depends":[
-        "base",
-        "som_polissa_soci",
-        "giscedata_switching"
-    ],
+    "depends": ["base", "som_polissa_soci", "giscedata_switching"],
     "init_xml": [],
     "demo_xml": [],
-    "update_xml":[
-        "som_control_reports_report.xml"
-    ],
+    "update_xml": ["som_control_reports_report.xml"],
     "active": False,
-    "installable": True
+    "installable": True,
 }
