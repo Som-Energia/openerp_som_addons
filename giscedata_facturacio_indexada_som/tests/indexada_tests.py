@@ -324,8 +324,8 @@ class IndexadaSOMTest(testing.OOTestCase):
             }
 
             self.assertEqual(len(invoice.linies_energia), 3)
-            for l in invoice.linies_energia:
-                expected_vals = linies_energia[l.product_id.name]
+            for le in invoice.linies_energia:
+                expected_vals = linies_energia[le.product_id.name]
                 for k, v in expected_vals.items():
                     if "_subtotal" in k:
                         v = round(v, 2)
@@ -334,19 +334,19 @@ class IndexadaSOMTest(testing.OOTestCase):
                     elif "quantity" in k:
                         v = round(v, 3)
                     self.assertEqual(
-                        getattr(l, k), v, msg=u"Fail on field '{0}' of {3}:\n"
+                        getattr(le, k), v, msg=u"Fail on field '{0}' of {3}:\n"
                                               u"Expected:\t{1}\nGot:\t\t{2}".format(
-                            k, v, getattr(l, k), l.name))
+                            k, v, getattr(le, k), le.name))
 
             self.assertEqual(len(invoice.linies_generacio), 0)
-            i_linies_autoconsumida = [l for l in invoice.linia_ids if l.tipus == "autoconsum"]
+            i_linies_autoconsumida = [la for la in invoice.linia_ids if la.tipus == "autoconsum"]
             self.assertEqual(len(i_linies_autoconsumida), 0)
-            i_linies_generacio_neta = [l for l in invoice.linia_ids if l.tipus == "generacio_neta"]
-            self.assertEqual(len(i_linies_generacio_neta), 0)
+            i_linies_gen_neta = [lgn for lgn in invoice.linia_ids if lgn.tipus == "generacio_neta"]
+            self.assertEqual(len(i_linies_gen_neta), 0)
 
             self.assertEqual(len(invoice.linies_potencia), 2)
-            for l in invoice.linies_potencia:
-                expected_vals = linies_potencia[l.product_id.name]
+            for lp in invoice.linies_potencia:
+                expected_vals = linies_potencia[lp.product_id.name]
                 for k, v in expected_vals.items():
                     if "_subtotal" in k:
                         v = round(v, 2)
@@ -355,9 +355,9 @@ class IndexadaSOMTest(testing.OOTestCase):
                     elif "quantity" in k:
                         v = round(v, 3)
                     self.assertEqual(
-                        getattr(l, k), v, msg=u"Fail on field '{0}' of {3}:\n"
+                        getattr(lp, k), v, msg=u"Fail on field '{0}' of {3}:\n"
                                               u"Expected:\t{1}\nGot:\t\t{2}".format(
-                            k, v, getattr(l, k), l.name))
+                            k, v, getattr(lp, k), lp.name))
 
             self.assertEqual(len(invoice.linies_reactiva), 0)
 
@@ -385,10 +385,10 @@ class IndexadaSOMTest(testing.OOTestCase):
                 lectures_magn = [x for x in invoice.lectures_energia_ids if x.magnitud == magn]
                 self.assertEqual(len(lectures_magn), expected_num)
                 to_check = info.get('find', {})
-                for l in lectures_magn:
-                    if to_check.get(l.name):
-                        for k, v in to_check.get(l.name).items():
-                            self.assertEqual(getattr(l, k), v)
+                for lect in lectures_magn:
+                    if to_check.get(lect.name):
+                        for k, v in to_check.get(lect.name).items():
+                            self.assertEqual(getattr(lect, k), v)
             self.assertEqual(len(invoice.lectures_potencia_ids), 2)
 
     def test_indexada_phf_peninsula_2024(self):
