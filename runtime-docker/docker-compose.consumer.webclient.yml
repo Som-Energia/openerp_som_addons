@@ -1,11 +1,38 @@
 services:
+  erp-runtime:
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          python - <<'PY'
+          import os
+          import sys
+          from httplib import HTTPConnection
+
+          import msgpack
+
+          port = int(os.environ['OPENERP_MSGPACK_PORT'])
+          conn = HTTPConnection('127.0.0.1', port, timeout=4)
+          conn.request('POST', '/common', msgpack.packb(['check_connectivity']),
+                       {'Content-Type': 'application/msgpack'})
+          response = conn.getresponse()
+          if response.status != 200:
+              sys.exit('MessagePack connectivity check returned HTTP %s' % response.status)
+          if msgpack.unpackb(response.read(), raw=False) is not True:
+              sys.exit('MessagePack connectivity check did not confirm database connectivity')
+          PY
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
   webclient:
     build:
       context: ../webclient-docker
     image: gisce-webclient:latest
     depends_on:
       erp-runtime:
-        condition: service_started
+        condition: service_healthy
     environment:
       CHECK_INTERVAL: ${WEBCLIENT_CHECK_INTERVAL:-21600}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
