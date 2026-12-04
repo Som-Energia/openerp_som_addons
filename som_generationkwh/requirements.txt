@@ -5,4 +5,4 @@ yamlns
 plantmeter
 python-dateutil
 freezegun
-certifi==2021.10.8
+certifi==2026.10.18
