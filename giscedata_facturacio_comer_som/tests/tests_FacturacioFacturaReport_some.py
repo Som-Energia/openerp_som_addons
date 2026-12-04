@@ -196,16 +196,16 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
             self.assertIn(u"Serveis d'Ajust segons preu REE", result)
             self.assertIn("(2)", result)
             if amount is None:
-                self.assertNotIn("*", result)
+                self.assertNotIn("(3)", result)
                 self.assertNotIn(u"se li ha deduït", result)
             else:
-                self.assertIn(self.phrase + " *", result)
+                self.assertIn(self.phrase + " (3)", result)
                 self.assertIn(
                     u"Al preu de l’energia reflectit en aquesta línia se li ha deduït "
                     u"el descompte social que actualment correspon a un import de "
                     + amount + u" €/kWh.", result)
-                self.assertEqual(result.count("*"), 2)
-                self.assertGreater(result.index(u"* Al preu"), result.index("(2)"))
+                self.assertEqual(result.count("(3)"), 2)
+                self.assertGreater(result.index(u"(3) Al preu"), result.index("(2)"))
 
     def test_social_note_catalog_and_localized_spanish_precision(self):
         from babel.messages.pofile import read_po
@@ -297,6 +297,62 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
 
     def discount_amount(self, pol):
         return self.r_obj.get_social_discount_eur_kwh(self.fact, pol)
+
+    def test_discount_orm_later_generic_in_both_pricelists(self):
+        pol = self.setup_discount_rules()
+        self.item_obj.write(self.cursor, self.uid, self.base_rule, {
+            "sequence": 21, "base_price": 0.249,
+        })
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "sequence": 21, "price_discount": -0.139,
+        })
+        for price_id in [self.social_id, self.ordinary_id]:
+            self.item_obj.create(self.cursor, self.uid, {
+                "price_version_id": self.versions[price_id],
+                "base": -3, "base_price": 1, "sequence": 9999,
+                "min_quantity": 1,
+            })
+        actual = self.price_obj.price_get(
+            self.cursor, self.uid, [self.social_id], self.product.id, 1,
+            context={"date": self.fact.data_final})[self.social_id]
+        self.assertAlmostEqual(actual, 0.249 * (1 - 0.139))
+        self.assertEqual(self.discount_amount(pol), "0.034611")
+
+    def test_discount_orm_generic_precedence_in_each_pricelist(self):
+        pol = self.setup_discount_rules()
+        for price_id in [self.social_id, self.ordinary_id]:
+            generic = self.item_obj.create(self.cursor, self.uid, {
+                "price_version_id": self.versions[price_id],
+                "base": -3, "base_price": 1, "sequence": 6,
+                "min_quantity": 1,
+            })
+            self.assertEqual(self.discount_amount(pol), "0.074")
+            for sequence in [5, 1]:
+                self.item_obj.write(self.cursor, self.uid, generic, {"sequence": sequence})
+                self.assertIsNone(self.discount_amount(pol))
+            self.item_obj.unlink(self.cursor, self.uid, generic)
+
+    def test_discount_orm_qualified_potential_competitor_is_unknown(self):
+        pol = self.setup_discount_rules()
+        qualified = self.item_obj.create(self.cursor, self.uid, {
+            "price_version_id": self.versions[self.social_id],
+            "product_tmpl_id": self.product.product_tmpl_id.id,
+            "base": -3, "base_price": 1, "sequence": 1, "min_quantity": 1,
+        })
+        self.assertIsNone(self.discount_amount(pol))
+        self.item_obj.write(self.cursor, self.uid, qualified, {"sequence": 6})
+        self.assertEqual(self.discount_amount(pol), "0.074")
+
+    def test_discount_orm_other_product_qualified_rule_does_not_compete(self):
+        pol = self.setup_discount_rules()
+        other = self.get_fixture("giscedata_facturacio_indexada", "product_factor_k")
+        self.assertNotEqual(other, self.product.id)
+        self.item_obj.create(self.cursor, self.uid, {
+            "price_version_id": self.versions[self.social_id],
+            "product_id": other, "product_tmpl_id": self.product.product_tmpl_id.id,
+            "base": -3, "base_price": 1, "sequence": 1, "min_quantity": 1,
+        })
+        self.assertEqual(self.discount_amount(pol), "0.074")
 
     def test_discount_orm_periods_uses_p1_base_and_variable_fraction(self):
         pol = self.setup_discount_rules()
