@@ -8,6 +8,11 @@
     "version": "0-dev",
     "author": "GISCE",
     "category": "Master",
+    "test_depends": [
+        "giscedata_tarifas_peajes_20210601",
+        "giscedata_tarifas_cargos_20210601",
+        "giscedata_tarifas_pagos_capacidad_20210601",
+    ],
     "depends": [
         'base',
         'giscedata_facturacio_indexada',

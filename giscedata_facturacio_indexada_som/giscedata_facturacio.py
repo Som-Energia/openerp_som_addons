@@ -17,6 +17,20 @@ class GiscedataFacturacioFacturador(osv.osv):
         else:
             return parent(modcontractual)
 
+    def get_extra_consums_a_facturar(self, compt, tar_id, context=None):
+        if context is None:
+            context = {}
+
+        extra_consums = super(GiscedataFacturacioFacturador, self).get_extra_consums_a_facturar(
+            compt, tar_id, context = context
+        )
+        ctx = context.copy()
+        ctx.update({'evitar_descomptar_corba_sg': True})
+
+        consum_activa_real = compt.get_consum_per_facturar(tar_id, 'A', context=ctx)
+        extra_consums.update({'activa_real': consum_activa_real})
+        return extra_consums
+
     def versions_de_preus(self, cursor, uid, polissa_id, data_inici,
                           data_final, context=None):
         if context is None:
