@@ -90,14 +90,13 @@ class CideF1(Cide):
                             message = "Error en la descàrrega d'invoices. Codi d'estat: {}".format(
                                 res.status_code
                             )
-                            # Only expose known safe API messages; arbitrary responses may
-                            # contain credentials or invoice data.
                             try:
                                 description = res.json().get('error_description')
-                                if description == 'file_id must be less than 100':
-                                    message += ': ' + description
                             except (ValueError, AttributeError):
-                                pass
+                                description = None
+                            detail = description or res.text
+                            if detail:
+                                message += ': {}'.format(detail)
                             raise CrawlingProcessException(message)
                         signed_url = res.json().get('signedUrl')
                         if not signed_url:
