@@ -125,17 +125,40 @@ class CideApiDownloadersTests(testing.OOTestCase):
         output = io.BytesIO()
         with zipfile.ZipFile(output, 'w') as archive:
             archive.writestr('one.xml', 'data')
-        failure = self.response()
+        failure = self.response({'error_description': 'file_id must be less than 100'})
         failure.status_code = 400
         request_get.side_effect = [
             self.response({"signedUrl": "https://files.example/1"}),
             self.response(content=output.getvalue()),
             failure,
         ]
-        with self.assertRaises(CrawlingProcessException):
+        with self.assertRaises(CrawlingProcessException) as error:
             downloader.download_files()
+        self.assertIn('file_id must be less than 100', str(error.exception))
         self.assertFalse(os.path.exists(downloader.target_filename))
         self.assertEqual(os.listdir(root), ['output'])
+
+    @mock.patch("som_crawlers.api_downloaders.cide_f1.requests.get")
+    def test_f1_error_hides_unknown_details_and_handles_invalid_json(self, request_get):
+        downloader = self.build_downloader(CideF1)
+        downloader.get_files_list = mock.Mock(return_value=[{'id': 1}])
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        output_dir = os.path.join(root, 'output')
+        os.mkdir(output_dir)
+        downloader.target_filename = os.path.join(output_dir, 'result.zip')
+        failure = self.response({'error_description': 'sensitive details'})
+        failure.status_code = 400
+        request_get.return_value = failure
+        with self.assertRaises(CrawlingProcessException) as error:
+            downloader.download_files()
+        self.assertIn('400', str(error.exception))
+        self.assertNotIn('sensitive details', str(error.exception))
+        failure.json.side_effect = ValueError('invalid JSON')
+        with self.assertRaises(CrawlingProcessException) as error:
+            downloader.download_files()
+        self.assertIn('400', str(error.exception))
+        self.assertNotIn('invalid JSON', str(error.exception))
 
     @mock.patch("som_crawlers.api_downloaders.cide_switching.requests.get")
     def test_switching_list_sends_retailer_cdos(self, request_get):

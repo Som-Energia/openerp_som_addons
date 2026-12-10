@@ -87,11 +87,18 @@ class CideF1(Cide):
                             timeout=REQUEST_TIMEOUT
                         )
                         if res.status_code != 200:
-                            raise CrawlingProcessException(
-                                "Error en la descàrrega d'invoices. Codi d'estat: {}".format(
-                                    res.status_code
-                                )
+                            message = "Error en la descàrrega d'invoices. Codi d'estat: {}".format(
+                                res.status_code
                             )
+                            # Only expose known safe API messages; arbitrary responses may
+                            # contain credentials or invoice data.
+                            try:
+                                description = res.json().get('error_description')
+                                if description == 'file_id must be less than 100':
+                                    message += ': ' + description
+                            except (ValueError, AttributeError):
+                                pass
+                            raise CrawlingProcessException(message)
                         signed_url = res.json().get('signedUrl')
                         if not signed_url:
                             raise CrawlingProcessException("La resposta no conté signedUrl")
