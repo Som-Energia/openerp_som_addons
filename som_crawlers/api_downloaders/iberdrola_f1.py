@@ -8,7 +8,7 @@ import time
 from time import sleep
 import zipfile
 
-from six import string_types
+from six import integer_types, string_types
 
 from som_crawlers.api_downloaders.iberdrola import Iberdrola
 from som_crawlers.models.exceptions import CrawlingProcessException, NoResultsException
@@ -126,11 +126,7 @@ class Iberdrola_F1(Iberdrola):
             if state == 'F':
                 return
             if state != 'P':
-                # Unknown states are errors, not empty downloads. Do not log
-                # arbitrary messages or JSON values from the remote server.
-                raise CrawlingProcessException(
-                    "Estat inesperat del ticket {} d'i-DE".format(ticket_code)
-                )
+                raise self._unexpected_ticket_state(ticket_code, data)
             remaining = deadline - _clock()
             if remaining <= 0 or attempt + 1 >= self.ticket_max_polls:
                 break
@@ -140,6 +136,39 @@ class Iberdrola_F1(Iberdrola):
             "S'ha esgotat el temps d'espera del ticket {} d'i-DE. "
             "Podeu consultar-lo i descarregar-lo manualment quan estigui preparat.".format(
                 ticket_code
+            )
+        )
+
+    def _unexpected_ticket_state(self, ticket_code, data):
+        state = data.get('estado')
+        if 'estado' not in data:
+            detail = "falta el camp 'estado'"
+        elif state is None:
+            detail = 'estat nul'
+        elif isinstance(state, string_types):
+            value = state.strip(' \t')
+            if not value:
+                detail = 'estat buit'
+            elif re.match(r'\A[A-Za-z]\Z', value):
+                detail = 'estat={}'.format(value)
+                if value != state:
+                    detail += ' (amb espais)'
+            else:
+                detail = "format d'estat no reconegut"
+        else:
+            detail = "format d'estat no reconegut"
+
+        # Only expose bounded codes, never free text or the response JSON.
+        for field in ('codigoError', 'codigo'):
+            code = data.get(field)
+            if isinstance(code, integer_types) and not isinstance(code, bool):
+                code = str(code) if 0 <= code <= 999999 else None
+            if isinstance(code, string_types) and re.match(r'\A[0-9]{1,6}\Z', code):
+                detail += '; {}={}'.format(field, code)
+
+        return CrawlingProcessException(
+            "Estat inesperat del ticket {} d'i-DE (portal {}): {}".format(
+                ticket_code, self.cod_portal, detail,
             )
         )
 

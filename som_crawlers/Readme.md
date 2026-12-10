@@ -100,8 +100,12 @@ peticions, amb un pressupost de 30 minuts i un límit de seguretat de 31
 consultes. Cada consulta HTTP queda
 limitada al mínim entre el timeout habitual i el pressupost restant. Aquests
 límits no inclouen la creació del ticket ni la descàrrega final, que tenen
-cadascuna el seu timeout HTTP. No s'interpreten estats desconeguts com a èxit
-ni com a absència de resultats.
+cadascuna el seu timeout HTTP. Un estat desconegut atura la tasca sense
+reintentar ni baixar el ZIP. L'error mostra el portal, el ticket i el codi
+d'estat si és una sola lletra; altrament indica si falta el camp o quin
+problema de format té. També mostra els camps `codigoError` i `codigo` si
+contenen un codi numèric de fins a sis dígits. No registra el camp `mensaje`
+ni el cos de la resposta.
 
 El codi del ticket i els recomptes de fitxers es registren sense XML ni
 credencials. En cas de fallada, el mateix objecte pot reutilitzar el ticket;
