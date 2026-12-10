@@ -671,7 +671,8 @@ class GiscedataFacturacioFacturador(osv.osv):
                 mode_facturacio = polissa_data.get('mode_facturacio') or mode_facturacio
 
             is_indexada = mode_facturacio == 'index'
-            if not is_indexada:
+            if not is_indexada or self.must_skip_reconcile_saju(
+                    cursor, uid, factura, context=context):
                 continue
 
             gkwh_line_ids = fact_obj.get_gkwh_lines(cursor, uid, factura_id, context=context)
@@ -840,6 +841,17 @@ class GiscedataFacturacioFacturador(osv.osv):
                         tax_ids = [x.id for x in line.invoice_line_tax_id]
                         line_obj.write(cursor, uid, line_id, {
                                        'invoice_line_tax_id': [(6, 0, tax_ids)]})
+
+    def must_skip_reconcile_saju(self, cursor, uid, factura, context=None):
+        """Allow other modules to exclude invoices from SAJU reconciliation."""
+        if context is None:
+            context = {}
+        pricelist = factura.llista_preu
+        if not pricelist or 'indexed_formula' not in pricelist:
+            return False
+        formula = pricelist.indexed_formula
+        # The code field is provided by giscedata_facturacio_indexada_som.
+        return bool(formula and 'code' in formula and formula.code == 'index_periodes')
 
 
 GiscedataFacturacioFacturador()
