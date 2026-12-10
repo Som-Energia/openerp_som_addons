@@ -86,7 +86,7 @@ class FacturadorServeiAjustTests(testing.OOTestCaseWithCursor):
             'product_id': saju_product_id,
             'tipus': 'energia',
             'name': name,
-            'force_price': force_price,
+            'price_unit_multi': force_price,
             'multi': 1,
             'account_id': template.account_id.id,
             'invoice_line_tax_id': [(6, 0, [t.id for t in template.invoice_line_tax_id])],
@@ -287,6 +287,8 @@ class FacturadorServeiAjustTests(testing.OOTestCaseWithCursor):
         saju_line_id = self._create_saju_line(
             quantity=20.0, force_price=0.5, name='SAJU original'
         )
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.price_unit, 0.5)
         self._create_gkwh_line(
             quantity=6.0, data_desde='2026-05-01', data_fins='2026-05-31'
         )
@@ -308,6 +310,8 @@ class FacturadorServeiAjustTests(testing.OOTestCaseWithCursor):
         saju_line_id = self._create_saju_line(
             quantity=20.0, force_price=0.5, name='SAJU original'
         )
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.price_unit, 0.5)
         factura = self._get_factura_with_formula()
 
         with mock.patch.object(self.factura_obj, 'browse', return_value=factura):
