@@ -1,9 +1,14 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import io
+import os
+import tempfile
+import zipfile
+
 import requests
 
-from som_crawlers.api_downloaders.cide import Cide, REQUEST_TIMEOUT
+from som_crawlers.api_downloaders.cide import Cide, REQUEST_TIMEOUT, DOWNLOAD_REQUEST_TIMEOUT
 from som_crawlers.models.exceptions import CrawlingProcessException, NoResultsException
 
 
@@ -62,29 +67,59 @@ class CideF1(Cide):
         if not file_ids:
             raise NoResultsException("No s'han trobat factures amb identificador")
 
-        params = self.with_retailer_cdos({"file_id": file_ids})
-
+        # CIDE requires fewer than 100 IDs per request. Publish only after
+        # every batch has been downloaded and merged successfully.
+        temporary_path = None
         try:
-            res = requests.get(
-                download_url, headers=self._auth_headers, params=params, timeout=REQUEST_TIMEOUT
+            descriptor, temporary_path = tempfile.mkstemp(
+                prefix='.cide-f1-', suffix='.part',
+                dir=os.path.dirname(os.path.dirname(self.target_filename))
             )
-            if res.status_code != 200:
-                raise CrawlingProcessException(
-                    "Error en la descàrrega d'invoices. Codi d'estat: {}".format(res.status_code)
-                )
-        except CrawlingProcessException as e:
-            raise e
+            with os.fdopen(descriptor, 'wb') as output:
+                with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as merged:
+                    names = set()
+                    for start in range(0, len(file_ids), 99):
+                        params = self.with_retailer_cdos({
+                            "file_id": file_ids[start:start + 99]
+                        })
+                        res = requests.get(
+                            download_url, headers=self._auth_headers, params=params,
+                            timeout=REQUEST_TIMEOUT
+                        )
+                        if res.status_code != 200:
+                            raise CrawlingProcessException(
+                                "Error en la descàrrega d'invoices. Codi d'estat: {}".format(
+                                    res.status_code
+                                )
+                            )
+                        signed_url = res.json().get('signedUrl')
+                        if not signed_url:
+                            raise CrawlingProcessException("La resposta no conté signedUrl")
+                        response = requests.get(signed_url, timeout=DOWNLOAD_REQUEST_TIMEOUT)
+                        if response.status_code != 200:
+                            raise CrawlingProcessException(
+                                "Error en descarregar des de l'URL signat. Codi: {}".format(
+                                    response.status_code
+                                )
+                            )
+                        with zipfile.ZipFile(io.BytesIO(response.content), 'r') as source:
+                            for item in source.infolist():
+                                if item.filename.endswith('/'):
+                                    continue
+                                if item.filename in names:
+                                    raise CrawlingProcessException(
+                                        "Nom de fitxer duplicat als ZIP de CIDE"
+                                    )
+                                names.add(item.filename)
+                                merged.writestr(item.filename, source.read(item))
+                    if not names:
+                        raise NoResultsException("Els ZIP descarregats són buits")
+            os.rename(temporary_path, self.target_filename)
+            temporary_path = None
+        except (CrawlingProcessException, NoResultsException):
+            raise
         except Exception as e:
             raise CrawlingProcessException("Error inesperat durant la descàrrega: " + str(e))
-
-        # The API returns a signed URL that we need to follow
-        try:
-            response_data = res.json()
-            if 'signedUrl' in response_data:
-                self.download_file(response_data['signedUrl'])
-            else:
-                raise CrawlingProcessException("La resposta no conté signedUrl")
-        except CrawlingProcessException as e:
-            raise e
-        except Exception as e:
-            raise CrawlingProcessException("Error en processar la resposta: " + str(e))
+        finally:
+            if temporary_path is not None:
+                os.unlink(temporary_path)
