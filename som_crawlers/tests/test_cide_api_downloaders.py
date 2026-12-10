@@ -147,19 +147,68 @@ class CideApiDownloadersTests(testing.OOTestCase):
         output_dir = os.path.join(root, 'output')
         os.mkdir(output_dir)
         downloader.target_filename = os.path.join(output_dir, 'result.zip')
-        failure = self.response({'error_description': 'another CIDE error'})
+        failure = self.response({'error_description': u'Error de connexió'})
         failure.status_code = 400
         failure.text = 'plain text error'
         request_get.return_value = failure
         with self.assertRaises(CrawlingProcessException) as error:
             downloader.download_files()
         self.assertIn('400', str(error.exception))
-        self.assertIn('another CIDE error', str(error.exception))
+        self.assertIn(u'Error de connexió'.encode('utf-8'), str(error.exception).encode('utf-8')
+                      if not isinstance(str(error.exception), bytes) else str(error.exception))
         failure.json.side_effect = ValueError('invalid JSON')
         with self.assertRaises(CrawlingProcessException) as error:
             downloader.download_files()
         self.assertIn('400', str(error.exception))
         self.assertIn('plain text error', str(error.exception))
+
+    @mock.patch("som_crawlers.api_downloaders.cide_f1.requests.get")
+    def test_f1_duplicate_names_rejected_without_partial_zip(self, request_get):
+        downloader = self.build_downloader(CideF1)
+        downloader.get_files_list = mock.Mock(return_value=[{'id': i} for i in range(100)])
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        os.mkdir(os.path.join(root, 'output'))
+        downloader.target_filename = os.path.join(root, 'output', 'result.zip')
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, 'w') as archive:
+            archive.writestr('duplicate.xml', 'data')
+        request_get.side_effect = [
+            self.response({'signedUrl': 'https://files.example/1'}),
+            self.response(content=output.getvalue()),
+            self.response({'signedUrl': 'https://files.example/2'}),
+            self.response(content=output.getvalue()),
+        ]
+        with self.assertRaises(CrawlingProcessException) as error:
+            downloader.download_files()
+        self.assertIn('duplicat', str(error.exception))
+        self.assertFalse(os.path.exists(downloader.target_filename))
+        self.assertEqual(os.listdir(root), ['output'])
+
+    @mock.patch('som_crawlers.api_downloaders.cide_f1.MAX_TOTAL_SIZE', 6)
+    @mock.patch('som_crawlers.api_downloaders.cide_f1.MAX_ENTRY_SIZE', 5)
+    @mock.patch('som_crawlers.api_downloaders.cide_f1.requests.get')
+    def test_f1_uncompressed_size_limits(self, request_get):
+        downloader = self.build_downloader(CideF1)
+        downloader.get_files_list = mock.Mock(return_value=[{'id': 1}])
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        os.mkdir(os.path.join(root, 'output'))
+        downloader.target_filename = os.path.join(root, 'output', 'result.zip')
+        for entries in [[('large.xml', '123456')], [('a.xml', '1234'), ('b.xml', '123')]]:
+            output = io.BytesIO()
+            with zipfile.ZipFile(output, 'w') as archive:
+                for name, content in entries:
+                    archive.writestr(name, content)
+            request_get.side_effect = [
+                self.response({'signedUrl': 'https://files.example/1'}),
+                self.response(content=output.getvalue()),
+            ]
+            with self.assertRaises(CrawlingProcessException) as error:
+                downloader.download_files()
+            self.assertIn('límit', str(error.exception))
+            self.assertFalse(os.path.exists(downloader.target_filename))
+            self.assertEqual(os.listdir(root), ['output'])
 
     @mock.patch("som_crawlers.api_downloaders.cide_switching.requests.get")
     def test_switching_list_sends_retailer_cdos(self, request_get):
