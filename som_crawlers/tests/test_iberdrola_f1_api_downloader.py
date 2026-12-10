@@ -371,18 +371,32 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
         self.assertEqual(self.request_post.call_count, 1)
         self.assertFalse(self.sleep.called)
 
-    def test_unknown_or_error_states_are_not_no_results(self):
-        for state in ('E', 'X', None, '', {'private-detail': True}):
+    def test_unexpected_states_report_safe_details_without_retrying(self):
+        cases = (
+            ({'estado': 'E', 'codigoError': 17}, 'estat=E; codigoError=17'),
+            ({'estado': 'X', 'codigo': '0042'}, 'estat=X; codigo=0042'),
+            ({}, "falta el camp 'estado'"),
+            ({'estado': None}, 'estat nul'),
+            ({'estado': ''}, 'estat buit'),
+            ({'estado': ' f\t'}, 'estat=f (amb espais)'),
+            ({'estado': {'private-detail': True}}, "format d'estat no reconegut"),
+            ({'estado': 'private-detail\n', 'codigoError': 'private-detail'},
+             "format d'estat no reconegut"),
+        )
+        for payload, expected in cases:
+            self.request_post.reset_mock()
             self.downloader.ticket_code = '28282'
-            self.request_post.return_value = self.response({
-                'estado': state, 'mensaje': 'private-detail',
-            })
+            self.request_post.return_value = self.response(dict(payload, mensaje='private-detail'))
 
             error = self.assert_failure(CrawlingProcessException)
 
             self.assertNotIsInstance(error, NoResultsException)
+            self.assertIn('ticket 28282', str(error))
+            self.assertIn('portal 0021', str(error))
+            self.assertIn(expected, str(error))
             self.assertNotIn('private-detail', str(error))
             self.assertEqual(self.downloader.ticket_code, '28282')
+            self.assertEqual(self.request_post.call_count, 1)
         self.assertFalse(self.sleep.called)
 
     def test_status_rejects_non_json_response(self):
