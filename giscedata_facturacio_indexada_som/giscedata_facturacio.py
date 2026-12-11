@@ -159,6 +159,17 @@ class GiscedataFacturacioFacturador(osv.osv):
 
         return C
 
+    def custom_sorted_keys(self, cursor, uid, keys):
+        if 'corba_qh' in keys:
+            curve_index = keys.index('corba_qh')
+            self._swap_elements(cursor, uid, keys, curve_index, 0)
+        if 'pmd' in keys:
+            pmd_index = keys.index('pmd')
+            self._swap_elements(cursor, uid, keys, pmd_index, 1)
+        if 'prdemcad' in keys:
+            prdemcad_index = keys.index('prdemcad')
+            self._swap_elements(cursor, uid, keys, prdemcad_index, 2)
+
 
 GiscedataFacturacioFacturador()
 

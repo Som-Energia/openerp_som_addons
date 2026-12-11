@@ -101,13 +101,13 @@ class TarifaPoolSOM(TarifaPool):
             res['pauvi'] = 'pauvi'
 
         if self.phf_function == 'phf_calc_periodes':
-            # only if 'phf_calc_auvi' formula is used
+            # only if 'phf_calc_periodes' formula is used
             res = {}
             res['curve'] = 'curve_real'
             res['corba_real_qh'] = 'curve_real_qh'
             res['corba_fact'] = 'curve_fact'
             res['corba_qh'] = 'H'
-            res['preu_periodes'] = 'G'
+            res['preus_periodes'] = 'G'
 
         return res
 
