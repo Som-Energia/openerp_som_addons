@@ -245,7 +245,10 @@ class SomCrawlersTaskStep(osv.osv):
                     file_name = att.name
                 output = self.import_wizard(cursor, uid, id, file_name, content)
             except (TypeError, CorruptGridFile, NoFile) as e:
-                sleep(100)
+                cfg_obj = self.pool.get('res.config')
+                sleep_time = int(cfg_obj.get(
+                    cursor, uid, 'som_crawlers_sleep_mongo_attachment', '100'))
+                sleep(sleep_time)
                 output = self.import_xml_files(cursor, uid, id, result_id, nivell - 1, context)
                 return output
             except Exception as e:
