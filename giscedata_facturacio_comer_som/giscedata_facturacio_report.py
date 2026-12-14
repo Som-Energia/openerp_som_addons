@@ -4769,7 +4769,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         mime = "image/jpeg" if image.startswith("/9j/") else "image/png"
         return "data:{};base64,{}".format(mime, image)
 
-    def _get_report_discount_rule(self, pricelist, product, start, end):
+    def _get_report_discount_rule(self, pricelist, product, start, end,
+                                  allow_surcharge=False):
         """Prove a single product-specific rule under core price_get ordering.
 
         Core price_get exposes prices, not selected rule IDs. Do not emulate
@@ -4808,8 +4809,13 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         rule = candidates[0]
         if any(item.sequence <= rule.sequence for item in generic):
             return None
-        if any([rule.price_round, rule.price_surcharge,
-                rule.price_min_margin, rule.price_max_margin]):
+        if any([rule.price_round, rule.price_min_margin, rule.price_max_margin]):
+            return None
+        surcharge = Decimal(str(rule.price_surcharge or 0))
+        fraction = Decimal(str(rule.price_discount or 0))
+        if not surcharge.is_finite() or not fraction.is_finite():
+            return None
+        if surcharge and (not allow_surcharge or surcharge > 0 or fraction != 0):
             return None
         return rule
 
@@ -4817,10 +4823,11 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         """Return pre-discount base and engine price for a validated dated chain."""
         if pricelist.id in visited or (visited and pricelist.id in social_prices):
             return None
-        rule = self._get_report_discount_rule(pricelist, product, start, end)
+        rule = self._get_report_discount_rule(
+            pricelist, product, start, end, allow_surcharge=not visited)
         if rule is None:
             return None
-        fraction = Decimal(str(rule.price_discount))
+        fraction = Decimal(str(rule.price_discount or 0))
         if not fraction.is_finite() or not Decimal("-1") <= fraction <= 0:
             return None
         if rule.base == -3:
@@ -4834,7 +4841,9 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             return None
         if base is None or not base.is_finite() or base < 0:
             return None
-        expected = base * (1 + fraction)
+        expected = base * (1 + fraction) + Decimal(str(rule.price_surcharge or 0))
+        if expected < 0:
+            return None
         pricelist_obj = self.pool.get("product.pricelist")
         actual = pricelist_obj.price_get(
             self.cursor, self.uid, [pricelist.id], product.id, 1,
@@ -4851,7 +4860,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
 
         Only mapped social prices with an explicit P1/K rule and stable
         effective versions are supported. Manual K, competing generic rules, dynamic or
-        product-field bases, rounding, margins and surcharges remain unknown.
+        product-field bases, rounding, margins and base-chain surcharges remain unknown.
         """
         if not fact.data_inici or not fact.data_final or fact.data_inici > fact.data_final:
             return None
@@ -4879,7 +4888,8 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         product_obj = self.pool.get("product.product")
         product = product_obj.browse(self.cursor, self.uid, product_id)
         rule = self._get_report_discount_rule(
-            pol.llista_preu, product, fact.data_inici, fact.data_final)
+            pol.llista_preu, product, fact.data_inici, fact.data_final,
+            allow_surcharge=True)
         if rule is None:
             return None
         # Never take an already socially discounted price as the base.
@@ -4892,10 +4902,11 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         if prices is None:
             return None
         base = prices[0]
+        discount = abs(Decimal(str(rule.price_discount or 0)) * base
+                       + Decimal(str(rule.price_surcharge or 0)))
         if indexed:
             # The K product price is EUR/kWh; the policy coefficient is EUR/MWh.
-            base_coefficient_k = base * 1000
-            amount = abs(Decimal(str(rule.price_discount)) * base_coefficient_k) / 1000
+            amount = discount
         else:
             kwh_id = imd_obj.get_object_reference(
                 self.cursor, self.uid, "giscedata_polissa", "uom_eneg_elec")[1]
@@ -4904,7 +4915,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             kwh = uom_obj.browse(self.cursor, self.uid, kwh_id)
             if source_uom.category_id.id != kwh.category_id.id:
                 return None
-            amount = abs(Decimal(str(rule.price_discount)) * base)
+            amount = discount
             source_factor = Decimal(str(source_uom.factor_inv_data or source_uom.factor))
             target_factor = Decimal(str(kwh.factor_inv_data or kwh.factor))
             if (not source_factor.is_finite() or not target_factor.is_finite()
