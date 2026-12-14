@@ -25,13 +25,20 @@
     </tr>
     <tr>
         <td class="detall_td">${_(u"Energia autoconsumida (periode del %s fins al %s)") % (coll.initial_date, coll.final_date)}</td>
+        <%
+            displayed = [coll.get(p, {}) for p in coll.showing_periods
+                         if coll.get(p, {}).get("autoconsum") is not None
+                         and coll.get(p, {}).get("autoconsum") >= 0]
+            row_calculated = bool(displayed) and all(
+                item.get("autoconsum_calculated", False) for item in displayed)
+        %>
         % for p in coll.showing_periods:
             <% data = coll.get(p, {}).get(u"autoconsum") if p in coll else None %>
             % if data is None:
                 <td class="periods_td">-</td>
             % elif data >= 0:
                 <td class="periods_td">${_(u"%s") % formatLang(data, digits=3)}
-                % if coll.get(p, {}).get("autoconsum_calculated", False):
+                % if coll.get(p, {}).get("autoconsum_calculated", False) and not row_calculated:
                     <sup>(3)</sup>
                 % endif
                 </td>
@@ -39,7 +46,11 @@
                 <td class="periods_td">-</td>
             % endif
         % endfor
-        <td></td>
+        <td class="periods_td">
+            % if row_calculated:
+                <sup>(3)</sup>
+            % endif
+        </td>
     </tr>
     % if coll.last_visible:
         <tr class="tr_bold">

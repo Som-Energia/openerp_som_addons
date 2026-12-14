@@ -22,15 +22,17 @@
                 <a href="https://es.support.somenergia.coop/article/850-autoproduccion-que-es-el-balance-neto-horario">${_(u"(més informació).")}</a>
             %endif
         %endif
-        <br>
     %elif id_info.adjust_reason == '97':
         ${_(u"(2) Aquesta energia utilitzada inclou ajustos perquè les lectures informades per la companyia distribuïdora no concorden amb els consums informats per a cada període.")}
     %endif
-    <br>
+    % if id_info.adjust_reason in ('97', '98', '99'):
+        <br>
+    % endif
     % if any(coll.generated.get(p, {}).get("autoconsum_calculated", False) for coll in (col or []) for p in coll.showing_periods):
         ${_(u"(3) Dades calculades per Som Energia segons els kWh assignats per la beta i els excedents.")}
         <br>
     % endif
+    <br>
     ${_(u"Si vols conèixer el detall de les teves dades horàries d’ús d’electricitat i de potència i disposes d’un comptador amb la telegestió activada, t’animem a registrar-te i accedir gratuïtament al portal web de la teva empresa distribuïdora: ")}
     %if id_info.has_web:
         <a href="${id_info.web_distri}">${id_info.web_distri}</a>
