@@ -1157,6 +1157,7 @@ msgstr ""
 msgid "Energia autoconsumida (periode del %s fins al %s)"
 msgstr ""
 
+#: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td/energy_consumption_detail_td.mako:53
 msgid "(3) Dades calculades per Som Energia segons els kWh assignats per la beta i els excedents."
 msgstr ""
 
