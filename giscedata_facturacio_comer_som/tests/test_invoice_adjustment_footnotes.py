@@ -7,6 +7,7 @@ import copy
 import os
 import unittest
 
+from lxml import html
 from mako.lookup import TemplateLookup
 from yamlns import namespace as ns
 
@@ -169,6 +170,81 @@ class TestInvoiceAdjustmentFootnotes(unittest.TestCase):
                 data["last_visible"] = True
                 row = self.render("energy_consumption_detail_td_base", meter=ns(data))
                 self.assertEqual(row.strip(), "")
+
+    def test_calculated_collective_note_follows_existing_notes(self):
+        for reason in ("99", "98", "97", False):
+            info = ns(
+                adjust_reason=reason, diari_factura_actual_eur=1.0,
+                diari_factura_actual_kwh=2.0, dies_factura=31, lang="ca_ES",
+                has_web=False, distri_name="Synthetic distributor",
+            )
+            collective = ns(generated={"P1": {"autoconsum_calculated": True}},
+                            showing_periods=["P1", "P2", "P3"])
+            note = self.render("energy_consumption_detail_td_info",
+                               id_info=info, col=[collective])
+            self.assertLess(note.index("(1)"), note.index("(3)"))
+            if reason:
+                self.assertLess(note.index("(2)"), note.index("(3)"))
+            self.assertLess(note.index("(3)"), note.index("Si vols"))
+            self.assertEqual(note.count("(3)"), 1)
+
+    def test_calculated_collective_note_hidden_without_calculated_values(self):
+        info = ns(
+            adjust_reason="98", diari_factura_actual_eur=1.0,
+            diari_factura_actual_kwh=2.0, dies_factura=31, lang="ca_ES",
+            has_web=False, distri_name="Synthetic distributor",
+        )
+        for col in ([], [ns(generated={"P1": {"autoconsum": 0}},
+                            showing_periods=["P1"])]):
+            note = self.render("energy_consumption_detail_td_info", id_info=info, col=col)
+            self.assertNotIn("(3)", note)
+
+    def test_note_spacing_with_and_without_calculation(self):
+        for reason in ("97", "98", "99", False):
+            for calculated in (True, False):
+                info = ns(
+                    adjust_reason=reason, diari_factura_actual_eur=1.0,
+                    diari_factura_actual_kwh=2.0, dies_factura=31, lang="ca_ES",
+                    has_web=False, distri_name="Synthetic distributor",
+                )
+                col = [ns(generated={"P1": {"autoconsum_calculated": calculated}},
+                          showing_periods=["P1"])]
+                text = self.render("energy_consumption_detail_td_info", id_info=info, col=col)
+                last_note = "(3)" if calculated else ("(2)" if reason else "(1)")
+                before_portal = text.split(last_note, 1)[1].split("Si vols", 1)[0]
+                self.assertEqual(before_portal.count("<br>"), 2, (reason, calculated))
+                if reason and calculated:
+                    between = text.split("(2)", 1)[1].split("(3)", 1)[0]
+                    self.assertEqual(between.count("<br>"), 1, reason)
+
+    def test_collective_row_marker_reflects_displayed_values(self):
+        for count in (3, 6):
+            periods = ["P%s" % (i + 1) for i in range(count)]
+            calculated = {"autoconsum": 0, "autoconsum_calculated": True}
+            supplied = {"autoconsum": 4}
+            cases = [
+                ([calculated] * count, [], True),
+                ([calculated] + [{}] * (count - 1), [], True),
+                ([calculated, supplied] + [{}] * (count - 2), [0], False),
+                ([supplied] * count, [], False),
+                ([{}] * count, [], False),
+            ]
+            for values, marked_cells, row_marker in cases:
+                coll = {
+                    "is_visible": True, "hide_total_surplus": False, "is_active": False,
+                    "last_visible": True, "initial_date": "01/01/2026",
+                    "final_date": "31/01/2026", "showing_periods": periods,
+                }
+                coll.update(dict(zip(periods, values)))
+                rendered = self.render("energy_consumption_detail_td_collective", coll=ns(coll))
+                rows = html.fragment_fromstring(
+                    "<table>%s</table>" % rendered
+                ).xpath(".//tr")
+                cells = rows[1].xpath("./td")
+                self.assertEqual(
+                    [i for i in range(count) if cells[i + 1].xpath(".//sup")], marked_cells
+                )
+                self.assertEqual(bool(cells[-1].xpath(".//sup")), row_marker)
 
 
 if __name__ == "__main__":
