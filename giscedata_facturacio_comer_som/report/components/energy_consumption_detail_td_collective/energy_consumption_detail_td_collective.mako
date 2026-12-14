@@ -26,11 +26,15 @@
     <tr>
         <td class="detall_td">${_(u"Energia autoconsumida (periode del %s fins al %s)") % (coll.initial_date, coll.final_date)}</td>
         % for p in coll.showing_periods:
-            <% data = coll.get(p, {}).get(u"autoconsum", 0.0) if p in coll else None %>
+            <% data = coll.get(p, {}).get(u"autoconsum") if p in coll else None %>
             % if data is None:
-                <td class="periods_td"></td>
-            % elif data > 0:
-                <td class="periods_td">${_(u"%s") % formatLang(data, digits=3)}</td>
+                <td class="periods_td">-</td>
+            % elif data >= 0:
+                <td class="periods_td">${_(u"%s") % formatLang(data, digits=3)}
+                % if coll.get(p, {}).get("autoconsum_calculated", False):
+                    <sup>(3)</sup>
+                % endif
+                </td>
             % else:
                 <td class="periods_td">-</td>
             % endif

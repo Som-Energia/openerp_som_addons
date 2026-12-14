@@ -49,6 +49,9 @@
             </tr>
             <%include file="/giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_collective/energy_consumption_detail_td_collective.mako" args="coll=coll.generated" />
         </table>
+        % if any(coll.generated.get(p, {}).get("autoconsum_calculated", False) for p in coll.showing_periods):
+            <p>${_(u"(3) Dades calculades per Som Energia segons els kWh assignats per la beta i els excedents.")}</p>
+        % endif
     </div>
 % endfor
 <div class="energy_consumption_detail_td_block">
