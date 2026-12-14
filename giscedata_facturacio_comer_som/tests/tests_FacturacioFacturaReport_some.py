@@ -360,10 +360,10 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
     def test_discount_orm_later_generic_in_both_pricelists(self):
         pol = self.setup_discount_rules()
         self.item_obj.write(self.cursor, self.uid, self.base_rule, {
-            "sequence": 21, "base_price": 0.249,
+            "sequence": 21, "base_price": 0.257,
         })
         self.item_obj.write(self.cursor, self.uid, self.social_rule, {
-            "sequence": 21, "price_discount": -0.139,
+            "sequence": 21, "price_discount": -0.137,
         })
         for price_id in [self.social_id, self.ordinary_id]:
             self.item_obj.create(self.cursor, self.uid, {
@@ -374,8 +374,104 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
         actual = self.price_obj.price_get(
             self.cursor, self.uid, [self.social_id], self.product.id, 1,
             context={"date": self.fact.data_final})[self.social_id]
-        self.assertAlmostEqual(actual, 0.249 * (1 - 0.139))
-        self.assertEqual(self.discount_amount(pol), "0.034611")
+        self.assertAlmostEqual(actual, 0.257 * (1 - 0.137))
+        self.assertEqual(self.discount_amount(pol), "0.035209")
+
+    def test_discount_orm_fixed_social_surcharge(self):
+        pol = self.setup_discount_rules()
+        self.item_obj.write(self.cursor, self.uid, self.base_rule, {
+            "sequence": 21, "base_price": 0.257,
+        })
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "sequence": 21, "price_discount": 0, "price_surcharge": -0.03247,
+        })
+        for price_id in [self.social_id, self.ordinary_id]:
+            self.item_obj.create(self.cursor, self.uid, {
+                "price_version_id": self.versions[price_id],
+                "base": -3, "base_price": 1, "sequence": 9999,
+                "min_quantity": 1,
+            })
+        actual = self.price_obj.price_get(
+            self.cursor, self.uid, [self.social_id], self.product.id, 1,
+            context={"date": self.fact.data_final})[self.social_id]
+        self.assertAlmostEqual(actual, 0.22453)
+        self.assertEqual(self.discount_amount(pol), "0.03247")
+
+    def test_discount_orm_fixed_indexed_and_manual_k(self):
+        pol = self.setup_discount_rules(indexed=True)
+        self.assertEqual(self.discount_amount(pol), "0.0074")
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "price_discount": 0, "price_surcharge": -0.003,
+        })
+        actual = self.price_obj.price_get(
+            self.cursor, self.uid, [self.social_id], self.product.id, 1,
+            context={"date": self.fact.data_final})[self.social_id]
+        self.assertAlmostEqual(actual, 0.017)
+        self.assertEqual(self.discount_amount(pol), "0.003")
+        pol.coeficient_k = 19.31
+        self.assertIsNone(self.discount_amount(pol))
+
+    def test_discount_orm_fixed_surcharge_rejects_ambiguous_adjustments(self):
+        pol = self.setup_discount_rules()
+        for values in [
+            {"price_discount": 0, "price_surcharge": 0.01},
+            {"price_discount": -0.1, "price_surcharge": -0.01},
+            {"price_discount": 0.1, "price_surcharge": 0},
+            {"price_discount": 0, "price_surcharge": -0.3},
+            {"price_discount": 0, "price_surcharge": -0.01, "price_round": 0.01},
+            {"price_discount": 0, "price_surcharge": -0.01, "price_min_margin": 0.01},
+            {"price_discount": 0, "price_surcharge": -0.01, "price_max_margin": 0.01},
+        ]:
+            self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+                "price_discount": 0, "price_surcharge": 0, "price_round": 0,
+                "price_min_margin": 0, "price_max_margin": 0,
+            })
+            self.item_obj.write(self.cursor, self.uid, self.social_rule, values)
+            self.assertIsNone(self.discount_amount(pol))
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "price_discount": 0, "price_surcharge": -0.01,
+            "price_min_margin": 0, "price_max_margin": 0,
+        })
+        self.assertEqual(self.discount_amount(pol), "0.01")
+        self.item_obj.write(self.cursor, self.uid, self.base_rule, {"price_surcharge": -0.01})
+        self.assertIsNone(self.discount_amount(pol))
+
+    def test_discount_orm_fixed_surcharge_normalizes_uom(self):
+        pol = self.setup_discount_rules()
+        source = self.product.uom_id
+        mwh = self.model("product.uom").create(self.cursor, self.uid, {
+            "name": "MWh fixed report test", "category_id": source.category_id.id,
+            "factor": source.factor / 1000.0, "rounding": 0.000001,
+        })
+        self.model("product.product").write(
+            self.cursor, self.uid, self.product.id, {"uom_id": mwh})
+        self.item_obj.write(self.cursor, self.uid, self.base_rule, {"base_price": 257})
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "price_discount": 0, "price_surcharge": -32.47,
+        })
+        self.assertEqual(self.discount_amount(pol), "0.03247")
+
+    def test_discount_orm_fixed_and_percentage_historical_versions(self):
+        pol = self.setup_discount_rules()
+        self.version_obj.write(self.cursor, self.uid, self.versions[self.social_id], {
+            "date_end": "2016-06-30",
+        })
+        later = self.version_obj.create(self.cursor, self.uid, {
+            "name": "Fixed social discount", "pricelist_id": self.social_id,
+            "date_start": "2016-07-01", "date_end": "2016-12-31",
+        })
+        self.item_obj.create(self.cursor, self.uid, {
+            "price_version_id": later, "product_id": self.product.id, "base": -1,
+            "base_pricelist_id": self.ordinary_id, "price_discount": 0,
+            "price_surcharge": -0.03247, "sequence": 5, "min_quantity": 1,
+        })
+        for start, end, expected in [
+            ("2016-05-01", "2016-05-31", "0.074"),
+            ("2016-07-01", "2016-07-31", "0.03247"),
+            ("2016-06-01", "2016-07-31", None),
+        ]:
+            fact = ns(data_inici=start, data_final=end)
+            self.assertEqual(self.r_obj.get_social_discount_eur_kwh(fact, pol), expected)
 
     def test_discount_orm_generic_precedence_in_each_pricelist(self):
         pol = self.setup_discount_rules()
@@ -426,7 +522,7 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
     def test_discount_orm_indexed_normalizes_coefficient_not_twice(self):
         pol = self.setup_discount_rules(indexed=True)
         self.assertEqual(self.discount_amount(pol), "0.0074")
-        pol.coeficient_k = 17.22
+        pol.coeficient_k = 19.31
         self.assertIsNone(self.discount_amount(pol))
         pol.llista_preu = self.price_obj.browse(self.cursor, self.uid, self.ordinary_id)
         self.assertIsNone(self.discount_amount(pol))
@@ -595,6 +691,20 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
         self.assertEqual(energy["social_discount_eur_kwh"], "0.074")
         self.assertEqual(info["social_discount_eur_kwh"], "0.074")
         self.assertTrue(energy["energy_lines_data"])
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {
+            "price_discount": 0, "price_surcharge": -0.03247,
+        })
+        energy = self.r_obj.get_sub_component_invoice_details_td_energy_data(
+            self.fact, pol, {})
+        info = self.r_obj.get_component_invoice_details_info_td_data(self.fact, pol)
+        self.assertEqual(energy["social_discount_eur_kwh"], "0.03247")
+        self.assertEqual(info["social_discount_eur_kwh"], "0.03247")
+        self.item_obj.write(self.cursor, self.uid, self.social_rule, {"price_discount": -0.1})
+        energy = self.r_obj.get_sub_component_invoice_details_td_energy_data(
+            self.fact, pol, {})
+        info = self.r_obj.get_component_invoice_details_info_td_data(self.fact, pol)
+        self.assertIsNone(energy["social_discount_eur_kwh"])
+        self.assertIsNone(info["social_discount_eur_kwh"])
         self.linia_f_obj.write(
             self.cursor, self.uid, [line.id for line in self.fact.linies_energia], {
                 "name": "P1 GkWh",
