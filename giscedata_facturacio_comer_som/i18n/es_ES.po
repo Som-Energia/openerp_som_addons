@@ -1171,7 +1171,7 @@ msgstr "Generación según coeficiente de reparto (periodo del %s hasta el %s)"
 msgid "Energia autoconsumida (periode del %s fins al %s)"
 msgstr "Energía autoconsumida (periodo del %s hasta el %s)"
 
-#: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td/energy_consumption_detail_td.mako:53
+#: rml:giscedata_facturacio_comer_som/report/components/energy_consumption_detail_td_info/energy_consumption_detail_td_info.mako:31
 msgid "(3) Dades calculades per Som Energia segons els kWh assignats per la beta i els excedents."
 msgstr "(3) Datos calculados por Som Energia según los kWh asignados por la beta y los excedentes."
 

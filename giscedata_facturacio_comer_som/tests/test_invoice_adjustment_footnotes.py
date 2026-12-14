@@ -170,6 +170,34 @@ class TestInvoiceAdjustmentFootnotes(unittest.TestCase):
                 row = self.render("energy_consumption_detail_td_base", meter=ns(data))
                 self.assertEqual(row.strip(), "")
 
+    def test_calculated_collective_note_follows_existing_notes(self):
+        for reason in ("99", "98", "97", False):
+            info = ns(
+                adjust_reason=reason, diari_factura_actual_eur=1.0,
+                diari_factura_actual_kwh=2.0, dies_factura=31, lang="ca_ES",
+                has_web=False, distri_name="Synthetic distributor",
+            )
+            collective = ns(generated={"P1": {"autoconsum_calculated": True}},
+                            showing_periods=["P1", "P2", "P3"])
+            note = self.render("energy_consumption_detail_td_info",
+                               id_info=info, col=[collective])
+            self.assertLess(note.index("(1)"), note.index("(3)"))
+            if reason:
+                self.assertLess(note.index("(2)"), note.index("(3)"))
+            self.assertLess(note.index("(3)"), note.index("Si vols"))
+            self.assertEqual(note.count("(3)"), 1)
+
+    def test_calculated_collective_note_hidden_without_calculated_values(self):
+        info = ns(
+            adjust_reason="98", diari_factura_actual_eur=1.0,
+            diari_factura_actual_kwh=2.0, dies_factura=31, lang="ca_ES",
+            has_web=False, distri_name="Synthetic distributor",
+        )
+        for col in ([], [ns(generated={"P1": {"autoconsum": 0}},
+                            showing_periods=["P1"])]):
+            note = self.render("energy_consumption_detail_td_info", id_info=info, col=col)
+            self.assertNotIn("(3)", note)
+
 
 if __name__ == "__main__":
     unittest.main()
