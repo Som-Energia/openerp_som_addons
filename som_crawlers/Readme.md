@@ -29,8 +29,8 @@ A cadascuna de les configuracions API, establiu:
 
 - URL del portal: `https://www.i-de.es/pwelconq/services/arq/` (no `wwwd`).
 - Usuari i contrasenya autoritzats per a la API.
-- `API-Key`: clau facilitada per i-DE, introduïda manualment al formulari de
-  configuració. El camp es mostra emmascarat; això no és xifratge en repòs.
+- `API-Key`: clau facilitada per i-DE, introduïda amb l'acció «Canviar API-Key»
+  de la configuració. El camp es mostra emmascarat; això no és xifratge en repòs.
 
 El client envia `API-Key`, `User-Agent: portal_agentes` i `Portal` tant al
 login com a les peticions posteriors. Conserva les cookies durant l'execució,
