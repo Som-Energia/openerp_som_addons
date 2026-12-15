@@ -334,9 +334,12 @@ class IndexadaSOMTest(testing.OOTestCase):
                     elif "quantity" in k:
                         v = round(v, 3)
                     self.assertEqual(
-                        getattr(le, k), v, msg=u"Fail on field '{0}' of {3}:\n"
-                                              u"Expected:\t{1}\nGot:\t\t{2}".format(
-                            k, v, getattr(le, k), le.name))
+                        getattr(le, k),
+                        v,
+                        msg=u"Fail on field '{0}' of {3}:\nExpected:\t{1}\nGot:\t\t{2}".format(
+                            k, v, getattr(le, k), le.name
+                        )
+                    )
 
             self.assertEqual(len(invoice.linies_generacio), 0)
             i_linies_autoconsumida = [la for la in invoice.linia_ids if la.tipus == "autoconsum"]
@@ -355,9 +358,12 @@ class IndexadaSOMTest(testing.OOTestCase):
                     elif "quantity" in k:
                         v = round(v, 3)
                     self.assertEqual(
-                        getattr(lp, k), v, msg=u"Fail on field '{0}' of {3}:\n"
-                                              u"Expected:\t{1}\nGot:\t\t{2}".format(
-                            k, v, getattr(lp, k), lp.name))
+                        getattr(lp, k),
+                        v,
+                        msg=u"Fail on field '{0}' of {3}:\nExpected:\t{1}\nGot:\t\t{2}".format(
+                            k, v, getattr(lp, k), lp.name
+                        )
+                    )
 
             self.assertEqual(len(invoice.linies_reactiva), 0)
 
