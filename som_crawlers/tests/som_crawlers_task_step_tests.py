@@ -108,3 +108,26 @@ class SomCrawlersTaskStepTests(testing.OOTestCase):
                 retailer_cdos="0762",
             )
             get_instance.return_value.start.assert_called_once_with()
+
+    def test_iberdrola_atr_download_uses_the_company_ree_code(self):
+        with Transaction().start(self.database) as txn:
+            cursor, uid = txn.cursor, txn.user
+            partner = self.pool.get('res.users').browse(cursor, uid, uid).company_id.partner_id
+            partner.write({'ref': '0123'})
+            result_id = self.model_data.get_object_reference(
+                cursor, uid, 'som_crawlers', 'demo_result_1',
+            )[1]
+            with mock.patch(
+                'som_crawlers.api_downloaders.iberdrola.Iberdrola.start', autospec=True,
+            ) as start, mock.patch.object(self.task_step, 'attach_files_zip', return_value=''):
+                for process in ('c1', 'c2', 'f1', 'q1'):
+                    step_id = self.model_data.get_object_reference(
+                        cursor, uid, 'som_crawlers', 'pas_descarregar_iberdrola_api_' + process,
+                    )[1]
+                    self.task_step.download_api_files(cursor, uid, step_id, result_id)
+
+            downloaders = [call[0][0] for call in start.call_args_list]
+            self.assertEqual(
+                [(downloader.process, downloader.destination) for downloader in downloaders],
+                [('C1', '0123'), ('C2', '0123'), ('F1', None), ('Q1', None)],
+            )

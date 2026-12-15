@@ -64,6 +64,25 @@ Aquest ajust del payload encara s'ha de contrastar amb una prova real a i-DE.
   l'importador. Una descàrrega invàlida o una fallada de publicació no substitueix
   un fitxer de destinació existent.
 
+### Descàrrega dels missatges ATR entrants d'Iberdrola
+
+Tots els processos ATR d'Iberdrola que s'importen a l'ERP usen el filtre de
+destinatari. No cal configurar una llista de processos.
+
+El client consulta `API/gmagente/consultaMensajes` amb `empresaDestino` igual
+al codi REE de la companyia de l'usuari que executa la tasca. Manté la finestra
+de recepció i l'opció `Pendientes Descargar` / `Todos`. Un cop completat el
+llistat paginat, recupera cada XML amb `API/gmagente/mensajeXML`, valida que
+correspongui al llistat i publica el ZIP complet per a l'importador existent.
+Si la consulta torna un missatge fora del filtre o no es pot completar el lot,
+el job falla sense publicar un ZIP parcial. No es demana cap marcatge.
+
+Abans de desplegar-ho, confirmeu amb un lot petit que i-DE respecta
+el filtre i que `ClaveInterna` i `FechaRecepcion` del llistat són els valors
+acceptats per `codMensaje` i `fechaRecepcion` a `mensajeXML`. Compareu els
+entrants del portal amb els resultats d'importació; un recompte inferior
+d'errors no és suficient per validar la cobertura.
+
 ### Interval de dates
 
 `get_intervals()` usa sempre la data i hora actuals, independentment del nom del
@@ -116,8 +135,8 @@ Si el ZIP és buit o no conté cap XML F1, es retorna `NoResultsException` i
 no es genera cap ZIP nou. La tasca existent s'atura abans del pas d'importació.
 Un error de descàrrega o filtratge no substitueix un fitxer anterior.
 
-La resta de processos dels tres portals conserven el camí síncron amb filtre
-de procés. Q1 continua sent només descàrrega, sense importació.
+Conquense i Anselmo conserven el camí síncron amb filtre de procés per als
+processos no F1. Q1 manté la descàrrega síncrona sense importació als tres portals.
 
 El flux real observat a i-DE correspon a Iberdrola (`0021`). La implementació
 per a Conquense i Anselmo està coberta amb tests HTTP simulats del login, les

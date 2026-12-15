@@ -263,14 +263,14 @@ class IberdrolaApiDownloadersTests(testing.OOTestCase):
             allow_redirects=False,
         )
 
-    def test_download_preserves_process_filter(self):
-        self.downloader.process = 'C2'
-        self.set_download_response(self.make_zip([('C2.xml', b'<C2/>')]))
+    def test_bulk_download_preserves_q1_process_filter(self):
+        self.downloader.process = 'Q1'
+        self.set_download_response(self.make_zip([('Q1.xml', b'<Q1/>')]))
 
         self.downloader.download_files()
 
         payload = self.request_post.call_args[1]['json']
-        self.assertEqual(payload['filtros']['proceso'], 'C2')
+        self.assertEqual(payload['filtros']['proceso'], 'Q1')
         self.assertEqual(payload['filtros']['tipoInformacion'], 'Pendientes Descargar')
 
     def test_download_all_files_preserves_interval_and_flags(self):
