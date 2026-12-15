@@ -367,6 +367,24 @@ class SomGurbCups(osv.osv):
             )
             tmpl_obj.generate_mail(cursor, uid, tmpl, resource, context=ctx)
 
+    def send_gurb_deactivation_email(self, cursor, uid, ids, context=None):
+        if context is None:
+            context = {}
+        tmpl_obj = self.pool.get("poweremail.templates")
+        imd_o = self.pool.get("ir.model.data")
+
+        tmpl = imd_o.get_object_reference(cursor, uid, "som_gurb", "email_gurb_deactivation")[1]
+
+        ctx = context.copy()
+        ctx['prefetch'] = False
+        for gurb_cups in self.browse(cursor, uid, ids, context=ctx):
+            resource = gurb_cups.id
+
+            logger.debug(
+                "Generating poweremail template (id: {}) resource: {}".format(tmpl, resource)
+            )
+            tmpl_obj.generate_mail(cursor, uid, tmpl, resource, context=ctx)
+
     def get_gurb_cups_from_sw_id(self, cursor, uid, sw_id, context=None):
         if context is None:
             context = {}
@@ -648,6 +666,7 @@ class SomGurbCups(osv.osv):
         }, context=context)
         context["active_ids"] = service_ids
         wiz_terminate_o.terminate_services(cursor, uid, [wiz_id], context=context)
+        self.send_gurb_deactivation_email(cursor, uid, [gurb_cups_id], context=context)
 
     def create_initial_invoice(self, cursor, uid, gurb_cups_id, context=None):
         if context is None:
