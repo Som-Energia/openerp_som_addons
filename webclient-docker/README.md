@@ -158,8 +158,8 @@ Si hi ha una altra cosa, canvia `WEBCLIENT_LISTEN_PORT` al `.env` i executa `doc
 ```
 webclient-docker/
 ├── Dockerfile              # nginx:alpine + curl/unzip/jq
-├── docker-compose.yml      # network_mode: host, configura variables i munta overrides locals
-├── nginx.conf.template     # plantilla de nginx per listen, /api i custom.css
+├── docker-compose.yml      # network_mode: host, llegeix .env, configura variables i munta overrides locals
+├── nginx.conf.template     # plantilla de nginx per listen + location /api i custom.css
 ├── entrypoint.sh           # update inicial + bucle + exec nginx
 ├── update-webclient.sh     # descàrrega/instal·lació del zip de la release
 ├── .dockerignore

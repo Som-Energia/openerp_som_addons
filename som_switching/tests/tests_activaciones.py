@@ -271,8 +271,14 @@ class TestsAutoActiva(testing.OOTestCase):
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)
         cas = atc_obj.browse(cursor, uid, cas.id)
         self.assertFalse(cas.tancar_cac_al_finalitzar_r1)
-        self.assertEqual(r1.ref, "giscedata.atc, {}".format(cas.id))
-        self.assertEqual(cas.ref, "giscedata.switching, {}".format(r1.id))
+        self.assertEqual(
+            [value.strip() for value in r1.ref.split(",")],
+            ["giscedata.atc", str(cas.id)],
+        )
+        self.assertEqual(
+            [value.strip() for value in cas.ref.split(",")],
+            ["giscedata.switching", str(r1.id)],
+        )
         self.assertEqual(cas.state, "pending")
         self.assertEqual(cas.time_tracking_id.code, "1")
         self.assertEqual(cas.process_step, "01")
@@ -420,8 +426,14 @@ class TestsAutoActiva(testing.OOTestCase):
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)
         cas = atc_obj.browse(cursor, uid, cas.id)
         self.assertFalse(cas.tancar_cac_al_finalitzar_r1)
-        self.assertEqual(r1.ref, "giscedata.atc, {}".format(cas.id))
-        self.assertEqual(cas.ref, "giscedata.switching, {}".format(r1.id))
+        self.assertEqual(
+            [value.strip() for value in r1.ref.split(",")],
+            ["giscedata.atc", str(cas.id)],
+        )
+        self.assertEqual(
+            [value.strip() for value in cas.ref.split(",")],
+            ["giscedata.switching", str(r1.id)],
+        )
         self.assertEqual(cas.state, "pending")
         self.assertEqual(cas.time_tracking_id.code, "1")
         self.assertEqual(cas.process_step, "01")
@@ -560,7 +572,10 @@ class TestsAutoActiva(testing.OOTestCase):
 
         # Cridem l'assistent de crear R1 amb el context obringut.
         wiz_o = self.openerp.pool.get("wizard.subtype.r1")
-        wiz_id = wiz_o.create(cursor, uid, {"comentaris": "TEST"}, context)
+        wiz_id = wiz_o.create(cursor, uid, {
+            "comentaris": "TEST",
+            "reclamacio_tipus_atencio_incorrecte": "05",
+        }, context)
         res = wiz_o.action_create_r1_case(cursor, uid, [wiz_id], context)
         r1_id = dict(res).get("domain")[0][2]
         r1 = self.openerp.pool.get("giscedata.switching").browse(cursor, uid, r1_id)

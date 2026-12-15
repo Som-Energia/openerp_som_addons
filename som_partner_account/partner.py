@@ -532,3 +532,26 @@ class ResPartner(osv.osv):
 
 
 ResPartner()
+
+
+class ResPartnerCategory(osv.osv):
+    _inherit = "res.partner.category"
+
+    def write(self, cursor, uid, ids, vals, context=None):
+        if not isinstance(ids, (list, tuple)):
+            ids = [ids]
+        imd_obj = self.pool.get("ir.model.data")
+        try:
+            _model, soci_category_id = imd_obj.get_object_reference(
+                cursor, uid, "som_partner_account", "res_partner_category_soci"
+            )
+        except ValueError:
+            # The XML ID may not have been loaded yet during installation.
+            soci_category_id = None
+
+        if soci_category_id in ids:
+            raise osv.except_osv(_("Error"), _("No hauries d'editar aquesta categoria"))
+        return super(ResPartnerCategory, self).write(cursor, uid, ids, vals, context=context)
+
+
+ResPartnerCategory()

@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import ast
 import threading
 
+from lxml import etree
 from destral import testing
 import mock
 from osv import osv
@@ -20,6 +22,39 @@ class TestResPartnerCreditCard(testing.OOTestCaseWithCursor):
             self.cursor,
             self.uid,
             {"name": "Partner test card payment"},
+        )
+
+    def test_card_list_filters_active_and_inactive_cards(self):
+        imd_obj = self.openerp.pool.get("ir.model.data")
+        action_id = imd_obj.get_object_reference(
+            self.cursor, self.uid, "som_card_payment", "action_partner_creditcard_tree"
+        )[1]
+        action = self.openerp.pool.get("ir.actions.act_window").browse(
+            self.cursor, self.uid, action_id
+        )
+        context = ast.literal_eval(action.context)
+        self.assertIs(context["active_test"], False)
+        view = self.creditcard_obj.fields_view_get(
+            self.cursor, self.uid, action.view_id.id, "tree", context=context
+        )
+        arch = etree.fromstring(view["arch"])
+        self.assertEqual(arch.xpath("//field[@name='active']/@select"), ["1"])
+
+        active_id = self.creditcard_obj.create(self.cursor, self.uid, self._base_vals())
+        inactive_id = self.creditcard_obj.create(
+            self.cursor, self.uid, dict(self._base_vals(), active=False)
+        )
+        domain = [("partner_id", "=", self.partner_id)]
+        for active, expected in ((True, [active_id]), (False, [inactive_id])):
+            self.assertEqual(
+                self.creditcard_obj.search(
+                    self.cursor, self.uid, domain + [("active", "=", active)], context=context
+                ),
+                expected,
+            )
+        self.assertEqual(
+            set(self.creditcard_obj.search(self.cursor, self.uid, domain, context=context)),
+            set([active_id, inactive_id]),
         )
 
     def _base_vals(self):

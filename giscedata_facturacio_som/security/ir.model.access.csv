@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_wizard_bulk_due_dates_r,wizard.modificar.data.venc.bulk.read,model_wizard_modificar_data_venc_bulk,giscedata_facturacio.group_giscedata_facturacio_r,1,0,0,0
+access_wizard_bulk_due_dates_w,wizard.modificar.data.venc.bulk.write,model_wizard_modificar_data_venc_bulk,giscedata_facturacio.group_giscedata_facturacio_w,1,1,1,0
+access_wizard_bulk_due_dates_u,wizard.modificar.data.venc.bulk.unlink,model_wizard_modificar_data_venc_bulk,giscedata_facturacio.group_giscedata_facturacio_u,1,1,1,1
