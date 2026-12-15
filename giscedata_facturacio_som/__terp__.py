@@ -13,6 +13,8 @@
     "init_xml": [],
     "demo_xml": [],
     "update_xml": [
+        "security/ir.model.access.csv",
+        "wizard/wizard_modificar_data_venc_bulk_view.xml",
         "wizard/wizard_fraccionar_via_extralines_view.xml",
         "wizard/wizard_model_list_from_file_data.xml",
         "giscedata_facturacio_data.xml",

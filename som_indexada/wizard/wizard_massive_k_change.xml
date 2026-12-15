@@ -29,7 +29,10 @@
                                 <label string="Importar versions de K des de CSV"
                                     colspan="4" />
                                 <label
-                                    string="Format del CSV: Contracte, F_actual i F_nova"
+                                    string="Format del CSV: Contracte (o NIF exacte), F_actual i F_nova. F en €/MWh; exemple: 8,548 equival a 0,008548 €/kWh."
+                                    colspan="4" />
+                                <label
+                                    string="Atenció: una càrrega correcta substitueix tots els registres de canvis K existents. No carregueu un CSV convertit a €/kWh."
                                     colspan="4" />
                                 <button
                                     attrs="{'invisible': [('state','!=', 'init')]}"

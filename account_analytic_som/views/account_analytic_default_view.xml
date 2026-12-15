@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openerp>
+    <data>
+        <record id="view_account_analytic_default_form_access_tariff" model="ir.ui.view">
+            <field name="name">account.analytic.default.form.access.tariff</field>
+            <field name="model">account.analytic.default</field>
+            <field name="inherit_id" ref="account_analytic_default.view_account_analytic_default_form"/>
+            <field name="arch" type="xml">
+                <field name="account_id" position="after">
+                    <field name="access_tariff_id" select="2"/>
+                </field>
+            </field>
+        </record>
+        <record id="view_account_analytic_default_tree_access_tariff" model="ir.ui.view">
+            <field name="name">account.analytic.default.tree.access.tariff</field>
+            <field name="model">account.analytic.default</field>
+            <field name="inherit_id" ref="account_analytic_default.view_account_analytic_default_tree"/>
+            <field name="arch" type="xml">
+                <field name="account_id" position="after">
+                    <field name="access_tariff_id" select="2"/>
+                </field>
+            </field>
+        </record>
+    </data>
+</openerp>

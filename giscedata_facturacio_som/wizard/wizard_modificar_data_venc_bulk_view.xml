@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openerp>
+    <data>
+        <record id="view_wizard_modificar_data_venc_bulk" model="ir.ui.view">
+            <field name="name">wizard.modificar.data.venc.bulk.form</field>
+            <field name="model">wizard.modificar.data.venc.bulk</field>
+            <field name="type">form</field>
+            <field name="arch" type="xml">
+                <form string="Actualitzar data de venciment en bloc">
+                    <field name="state" invisible="1"/>
+                    <field name="grid_revision" invisible="1"/>
+                    <group string="Selecció" icon="file">
+                        <field name="polissa_id" string="Contracte" readonly="1"/>
+                        <field name="selected_count" string="Factures seleccionades" readonly="1"/>
+                    </group>
+                    <group string="Diari comptable" icon="settings"
+                           attrs="{'invisible': [('state', '!=', 'init')]}">
+                        <field name="use_original_journal" string="Utilitzar el diari original de cada factura" widget="switch"/>
+                        <field name="journal_id" string="Diari comú"
+                               attrs="{'invisible': [('use_original_journal', '=', True)]}"/>
+                    </group>
+                    <group string="Dates de venciment" icon="calendar" col="1"
+                           attrs="{'invisible': [('state', '!=', 'init')]}">
+                        <label string="Les dates en blanc o iguals a la data actual deixen la factura sense canvis."/>
+                        <group name="invoice_headers" col="7" colspan="1">
+                            <label string="Factura"/>
+                            <label string="Inici"/>
+                            <label string="Final"/>
+                            <label string="Import"/>
+                            <label string="Diari original"/>
+                            <label string="Venciment actual"/>
+                            <label string="Nou venciment"/>
+                        </group>
+                        <group name="invoice_slot_01" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 1)]}">
+                            <field name="slot_01_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_01_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_02" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 2)]}">
+                            <field name="slot_02_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_02_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_03" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 3)]}">
+                            <field name="slot_03_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_03_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_04" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 4)]}">
+                            <field name="slot_04_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_04_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_05" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 5)]}">
+                            <field name="slot_05_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_05_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_06" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 6)]}">
+                            <field name="slot_06_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_06_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_07" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 7)]}">
+                            <field name="slot_07_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_07_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_08" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 8)]}">
+                            <field name="slot_08_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_08_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_09" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 9)]}">
+                            <field name="slot_09_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_09_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_10" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 10)]}">
+                            <field name="slot_10_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_10_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_11" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 11)]}">
+                            <field name="slot_11_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_11_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                        <group name="invoice_slot_12" col="7" colspan="1" attrs="{'invisible': [('selected_count', '&lt;', 12)]}">
+                            <field name="slot_12_number" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_data_inici" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_data_final" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_amount_total" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_original_journal" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_date_due" nolabel="1" colspan="1" readonly="1"/>
+                            <field name="slot_12_nova_data" nolabel="1" colspan="1"/>
+                        </group>
+                    </group>
+                    <group string="Resultat" icon="file-check"
+                           attrs="{'invisible': [('state', '!=', 'end')]}">
+                        <field name="updated_count" string="Factures modificades" readonly="1"/>
+                        <field name="unchanged_count" string="Factures sense canvis" readonly="1"/>
+                    </group>
+                    <group string="Informació" icon="info-square-rounded" col="1"
+                           attrs="{'invisible': [('state', '!=', 'end')]}">
+                        <field name="info" nolabel="1" readonly="1"/>
+                    </group>
+                    <group col="2" attrs="{'invisible': [('state', '!=', 'init')]}">
+                        <button special="cancel" string="Cancel·lar" icon="gtk-cancel" danger="1"/>
+                        <button name="modificar" string="Modificar" type="object" icon="gtk-execute" primary="1"/>
+                    </group>
+                    <group col="1" attrs="{'invisible': [('state', '!=', 'end')]}">
+                        <button special="cancel" string="Tancar" icon="gtk-close" primary="1" danger="1"/>
+                    </group>
+                </form>
+            </field>
+        </record>
+        <record id="action_wizard_modificar_data_venc_bulk_form" model="ir.actions.act_window">
+            <field name="name">Actualitzar data de venciment en bloc</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">wizard.modificar.data.venc.bulk</field>
+            <field name="view_type">form</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_wizard_modificar_data_venc_bulk"/>
+            <field name="target">new</field>
+        </record>
+        <record id="value_wizard_modificar_data_venc_bulk_form" model="ir.values">
+            <field name="object" eval="1"/>
+            <field name="name">Actualitzar data de venciment en bloc</field>
+            <field name="key">action</field>
+            <field name="key2">client_action_multi</field>
+            <field name="model">giscedata.facturacio.factura</field>
+            <field name="value" eval="'ir.actions.act_window,' + str(ref('action_wizard_modificar_data_venc_bulk_form'))"/>
+        </record>
+    </data>
+</openerp>
