@@ -846,11 +846,12 @@ class GiscedataFacturacioFacturador(osv.osv):
         """Allow other modules to exclude invoices from SAJU reconciliation."""
         if context is None:
             context = {}
-        if not factura.llista_preu or not factura.llista_preu.indexed_formula:
+        pricelist = factura.llista_preu
+        if not pricelist or 'indexed_formula' not in pricelist:
             return False
-        formula = factura.llista_preu.indexed_formula
+        formula = pricelist.indexed_formula
         # The code field is provided by giscedata_facturacio_indexada_som.
-        return formula and formula.code and formula.code == 'index_periodes'
+        return bool(formula and 'code' in formula and formula.code == 'index_periodes')
 
 
 GiscedataFacturacioFacturador()
