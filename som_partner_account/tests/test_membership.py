@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
 
 from destral import testing
 from destral.transaction import Transaction
 from datetime import date
+from osv import osv
+from tools import convert_xml_import, file_open
 from yamlns import namespace as ns
 import mock
 
@@ -43,6 +46,61 @@ class TestAccountAccountSom(testing.OOTestCase):
             ],
         )
         return partner["category_id"]
+
+    def test_www_soci_uses_category_xml_id_instead_of_name(self):
+        partner_obj = self.model("res.partner")
+        category_obj = self.model("res.partner.category")
+        # Simulate a rename that happened before the write protection was added.
+        self.cursor.execute(
+            "UPDATE res_partner_category SET name = %s WHERE id = %s",
+            ("Categoria reanomenada", self.member_category),
+        )
+        other_category = category_obj.create(self.cursor, self.uid, {"name": "Soci"})
+        partner_obj.write(self.cursor, self.uid, self.partner_id, {
+            "ref": "S000123",
+            "category_id": [(6, 0, [self.member_category])],
+        })
+        partner_obj.write(self.cursor, self.uid, self.cecilia, {
+            "ref": "S000456",
+            "category_id": [(6, 0, [other_category])],
+        })
+
+        partners = partner_obj.read(
+            self.cursor, self.uid, [self.partner_id, self.cecilia], ["www_soci"]
+        )
+        self.assertEqual(
+            {p["id"]: p["www_soci"] for p in partners},
+            {self.partner_id: "123", self.cecilia: "---------"},
+        )
+
+    def test_member_category_cannot_be_edited(self):
+        category_obj = self.model("res.partner.category")
+        other_category = category_obj.create(self.cursor, self.uid, {"name": "Altra categoria"})
+
+        with self.assertRaises(osv.except_osv) as error:
+            category_obj.write(self.cursor, self.uid, self.member_category, {"active": False})
+        self.assertEqual(error.exception.value, "No hauries d'editar aquesta categoria")
+        with self.assertRaises(osv.except_osv):
+            category_obj.write(
+                self.cursor, self.uid, [other_category, self.member_category], {"name": "Nou nom"}
+            )
+
+        self.assertEqual(
+            category_obj.read(self.cursor, self.uid, other_category, ["name"])["name"],
+            "Altra categoria",
+        )
+        category_obj.write(self.cursor, self.uid, other_category, {"name": "Nou nom"})
+        self.assertEqual(
+            category_obj.read(self.cursor, self.uid, other_category, ["name"])["name"], "Nou nom"
+        )
+
+    def test_updating_category_xml_does_not_call_protected_write(self):
+        with file_open("som_partner_account/partner_data.xml") as xml_file:
+            convert_xml_import(self.cursor, "som_partner_account", xml_file, mode="update")
+
+        self.assertEqual(
+            self.get_ref("som_partner_account", "res_partner_category_soci"), self.member_category
+        )
 
     @mock.patch("som_polissa_soci.models.res_partner_address.ResPartnerAddress.subscribe_partner_in_members_lists")  # noqa: E501
     @mock.patch("som_polissa_soci.models.res_partner_address.ResPartnerAddress.unsubscribe_partner_in_customers_no_members_lists")  # noqa: E501
