@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+from hashlib import md5
+
 import mock
 
 from destral import testing
@@ -190,24 +192,118 @@ class TestsPartnerAddress(testing.OOTestCase):
         mock_fakemailchimp.update_list_member.assert_any_call(1, subscriber_hash, client_data)
         mock_fakemailchimp.update_list_member.assert_any_call(2, subscriber_hash, client_data)
 
-    @mock.patch.object(res_partner_address.ResPartnerAddress, "archieve_mail_in_list_sync")
-    @mock.patch("som_polissa_soci.tests.tests_partner_address.fake_mchimp_client.lists")
-    def test_unsubscribe_client_email_in_all_lists(
-        self, mock_fakemailchimp, archieve_mail_in_list_sync_mock_function
+    @mock.patch.object(res_partner_address.ResPartnerAddress, "_get_mailchimp_client")
+    @mock.patch.object(
+        res_partner_address.ResPartnerAddress, "update_client_email_in_all_lists_async"
+    )
+    @mock.patch.object(
+        res_partner_address.ResPartnerAddress, "unsubscribe_client_email_in_all_lists_async"
+    )
+    def test_anonymizing_address_archives_original_email(
+        self, unsubscribe_mock, update_mock, get_client_mock
     ):
-        old_email = "test@test.test"
-
-        archieve_mail_in_list_sync_mock_function.return_value = None
-        mock_fakemailchimp.get_all_lists.return_value = {
+        address_obj = self.pool.get("res.partner.address")
+        address_id = self.pool.get("ir.model.data").get_object_reference(
+            self.cursor, self.uid, "som_polissa_soci", "res_partner_address_soci"
+        )[1]
+        old_email = address_obj.read(self.cursor, self.uid, address_id, ["email"])["email"]
+        mailchimp_client = get_client_mock.return_value
+        mailchimp_client.lists.get_all_lists.return_value = {
             "lists": [{"id": 1, "name": "som"}, {"id": 2, "name": "som"}]
         }
 
-        partner_address_o = self.pool.get("res.partner.address")
-        partner_address_o.unsubscribe_client_email_in_all_lists(
-            self.cursor, self.txn, [1], old_email, fake_mchimp_client
+        anonymized_email = "NINGU@somenergia.coop"
+        address_obj.write(self.cursor, self.uid, address_id, {"email": anonymized_email})
+
+        update_mock.assert_not_called()
+        unsubscribe_mock.assert_called_once_with(
+            self.cursor, self.uid, address_id, old_email, mailchimp_client, context={}
+        )
+        self.assertEqual(
+            address_obj.read(self.cursor, self.uid, address_id, ["email"])["email"],
+            anonymized_email,
+        )
+        args, kwargs = unsubscribe_mock.call_args
+        address_obj.unsubscribe_client_email_in_all_lists(*args, **kwargs)
+
+        subscriber_hash = md5(old_email.lower().encode("utf-8")).hexdigest()
+        self.assertEqual(
+            mailchimp_client.lists.delete_list_member.call_args_list,
+            [
+                mock.call(list_id=1, subscriber_hash=subscriber_hash),
+                mock.call(list_id=2, subscriber_hash=subscriber_hash),
+            ],
         )
 
-        archieve_mail_in_list_sync_mock_function.assert_called()
+    @mock.patch("oorq.decorators.set_hash_job")
+    @mock.patch("oorq.decorators.setup_redis_connection")
+    @mock.patch("oorq.decorators.Job")
+    @mock.patch("oorq.decorators.Queue")
+    def test_archive_job_is_enqueued_only_on_commit(
+        self, queue_class, job_class, _redis_connection, _set_hash_job
+    ):
+        address_obj = self.pool.get("res.partner.address")
+        queue = queue_class.return_value
+        rolled_back_job = mock.Mock(id="rolled-back", meta={})
+        committed_job = mock.Mock(id="committed", meta={})
+        queue.enqueue.return_value = rolled_back_job
+        jobs = {"rolled-back": rolled_back_job, "committed": committed_job}
+        job_class.create.side_effect = [rolled_back_job, committed_job]
+        job_class.fetch.side_effect = lambda job_id, connection: jobs[job_id]
+        args = (self.cursor, self.uid, 1, "original@example.org", mock.Mock())
+
+        try:
+            address_obj.unsubscribe_client_email_in_all_lists_async(*args)
+            queue.enqueue.assert_not_called()
+            queue.enqueue_job.assert_not_called()
+
+            self.cursor.rollback()
+            rolled_back_job.delete.assert_called_once_with()
+            queue.enqueue_job.assert_not_called()
+
+            address_obj.unsubscribe_client_email_in_all_lists_async(*args)
+            queue.enqueue.assert_not_called()
+            queue.enqueue_job.assert_not_called()
+
+            self.cursor.commit()
+            queue.enqueue_job.assert_called_once_with(committed_job, at_front=False)
+            committed_job.delete.assert_not_called()
+        finally:
+            self.cursor.rollback()
+
+    def test_subscribe_mail_in_list_skips_anonymized_email(self):
+        address_obj = self.pool.get("res.partner.address")
+        mailchimp_client = mock.Mock()
+        real_contact = {"email_address": "real@example.org"}
+
+        address_obj.subscribe_mail_in_list(
+            self.cursor, self.uid,
+            [{"email_address": "ningu@somenergia.coop"}, real_contact],
+            1, mailchimp_client,
+        )
+
+        mailchimp_client.lists.add_list_member.assert_called_once_with(1, real_contact)
+
+    @mock.patch.object(res_partner_address.ResPartnerAddress, "get_mailchimp_list_id")
+    @mock.patch.object(res_partner_address.ResPartnerAddress, "_get_mailchimp_client")
+    def test_upsert_skips_configured_stash_email(self, get_client_mock, get_list_id_mock):
+        address_obj = self.pool.get("res.partner.address")
+        stash_obj = mock.Mock()
+        stash_obj.get_fields_to_stash.return_value = {"email": " anonymized@example.org "}
+        get_list_id_mock.return_value = 1
+        real_contact = {"email_address": "real@example.org"}
+
+        with mock.patch.object(self.pool, "get", return_value=stash_obj):
+            address_obj.update_or_create_data_in_list_mailchimp(
+                self.cursor, self.uid,
+                [{"email_address": "ANONYMIZED@example.org"}, real_contact],
+                ["som"],
+            )
+
+        subscriber_hash = md5(b"real@example.org").hexdigest()
+        get_client_mock.return_value.lists.set_list_member.assert_called_once_with(
+            1, subscriber_hash, real_contact
+        )
 
     @mock.patch.object(res_partner_address.ResPartnerAddress, "read")
     @mock.patch("som_polissa_soci.models.res_partner_address.md5")

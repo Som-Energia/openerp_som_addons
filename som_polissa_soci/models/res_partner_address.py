@@ -207,15 +207,17 @@ class ResPartnerAddress(osv.osv):
             )
 
         try:
-            MAILCHIMP_CLIENT = self._get_mailchimp_client(context=context)
             if "email" in vals:
+                MAILCHIMP_CLIENT = self._get_mailchimp_client(context=context)
+                anonymized_emails = self._get_anonymized_mailchimp_emails(cursor)
+                email = vals["email"]
                 for _id in ids:
                     old_email = self.read(cursor, uid, _id, ["email"])["email"]
-                    email = vals["email"]
-                    if not old_email or old_email == email:
+                    if (not old_email or old_email == email
+                            or old_email.strip().lower() in anonymized_emails):
                         continue
 
-                    if not email:
+                    if not email or email.strip().lower() in anonymized_emails:
                         self.unsubscribe_client_email_in_all_lists_async(
                             cursor, uid, _id, old_email, MAILCHIMP_CLIENT, context=context
                         )
@@ -443,8 +445,12 @@ class ResPartnerAddress(osv.osv):
         """ Subscribe a list of clients to a Mailchimp list """
         if is_dry_run(context):
             return False
+        anonymized_emails = self._get_anonymized_mailchimp_emails(cursor)
         logger = logging.getLogger("openerp.{0}.subscribe_mail_in_list".format(__name__))
         for client_data in clients_data:
+            email = client_data.get("email_address")
+            if email and email.strip().lower() in anonymized_emails:
+                continue
             try:
                 mailchimp_conn.lists.add_list_member(list_id, client_data)
             except ApiClientError as e:
@@ -484,10 +490,14 @@ class ResPartnerAddress(osv.osv):
             for name in list_names
         ]
 
+        anonymized_emails = self._get_anonymized_mailchimp_emails(cursor)
         for _id in partner_ids:
             client_data = self.fill_merge_fields_soci_from_partner(
                 cursor, uid, _id, context=context
             )
+            email = client_data["email_address"]
+            if email and email.strip().lower() in anonymized_emails:
+                continue
             try:
                 subscriber_hash = md5(client_data["email_address"].lower()).hexdigest()
                 for list_id in list_ids:
@@ -535,6 +545,14 @@ class ResPartnerAddress(osv.osv):
         ''' Update email of a client in all Mailchimp lists where it is subscribed '''
         if is_dry_run(context):
             return False
+        # Also handle updates queued before the anonymization check in write().
+        anonymized_emails = self._get_anonymized_mailchimp_emails(cursor)
+        if old_email.strip().lower() in anonymized_emails:
+            return
+        if email.strip().lower() in anonymized_emails:
+            return self.unsubscribe_client_email_in_all_lists(
+                cursor, uid, ids, old_email, mailchimp_conn, context=context
+            )
         if not isinstance(ids, (list, tuple)):
             ids = [ids]
         logger = logging.getLogger("openerp.{0}.update_client_email_in_all_lists".format(__name__))
@@ -601,13 +619,17 @@ class ResPartnerAddress(osv.osv):
             self.get_mailchimp_list_id(name, MAILCHIMP_CLIENT, context=context)
             for name in list_names
         ]
+        anonymized_emails = self._get_anonymized_mailchimp_emails(cursor)
         for client_data in clients_data:
+            email = client_data.get("email_address")
+            if not email or email.strip().lower() in anonymized_emails:
+                continue
             try:
-                if client_data.get("email_address", False):
-                    subscriber_hash = md5(client_data["email_address"].lower()).hexdigest()
-                    for list_id in list_ids:
-                        MAILCHIMP_CLIENT.lists.set_list_member(
-                            list_id, subscriber_hash, client_data)
+                subscriber_hash = md5(email.lower().encode("utf-8")).hexdigest()
+                for list_id in list_ids:
+                    MAILCHIMP_CLIENT.lists.set_list_member(list_id, subscriber_hash, client_data)
+                    logger.info("Mailchimp: Email actualitzat a la llista {}: {}".format(
+                        list_id, email))
             except ApiClientError as e:
                 raise osv.except_osv(
                     _("Error"),
@@ -617,9 +639,6 @@ class ResPartnerAddress(osv.osv):
                         )
                     ),
                 )
-            else:
-                logger.info("Mailchimp: Email actualitzat a la llista {}: {}".format(
-                    list_id, client_data["email_address"]))
 
     @skip_job_in_dry_run
     @job(queue="mailchimp_tasks")
@@ -682,38 +701,43 @@ class ResPartnerAddress(osv.osv):
         logger = logging.getLogger("openerp.{0}.archieve_mail_in_list".format(__name__))
 
         email_addresses = self.read(cursor, uid, ids, ["email"])
-        for email in email_addresses:
-            if not email["email"]:
+        for address in email_addresses:
+            email = address["email"]
+            if not email:
                 logger.info("Mailchimp: No s'ha pogut arxivar perquè la fitxa del client"
-                            "no te email. res.partner.address id = {}".format(email["id"]))
+                            "no te email. res.partner.address id = {}".format(address["id"]))
                 continue
-            subscriber_hash = md5(email["email"].lower()).hexdigest()
-            try:
-                mailchimp_conn.lists.delete_list_member(
-                    list_id=list_id, subscriber_hash=subscriber_hash
+            self._archive_mailchimp_email(email, list_id, mailchimp_conn)
+
+    def _archive_mailchimp_email(self, email, list_id, mailchimp_conn):
+        logger = logging.getLogger("openerp.{0}.archieve_mail_in_list".format(__name__))
+        subscriber_hash = md5(email.lower().encode("utf-8")).hexdigest()
+        try:
+            mailchimp_conn.lists.delete_list_member(
+                list_id=list_id, subscriber_hash=subscriber_hash
+            )
+        except ApiClientError as error:
+            if error.status_code == 404:
+                logger.warning(
+                    "L'API no ha permès arxivar l'email {}. "
+                    "Error comú quan el mail no es troba a la llista: "
+                    "Error de l'API: {}".format(email, error.text)
                 )
-            except ApiClientError as error:
-                if error.status_code == 404:
-                    logger.warning(
-                        "L'API no ha permès arxivar l'email {}. "
-                        "Error comú quan el mail no es troba a la llista: "
-                        "Error de l'API: {}".format(email, error.text)
-                    )
-                elif error.status_code == 405:
-                    logger.warning(
-                        "L'API no ha permès arxivar l'email {}. "
-                        "Error comú quan el mail ja ha estat arxivat de la llista: "
-                        "Error de l'API: {}".format(email, error.text)
-                    )
-                else:
-                    raise osv.except_osv(
-                        _("Error"), _("Error archieving email {}:\n{}".format(email, error.text))
-                    )
+            elif error.status_code == 405:
+                logger.warning(
+                    "L'API no ha permès arxivar l'email {}. "
+                    "Error comú quan el mail ja ha estat arxivat de la llista: "
+                    "Error de l'API: {}".format(email, error.text)
+                )
             else:
-                logger.info("Mailchimp: Email arxivat a la llista {}: {}".format(list_id, email))
+                raise osv.except_osv(
+                    _("Error"), _("Error archieving email {}:\n{}".format(email, error.text))
+                )
+        else:
+            logger.info("Mailchimp: Email arxivat a la llista {}: {}".format(list_id, email))
 
     @skip_job_in_dry_run
-    @job(queue="mailchimp_tasks")
+    @job(queue="mailchimp_tasks", on_commit=True)
     def unsubscribe_client_email_in_all_lists_async(
         self, cursor, uid, ids, old_email, mailchimp_conn, context=None
     ):
@@ -727,22 +751,22 @@ class ResPartnerAddress(osv.osv):
         ''' Unsubscribe email of a client in all Mailchimp lists where it is subscribed '''
         if is_dry_run(context):
             return False
-        if not isinstance(ids, (list, tuple)):
-            ids = [ids]
-
-        logging.getLogger(
-            "openerp.{0}.unsubscribe_client_email_in_all_lists".format(__name__)
-        )
-
         all_lists = mailchimp_conn.lists.get_all_lists(
             fields=["lists.id,lists.name"], count=100, email=old_email
         )["lists"]
 
         for mchimp_list in all_lists:
-            list_id = mchimp_list["id"]
-            self.archieve_mail_in_list_sync(
-                cursor, uid, ids, list_id, mailchimp_conn, context=context
-            )
+            self._archive_mailchimp_email(old_email, mchimp_list["id"], mailchimp_conn)
+
+    def _get_anonymized_mailchimp_emails(self, cursor):
+        emails = {"ningu@somenergia.coop"}
+        stash_obj = self.pool.get("som.stash")
+        if stash_obj:
+            # Stash settings are restricted, but the placeholder applies to all users.
+            email = stash_obj.get_fields_to_stash(cursor, 1, self._name).get("email")
+            if email:
+                emails.add(email.strip().lower())
+        return emails
 
 
 ResPartnerAddress()
