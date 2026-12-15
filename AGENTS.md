@@ -97,6 +97,12 @@ Exemple: `IMP_invoice_payment_type_views`.
 
 Qualsevol canvi de model o fitxer XML, incloses les vistes, requereix llegir la skill `erp-migration` abans d'editar i avaluar si cal un script de migració. No és obligatori crear una migració quan la PR parteix d'un mòdul nou, perquè no hi ha instal·lacions existents que actualitzar.
 
+### Intervencions setmanals
+
+| Skill | Quan usar | Com usar |
+|-------|-----------|----------|
+| `erp-intervencio-pr` | Afegir una PR a la issue activa d'intervenció setmanal | Veure [.agents/skills/erp-intervencio-pr/SKILL.md](.agents/skills/erp-intervencio-pr/SKILL.md) |
+
 ### Sentry
 
 | Skill | Quan usar | Com usar |

@@ -17,6 +17,8 @@
 "access_wizard_executar_tasca_rcwd","wizard.executar.tasca","model_wizard_executar_tasca","res_groups_som_crawlers_user",1,0,0,0
 "access_wizard_canviar_contrasenya_r","wizard.canviar.contrasenya","model_wizard_canviar_contrasenya","res_groups_som_crawlers_manager",1,1,1,1
 "access_wizard_canviar_contrasenya_rcwd","wizard.canviar.contrasenya","model_wizard_canviar_contrasenya","res_groups_som_crawlers_user",1,0,0,0
+"access_wizard_canviar_api_key_r","wizard.canviar.api.key","model_wizard_canviar_api_key","res_groups_som_crawlers_manager",1,1,1,1
+"access_wizard_canviar_api_key_rcwd","wizard.canviar.api.key","model_wizard_canviar_api_key","res_groups_som_crawlers_user",1,0,0,0
 "access_wizard_canviar_usuari_r","wizard.canviar.usuari","model_wizard_canviar_usuari","res_groups_som_crawlers_manager",1,1,1,1
 "access_wizard_canviar_usuari_rcwd","wizard.canviar.usuari","model_wizard_canviar_usuari","res_groups_som_crawlers_user",1,0,0,0
 "access_wizard_change_field_value_r","wizard.change.field.value","model_wizard_change_field_value","res_groups_som_crawlers_manager",1,1,1,1

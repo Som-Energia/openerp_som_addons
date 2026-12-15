@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from osv import osv, fields
 from datetime import timedelta, date
 from oorq.oorq import AsyncMode
 from som_polissa.exceptions import exceptions
+from tools.translate import _
 
 
 CHANGE_AUX_VALUES = {
@@ -175,7 +178,7 @@ class WizardChangeToIndexada(osv.osv_memory):
             )
             if res.get("warning", False):
                 polissa.send_signal("undo_modcontractual")
-                raise osv.except_osv("Error", res["warning"])
+                raise osv.except_osv(_("Error"), res["warning"])
             else:
                 wiz.write(
                     {

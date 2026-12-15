@@ -48,6 +48,60 @@ class ConfiguracioTests(testing.OOTestCase):
             self.assertNotIn('old-test-secret', config['log'])
             self.assertNotIn('new-test-secret', config['log'])
 
+    def test_api_key_wizard_updates_selected_configs_without_logging_secrets(self):
+        with Transaction().start(self.database) as txn:
+            config_ids = [
+                self.Data.get_object_reference(txn.cursor, txn.user, 'som_crawlers', xml_id)[1]
+                for xml_id in ('iberdrola_api_conf', 'conquense_api_conf')
+            ]
+            self.Configuracio.write(txn.cursor, txn.user, config_ids, {
+                'api_key': 'old-test-secret',
+            })
+            wizard = self.pool.get('wizard.canviar.api.key')
+            new_key = 'x' * 512
+            wizard_id = wizard.create(txn.cursor, txn.user, {'api_key': new_key})
+            result = wizard.canviar_api_key(
+                txn.cursor, txn.user, [wizard_id], context={'active_ids': config_ids},
+            )
+            self.assertEqual(result, {'type': 'ir.actions.act_window_close'})
+            for config_id in config_ids:
+                config = self.Configuracio.read(
+                    txn.cursor, txn.user, config_id, ['api_key', 'log']
+                )
+                self.assertEqual(config['api_key'], new_key)
+                self.assertIn('API-Key', config['log'])
+                self.assertNotIn('old-test-secret', config['log'])
+                self.assertNotIn(new_key, config['log'])
+
+    def test_api_key_wizard_migration_is_idempotent(self):
+        migration_path = os.path.join(
+            os.path.dirname(__file__), '..', 'migrations', '5.0.25.5.0',
+            'post-0007_ADD_crawler_api_key_wizard.py',
+        )
+        migration = imp.load_source('test_api_key_wizard_migration', migration_path)
+        with Transaction().start(self.database) as txn:
+            config_id = self.Data.get_object_reference(
+                txn.cursor, txn.user, 'som_crawlers', 'iberdrola_api_conf'
+            )[1]
+            self.Configuracio.write(txn.cursor, txn.user, config_id, {'api_key': 'test-key'})
+            # Simulate an existing installation before the wizard was registered.
+            txn.cursor.execute(
+                "DELETE FROM ir_model_data WHERE module = %s AND name = %s",
+                ('som_crawlers', 'model_wizard_canviar_api_key'),
+            )
+            for unused in range(2):
+                migration.up(txn.cursor, '5.0.25.5.0')
+            self.assertEqual(
+                self.Configuracio.read(txn.cursor, txn.user, config_id, ['api_key'])['api_key'],
+                'test-key',
+            )
+            for xml_id in ('model_wizard_canviar_api_key', 'action_wizard_canviar_api_key',
+                           'values_canviar_api_key_form',
+                           'access_wizard_canviar_api_key_r'):
+                self.assertTrue(self.Data.get_object_reference(
+                    txn.cursor, txn.user, 'som_crawlers', xml_id
+                )[1])
+
     def test_new_ide_api_configurations_default_to_production_url(self):
         with Transaction().start(self.database) as txn:
             for portal in ('iberdrola', 'conquense', 'anselmo'):

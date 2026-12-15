@@ -24,6 +24,7 @@ Current verification: `.github/workflows/pull_request_labeler.yml` requires at l
 | Quan necessites crear una branca nova per treballar | git-branch | .agents/skills/git-branch/SKILL.md |
 | Quan necessites fer un commit de codi | git-commit | .agents/skills/git-commit/SKILL.md |
 | Quan necessites crear una Pull Request | git-pr | .agents/skills/git-pr/SKILL.md |
+| Quan l'usuari demana afegir una PR a la issue activa d'intervenció setmanal de l'ERP | erp-intervencio-pr | .agents/skills/erp-intervencio-pr/SKILL.md |
 | Quan un agent ERP ha de treballar en un worktree des d'un pane Herdr mantenint el context multirepo | erp-herdr-worktree | .agents/skills/erp-herdr-worktree/SKILL.md |
 | Abans de la primera execució o validació que necessiti les dependències ERP compartides | erp-workspace-sync | .agents/skills/erp-workspace-sync/SKILL.md |
 | Quan necessites executar tests d'un mòdul OpenERP amb destral | erp-test | .agents/skills/erp-test/SKILL.md |
@@ -64,6 +65,11 @@ Current verification: `.github/workflows/pull_request_labeler.yml` requires at l
 - Abans de crear-la: verificar abast, tests i linting obligatoris segons `AGENTS.md`
 - Crear-la contra `main`, autoassignar-la i afegir com a mínim una etiqueta existent
 - Flags requerits: `--base main --assignee "@me" --label "<label>"`
+
+### erp-intervencio-pr
+- Identifica amb `gh` autenticat la issue oberta de `Som-Energia/erp` (setmana, data i estat) i el bloc del repositori de la PR (capçalera i contingut).
+- Si hi ha dubtes, retorna els candidats sense editar; si la PR ja consta al cos, no la dupliquis.
+- Amb petició explícita, afegeix només l'enllaç seguint el format existent. Verifica que la resta del cos, el títol i l'estat no han canviat. No modifiquis la PR ni el checkout.
 
 ### erp-herdr-worktree
 - Requereix una sessió dins de Herdr (`HERDR_ENV=1`) i un worktree objectiu explícit; no l'infereixis del `cwd` de l'agent, que pot ser el workspace multirepo.
