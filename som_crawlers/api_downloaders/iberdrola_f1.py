@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import base64
+import binascii
 import io
 import logging
 import re
@@ -50,8 +52,9 @@ class Iberdrola_F1(Iberdrola):
                 timeout=self.download_timeout,
             )
             self._check_download_response(response)
-            self._validate_zip(response.content)
-            filtered = self._filter_f1_zip(response.content)
+            content = self._ticket_zip_content(response)
+            self._validate_zip(content)
+            filtered = self._filter_f1_zip(content)
             self._validate_zip(filtered)
             self._save_zip(filtered)
         except NoResultsException:
@@ -62,6 +65,25 @@ class Iberdrola_F1(Iberdrola):
         # Across ERP executions the operator can recover its code from the log.
         self.ticket_code = None
         logger.info('i-DE %s: ticket %s downloaded and filtered', self.name, ticket_code)
+
+    def _ticket_zip_content(self, response):
+        content = response.content
+        # Older responses contain the ZIP directly, regardless of Content-Type.
+        if content.startswith(b'PK') or zipfile.is_zipfile(io.BytesIO(content)):
+            return content
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        encoded = data.get('zipBase64') if isinstance(data, dict) else None
+        if (isinstance(encoded, string_types) and len(encoded) % 4 == 0
+                and re.match(r'\A[A-Za-z0-9+/]+={0,2}\Z', encoded)):
+            try:
+                return base64.b64decode(encoded.encode('ascii'))
+            except (binascii.Error, ValueError):
+                pass
+        raise CrawlingProcessException("i-DE no ha retornat un ZIP binari ni un zipBase64 vàlid")
 
     def _ticket_json(self, response):
         self._check_download_response(response)

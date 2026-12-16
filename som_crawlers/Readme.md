@@ -73,17 +73,19 @@ destinatari. No cal configurar una llista de processos.
 
 El client consulta `API/gmagente/consultaMensajes` amb `empresaDestino` igual
 al codi REE de la companyia de l'usuari que executa la tasca. Manté la finestra
-de recepció i l'opció `Pendientes Descargar` / `Todos`. Un cop completat el
-llistat paginat, recupera cada XML amb `API/gmagente/mensajeXML`, valida que
+de recepció i l'opció `Pendientes Descargar` / `Todos`. Envia
+`mensajesFirmados: "false"` (text) i els filtres opcionals buits: a producció
+el payload curt fallava. Accepta tant l'XML directe observat a producció com
+el camp JSON `xml` documentat. Un cop completat el llistat paginat, recupera
+cada XML amb `API/gmagente/mensajeXML`, amb `ClaveInterna` com a `codMensaje`
+i `FechaRecepcion` en ISO amb separador `T`. Valida que el missatge
 correspongui al llistat i publica el ZIP complet per a l'importador existent.
 Si la consulta torna un missatge fora del filtre o no es pot completar el lot,
 el job falla sense publicar un ZIP parcial. No es demana cap marcatge.
 
-Abans de desplegar-ho, confirmeu amb un lot petit que i-DE respecta
-el filtre i que `ClaveInterna` i `FechaRecepcion` del llistat són els valors
-acceptats per `codMensaje` i `fechaRecepcion` a `mensajeXML`. Compareu els
-entrants del portal amb els resultats d'importació; un recompte inferior
-d'errors no és suficient per validar la cobertura.
+El llistat filtrat i la recuperació de l'XML s'han comprovat amb un C1 real.
+Compareu els entrants del portal amb els resultats d'importació; un recompte
+inferior d'errors no és suficient per validar la cobertura dels altres processos.
 
 ### Interval de dates
 
@@ -103,8 +105,8 @@ pròpia i el seu directori de sortida:
    `{"codigoDescarga": "28282"}`; aquest camp és diferent de `codDescarga`.
 2. `API/gmagente/ConsultarEstadoTicket`, amb `{"codDescarga": "28282"}`, retorna
    `estado: "P"` mentre està pendent i `estado: "F"` quan està preparat.
-3. `ConsultaDescargaAPI`, **sense `API/gmagente`**, rep `codDescarga` i retorna
-   el ZIP complet.
+3. `ConsultaDescargaAPI`, **sense `API/gmagente`**, rep `codDescarga`. El
+   client descodifica el camp JSON `zipBase64` o accepta el ZIP binari anterior.
 4. Es valida el ZIP i se'n genera un altre només amb fitxers `.xml` que
    contenen `F1` al nom, sense distingir majúscules/minúscules. No es comprova
    el contingut XML ni es considera el nom de les carpetes per seleccionar-los.

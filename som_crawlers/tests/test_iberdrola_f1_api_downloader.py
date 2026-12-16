@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import base64
 from datetime import datetime
 import io
 from itertools import product
@@ -454,6 +455,42 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
         self.assertIn('HTTP 500', str(error))
         self.assertNotIn('private-detail', str(error))
         self.assertEqual(self.downloader.ticket_code, '28282')
+
+    def test_downloads_json_base64_zip_and_keeps_only_f1(self):
+        responses = self.ready_responses()
+        responses[-1] = self.response({
+            'zipBase64': base64.b64encode(self.zip_content).decode('ascii'),
+        })
+        self.request_post.side_effect = responses
+
+        self.downloader.download_files()
+
+        with zipfile.ZipFile(self.downloader.target_filename) as archive:
+            self.assertEqual(archive.namelist(), ['messages/0021_F1_001.xml', '0021_f1_004.XML'])
+        self.assertIsNone(self.downloader.ticket_code)
+
+    def test_json_base64_zip_without_f1_completes_ticket_without_publishing(self):
+        content = self.make_zip([('A1.xml', b'<A1/>')])
+        responses = self.ready_responses()
+        responses[-1] = self.response({'zipBase64': base64.b64encode(content).decode('ascii')})
+        self.request_post.side_effect = responses
+
+        self.assert_failure(NoResultsException)
+
+        self.assertIsNone(self.downloader.ticket_code)
+
+    def test_rejects_malformed_zip_json_without_exposing_its_contents(self):
+        for data in ({'mensaje': 'private-detail'}, {'zipBase64': 'private-detail!'},
+                     {'zipBase64': 'AAAA===='}, {'zipBase64': 1234}):
+            self.request_post.side_effect = [self.response({'estado': 'F'}), self.response(data)]
+            self.downloader.ticket_code = '28282'
+
+            error = self.assert_failure(CrawlingProcessException)
+
+            self.assertNotIsInstance(error, NoResultsException)
+            self.assertIn('zipBase64', str(error))
+            self.assertNotIn('private-detail', str(error))
+            self.assertEqual(self.downloader.ticket_code, '28282')
 
     def test_invalid_zip_does_not_publish_or_discard_ticket(self):
         self.request_post.side_effect = self.ready_responses(content=b'PK-invalid')

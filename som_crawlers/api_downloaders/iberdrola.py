@@ -219,19 +219,30 @@ class Iberdrola(BaseApiDownloader):
             'tipoInformacion': (
                 'Pendientes Descargar' if self.config.pending_files_only else 'Todos'
             ),
-            'mensajesFirmados': 'null',
+            'mensajesFirmados': 'false',
+            # i-DE fails on the shorter payload even though these filters are optional.
+            'empresaOrigen': '',
+            'grupoEmpresaOrigen': '',
+            'grupoEmpresaDestino': '',
+            'paso': '',
+            'motivoBaja': '',
+            'codigoSolicitud': '',
+            'secuencialSolicitud': '',
+            'cups': '',
+            'listadoCups': '',
         }
         for suffix, date in (('Desde', start), ('Hasta', end)):
             for field, pattern in (('fecha', '%Y-%m-%d'), ('hora', '%H'),
                                    ('minuto', '%M'), ('segundo', '%S')):
                 payload[field + 'Recepcion' + suffix] = date.strftime(pattern)
+                payload[field + 'Descarga' + suffix] = ''
 
         messages = []
         seen = set()
         for page in range(self.max_pages):
             payload['pagina'] = str(page)
             response = self._post_message('consultaMensajes', dict(payload))
-            listing = self._parse_xml(response.content)
+            listing = self._parse_listing(response)
             has_more = listing.get('HayMas')
             has_messages = listing.get('HayMensajes')
             rows = listing.xpath('*[local-name()="Mensajes"]')
@@ -247,7 +258,10 @@ class Iberdrola(BaseApiDownloader):
                     raise CrawlingProcessException(
                         "i-DE ha retornat un ATR fora del filtre demanat"
                     )
-                key = (self._field(row, 'ClaveInterna'), self._field(row, 'FechaRecepcion'))
+                received_at = self._field(row, 'FechaRecepcion')
+                if received_at[10:11] == ' ':
+                    received_at = received_at[:10] + 'T' + received_at[11:]
+                key = (self._field(row, 'ClaveInterna'), received_at)
                 if not all(key) or key in seen:
                     raise CrawlingProcessException(
                         "Identificador ATR absent o repetit a consultaMensajes"
@@ -257,6 +271,22 @@ class Iberdrola(BaseApiDownloader):
             if has_more == 'N':
                 return messages
         raise CrawlingProcessException("S'ha superat el límit de pàgines ATR d'i-DE")
+
+    def _parse_listing(self, response):
+        content = response.content
+        # Production returns raw XML even with Content-Type: application/json.
+        if content.lstrip().startswith(b'{'):
+            try:
+                data = response.json()
+            except ValueError:
+                data = None
+            xml = data.get('xml') if isinstance(data, dict) else None
+            if not isinstance(xml, string_types) or not xml.strip():
+                raise CrawlingProcessException(
+                    "i-DE no ha retornat el llistat XML a consultaMensajes"
+                )
+            content = self._encode_xml(xml)
+        return self._parse_xml(content)
 
     def _download_message(self, key, header):
         response = self._post_message('mensajeXML', {
@@ -271,17 +301,21 @@ class Iberdrola(BaseApiDownloader):
         if not isinstance(message, string_types) or not message.strip():
             raise CrawlingProcessException("i-DE no ha retornat el contingut del missatge ATR")
 
-        # JSON already decoded the text; preserve the encoding declared by the ATR.
-        declaration = re.match(
-            u'^\ufeff?<\\?xml\\s+[^?]*\\bencoding\\s*=\\s*[\'\"]([^\'\"]+)', message,
-        )
-        try:
-            content = message.encode(declaration.group(1) if declaration else 'utf-8')
-        except (LookupError, UnicodeError):
-            content = None
-        if content is None or self._read_header(self._parse_xml(content)) != header:
+        content = self._encode_xml(message)
+        if self._read_header(self._parse_xml(content)) != header:
             raise CrawlingProcessException("L'XML ATR no correspon al missatge demanat a i-DE")
         return content
+
+    def _encode_xml(self, text):
+        # JSON already decoded the text; preserve the declared XML encoding.
+        declaration = re.match(
+            u'^\ufeff?<\\?xml\\s+[^?]*\\bencoding\\s*=\\s*[\'\"]([^\'\"]+)', text,
+        )
+        try:
+            return text.encode(declaration.group(1) if declaration else 'utf-8')
+        except (LookupError, UnicodeError):
+            pass
+        raise CrawlingProcessException("Codificació XML no vàlida a la resposta d'i-DE")
 
     def _check_download_response(self, response):
         if response.status_code in (401, 403):

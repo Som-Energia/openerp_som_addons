@@ -3,6 +3,7 @@ from __future__ import absolute_import
 
 from datetime import datetime
 import io
+import json
 import zipfile
 
 import mock
@@ -64,7 +65,14 @@ class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
 
         payload = {
             'empresaDestino': '0123', 'proceso': 'C1', 'grupoProceso': 'S',
-            'tipoInformacion': 'Pendientes Descargar', 'mensajesFirmados': 'null',
+            'tipoInformacion': 'Pendientes Descargar', 'mensajesFirmados': 'false',
+            'empresaOrigen': '', 'grupoEmpresaOrigen': '', 'grupoEmpresaDestino': '',
+            'paso': '', 'motivoBaja': '', 'codigoSolicitud': '', 'secuencialSolicitud': '',
+            'cups': '', 'listadoCups': '',
+            'fechaDescargaDesde': '', 'horaDescargaDesde': '',
+            'minutoDescargaDesde': '', 'segundoDescargaDesde': '',
+            'fechaDescargaHasta': '', 'horaDescargaHasta': '',
+            'minutoDescargaHasta': '', 'segundoDescargaHasta': '',
             'fechaRecepcionDesde': '2026-12-01', 'horaRecepcionDesde': '07',
             'minutoRecepcionDesde': '08', 'segundoRecepcionDesde': '09',
             'fechaRecepcionHasta': '2026-12-02', 'horaRecepcionHasta': '10',
@@ -74,10 +82,10 @@ class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
             mock.call('API/gmagente/consultaMensajes', dict(payload, pagina='0')),
             mock.call('API/gmagente/consultaMensajes', dict(payload, pagina='1')),
             mock.call('API/gmagente/mensajeXML', {
-                'codMensaje': '101', 'fechaRecepcion': '2026-12-01 10:11:12',
+                'codMensaje': '101', 'fechaRecepcion': '2026-12-01T10:11:12',
             }),
             mock.call('API/gmagente/mensajeXML', {
-                'codMensaje': '102', 'fechaRecepcion': '2026-12-01 10:11:12',
+                'codMensaje': '102', 'fechaRecepcion': '2026-12-01T10:11:12',
             }),
         ])
         self.assertEqual(self.save_zip.call_count, 1)
@@ -86,6 +94,22 @@ class IberdrolaAtrApiDownloaderTests(testing.OOTestCase):
             self.assertEqual(archive.namelist(), ['C1_000001.xml', 'C1_000002.xml'])
             self.assertEqual(archive.read('C1_000001.xml'), first_content)
             self.assertEqual(archive.read('C1_000002.xml'), second_content)
+
+    def test_accepts_the_documented_json_wrapped_listing(self):
+        listing = self._listing('101')
+        xml = listing.content.decode('utf-8').replace('2026-12-01 10:11:12', '2026-12-01T10:11:12')
+        listing.content = json.dumps({'xml': xml}).encode('utf-8')
+        listing.json.return_value = {'xml': xml}
+        detail, content = self._detail('02')
+        self.post.side_effect = [listing, detail]
+
+        self.downloader.download_files()
+
+        self.assertEqual(self.post.call_args, mock.call('API/gmagente/mensajeXML', {
+            'codMensaje': '101', 'fechaRecepcion': '2026-12-01T10:11:12',
+        }))
+        with zipfile.ZipFile(io.BytesIO(self.save_zip.call_args[0][0])) as archive:
+            self.assertEqual(archive.read('C1_000001.xml'), content)
 
     def test_download_accepts_the_administration_sender_in_a1_01(self):
         self.downloader.process = 'A1'
