@@ -23,6 +23,7 @@
     "update_xml": [
         "security/som_webforms_helpers_security.xml",
         "security/ir.model.access.csv",
+        "views/product_pricelist_view.xml",
         "views/som_annual_coefficient_view.xml",
         "views/som_annual_consumption_estimate_view.xml",
         "views/som_last_month_average_price_view.xml",
