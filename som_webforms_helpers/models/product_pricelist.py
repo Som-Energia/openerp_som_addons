@@ -12,7 +12,7 @@ class ProductPricelist(osv.osv):
         "pricelist_type": fields.char("Pricelist type", size=64),
         "geozone": fields.selection([
             ("PENINSULA", u"Península"),
-            ("BALEARS", "Balears"),
+            ("BALEARES", "Balears"),
             ("CANARIAS", u"Canàries"),
         ], "Geographical zone"),
     }

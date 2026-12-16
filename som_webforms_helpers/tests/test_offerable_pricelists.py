@@ -83,7 +83,7 @@ class OfferablePricelistsTests(testing.OOTestCase):
             tariffs = tariff_obj.search(cursor, uid, [("name", "in", ["2.0TD", "3.0TD"])])
             self.assertGreaterEqual(len(tariffs), 2)
             ids = []
-            for zone in ("BALEARS", "CANARIAS"):
+            for zone in ("BALEARES", "CANARIAS"):
                 pid = self._create_pricelist(cursor, uid, zone, tariff_ids=tariffs[:2])
                 self.pricelist_obj.write(cursor, uid, [pid], {"geozone": zone})
                 for lang, name in (("ca_ES", "Catala"), ("es_ES", "Castellano"),
@@ -93,7 +93,7 @@ class OfferablePricelistsTests(testing.OOTestCase):
                 ids.append(pid)
             result = self.model.get_offerable_pricelists_www(cursor, uid)
             by_id = dict((item["id"], item) for item in result)
-            for pid, zone in zip(ids, ("BALEARS", "CANARIAS")):
+            for pid, zone in zip(ids, ("BALEARES", "CANARIAS")):
                 first = self.pricelist_obj.browse(cursor, uid, pid).tarifes_atr_compatibles[0]
                 self.assertEqual(by_id[pid]["geozone"], zone)
                 self.assertEqual(by_id[pid]["access_tariff"], first.name)
