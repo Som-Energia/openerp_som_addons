@@ -17,3 +17,4 @@ from .tests_switching_telefon import *
 from .tests_r101_attention import *
 from .tests_r104_comments import *
 from .tests_rejection_ownership import *
+from .tests_m103_notifications import *

@@ -66,6 +66,29 @@ class GiscedataSwitchingM1_01(osv.osv):
 GiscedataSwitchingM1_01()
 
 
+class GiscedataSwitchingM1_03(osv.osv):
+
+    _name = "giscedata.switching.m1.03"
+    _inherit = "giscedata.switching.m1.03"
+
+    def is_notification_supported(self, cursor, uid, step_id, context=None):
+        if isinstance(step_id, (list, tuple)):
+            step_id = step_id[0]
+        step = self.browse(cursor, uid, step_id, context=context)
+        supported_reasons = ("01", "08", "09", "10", "11")
+        return (
+            step.sw_id.whereiam == "comer"
+            and bool(step.incidencia_ids)
+            and all(
+                incident.motiu_incidencia in supported_reasons
+                for incident in step.incidencia_ids
+            )
+        )
+
+
+GiscedataSwitchingM1_03()
+
+
 class GiscedataSwitchingM1_05(osv.osv):
     """Classe per gestionar el canvi de comercialitzador"""
 
