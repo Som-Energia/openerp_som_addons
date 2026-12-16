@@ -38,23 +38,7 @@ and `HC_BIN_PATH` (App).
 
 1. State the explicit absolute path of the target worktree and, if it must be
    created, its branch name.
-2. Before creating a new worktree, synchronize shared dependencies from the
-   primary checkout using `erp-workspace-sync`:
-
-   ```bash
-   /absolute/path/to/openerp_som_addons/scripts/sync-workspace-repositories.sh
-   ```
-
-   Pass an explicit one-off exception when the development needs one, for
-   example `--branch erp=developer`. The script must finish successfully before
-   the worktree is created; it refuses dirty, absent, or divergent dependencies.
-   `--persist` at this point writes the primary checkout's local override, not
-   the new worktree's. To persist the exception in the new worktree, run its
-   own `scripts/sync-workspace-repositories.sh --branch erp=developer --persist`
-   after creation. Skip synchronization for documentation/CI/skill metadata
-   changes that do not need the ERP environment, per repository policy. It is
-   also not required for `open`, which must not change shared repositories.
-3. Before editing or running tests, use one command from the directory
+2. Before editing or running tests, use one command from the directory
    containing this `SKILL.md`:
 
    ```bash
@@ -79,7 +63,7 @@ and `HC_BIN_PATH` (App).
    companion. App checks the foreground cwd, not the stale launch directory.
    For a new App split the caller tab must be shown; focus is restored after
    splitting. No other tab is selected implicitly.
-4. **TUI:** If no matching companion exists, the helper may retarget exactly one
+3. **TUI:** If no matching companion exists, the helper may retarget exactly one
    same-tab pane labeled `worktree · ...` rather than creating a split. It only
    retargets a pane when Herdr reports a single foreground process that is the
    pane shell itself (`sh`, `bash`, `zsh`, or `fish`). The helper never changes
@@ -94,10 +78,13 @@ and `HC_BIN_PATH` (App).
    group is an idle shell. Resolve that companion explicitly before retrying.
    Multiple matching/labeled companions are also rejected as ambiguous. Do not
    close, kill, or restart user terminals to work around an error.
-5. Use the companion for explicit commands such as inspecting `git diff` or
+4. Use the companion for explicit commands such as inspecting `git diff` or
    running approved tests. Do not start tests, redirect shared addon links, or
-   mutate shared ERP state merely by creating the pane.
-6. Report the selected worktree and companion-pane result in the handoff.
+   mutate shared ERP state merely by creating the pane. Neither `create` nor
+   `open` requires a sync. If the task needs shared ERP dependencies, run
+   [`erp-workspace-sync`](../erp-workspace-sync/SKILL.md) from the selected
+   worktree before the first execution or validation that uses them.
+5. Report the selected worktree and companion-pane result in the handoff.
 
 ## Regression tests
 

@@ -14,6 +14,7 @@ import zipfile
 import shutil
 from gridfs.errors import CorruptGridFile, NoFile
 from som_crawlers.api_downloaders import get_instance_from_api_module
+from som_crawlers.api_downloaders.iberdrola import Iberdrola
 
 # Class Task Step that describes the module and the task step fields
 
@@ -94,7 +95,7 @@ class SomCrawlersTaskStep(osv.osv):
         return attachment_id
 
     def get_directory_name(self, cursor, uid, config_obj, task_step_params):
-        name = config_obj.name
+        name = task_step_params.get("api_portal", config_obj.name)
         if "process" in task_step_params:
             name += "_" + task_step_params["process"]
         return name
@@ -789,10 +790,14 @@ class SomCrawlersTaskStep(osv.osv):
         )
         api_downloader_instance = get_instance_from_api_module(
             config_obj,
-            config_obj.name,
+            task_step_params.get("api_portal", config_obj.name),
             process,
             retailer_cdos=retailer_cdos,
         )
+        if (isinstance(api_downloader_instance, Iberdrola)
+                and api_downloader_instance.uses_destination_filter()):
+            user = self.pool.get('res.users').browse(cursor, uid, uid, context=context)
+            api_downloader_instance.destination = user.company_id.partner_id.ref
         api_downloader_instance.start()
 
         output_path = self.get_output_path(cursor, uid)

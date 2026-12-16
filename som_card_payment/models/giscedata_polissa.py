@@ -67,6 +67,7 @@ class GiscedataPolissa(osv.osv):
             cursor, uid, context=context
         )
         current_card = polissa.creditcard
+        previous_card_id = current_card.id if current_card else False
         equivalent_card = bool(
             current_card
             and current_card.active
@@ -123,6 +124,19 @@ class GiscedataPolissa(osv.osv):
             end_date,
             context=context,
         )
+        if previous_card_id and previous_card_id != card_result["id"]:
+            lookup_context = context.copy()
+            lookup_context["active_test"] = False
+            # Check all contracts, including those hidden by the caller's rules.
+            shared_card = self.search(
+                cursor, 1,
+                [("creditcard", "=", previous_card_id), ("id", "!=", polissa_id)],
+                limit=1, context=lookup_context,
+            )
+            if not shared_card:
+                self.pool.get("res.partner.creditcard").write(
+                    cursor, uid, [previous_card_id], {"active": False}, context=context
+                )
         invoices = self.pool.get(
             "giscedata.facturacio.factura"
         ).migrate_recurring_card_invoices(

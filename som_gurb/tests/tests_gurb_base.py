@@ -1,3 +1,5 @@
+from __future__ import absolute_import
+
 from destral import testing
 from destral.transaction import Transaction
 
@@ -8,6 +10,24 @@ class TestsGurbBase(testing.OOTestCase):
         self.txn = Transaction().start(self.database)
         self.cursor = self.txn.cursor
         self.uid = self.txn.user
+
+        account_o = self.openerp.pool.get("poweremail.core_accounts")
+        template_o = self.openerp.pool.get("poweremail.templates")
+        imd_o = self.openerp.pool.get("ir.model.data")
+        self.mail_account_id = account_o.create(self.cursor, self.uid, {
+            "name": "GURB test account",
+            "email_id": "gurb@example.invalid",
+            "smtpserver": "localhost",
+            "smtpport": 1025,
+            "company": "yes",
+        })
+        self.deactivation_template_id = imd_o.get_object_reference(
+            self.cursor, self.uid, "som_gurb", "email_gurb_deactivation"
+        )[1]
+        template_o.write(self.cursor, self.uid, self.deactivation_template_id, {
+            "enforce_from_account": self.mail_account_id,
+            "save_to_drafts": True,
+        })
 
     def tearDown(self):
         self.txn.stop()

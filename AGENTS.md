@@ -42,6 +42,7 @@ Les skills següents estan disponibles al projecte i s'han d'utilitzar quan corr
 - Before making edits, stop and get an explicit decision on whether to use the active checkout or a worktree. This applies even when the selected worktree already exists.
 - Before creating any worktree, stop and get explicit approval. Fetch `origin` first and create a new worktree branch from the current `origin/main`, never from a potentially stale local `main`.
 - Quan s'hagi seleccionat un worktree amb nom en un pane Herdr TUI (`HERDR_ENV=1`) o Herdr App (`HC_TERMINAL_ID`), abans d'editar o executar tests useu el wrapper `create` o `open` de la skill `erp-herdr-worktree`; crear o obrir directament amb `git worktree` no n'és una alternativa.
+- En un thread de BB, abans d'editar en un worktree seleccionat, comprova amb `bb thread show "$BB_THREAD_ID" --json` que el `environment.path` del thread és aquell worktree. Si és diferent, un `cd` o una ruta absoluta no canvien l'entorn de BB: associa el thread al directori existent amb l'eina `update_environment_directory` de la sessió, acaba el torn després d'un canvi reeixit i continua al següent. Si l'eina no està disponible o el canvi falla, atura't i demana a l'usuari que obri el thread en aquell entorn; no editis en un altre directori silenciosament. Si el thread ja està associat al worktree seleccionat, no cal canviar-lo.
 - En presentar l'elecció entre el checkout actiu i un worktree nou, indiqueu explícitament que escollir un worktree nou autoritza el `fetch` i la creació necessaris i que no s'ha de demanar una segona confirmació per la mateixa decisió.
 
 **Main branch policy:** No facis commits directament a `main`: treballa sempre en una branca separada —també pots fer-ho en un worktree— i integra els canvis mitjançant una PR.
@@ -51,7 +52,7 @@ Les skills següents estan disponibles al projecte i s'han d'utilitzar quan corr
 | `git-commit` | Fer commit | Veure [.agents/skills/git-commit/SKILL.md](.agents/skills/git-commit/SKILL.md) |
 | `git-pr` | Crear PR | Veure [.agents/skills/git-pr/SKILL.md](.agents/skills/git-pr/SKILL.md) |
 | `erp-herdr-worktree` | Treballar en un worktree ERP des d'un pane Herdr mantenint l'agent al workspace multirepo | Veure [.agents/skills/erp-herdr-worktree/SKILL.md](.agents/skills/erp-herdr-worktree/SKILL.md) |
-| `erp-workspace-sync` | Sincronitzar dependències compartides amb les refs de CI abans d'una branca o worktree nou | Veure [.agents/skills/erp-workspace-sync/SKILL.md](.agents/skills/erp-workspace-sync/SKILL.md) |
+| `erp-workspace-sync` | Preparar les dependències compartides abans de la primera execució o validació que les necessiti | Veure [.agents/skills/erp-workspace-sync/SKILL.md](.agents/skills/erp-workspace-sync/SKILL.md) |
 
 ### Current PR Policy
 
@@ -61,12 +62,13 @@ Currently, `.github/workflows/pull_request_labeler.yml` requires each PR to have
 
 ### Sincronització del workspace
 
-Abans de crear una branca de funcionalitat o un worktree nou, executa la skill
-`erp-workspace-sync`. El perfil versionat replica les dependències de CI i
-situa `erp` a `rolling_erp01` per defecte. Una excepció es declara de manera
-explícita amb `--branch <repo>=<branca>`; no canviïs repositoris germans a mà.
-No s'aplica a branques exclusivament de documentació, CI o metadades que no
-requereixin l'entorn ERP. El script refusa dependències amb canvis locals i no
+Crear o obrir una branca o un worktree no requereix sincronitzar les
+dependències. Executa la skill `erp-workspace-sync` des del checkout o
+worktree seleccionat abans de la primera execució o validació que necessiti
+l'entorn ERP compartit. Omet-la en tasques que no en depenguin. El perfil
+versionat replica les dependències de CI i situa `erp` a `rolling_erp01` per
+defecte. Declara les excepcions amb `--branch <repo>=<branca>`; no canviïs
+repositoris germans a mà. El script refusa dependències amb canvis locals i no
 descarta mai estat local.
 
 ### Noms de branca
@@ -96,6 +98,12 @@ Exemple: `IMP_invoice_payment_type_views`.
 
 Qualsevol canvi de model o fitxer XML, incloses les vistes, requereix llegir la skill `erp-migration` abans d'editar i avaluar si cal un script de migració. No és obligatori crear una migració quan la PR parteix d'un mòdul nou, perquè no hi ha instal·lacions existents que actualitzar.
 
+### Intervencions setmanals
+
+| Skill | Quan usar | Com usar |
+|-------|-----------|----------|
+| `erp-intervencio-pr` | Afegir una PR a la issue activa d'intervenció setmanal | Veure [.agents/skills/erp-intervencio-pr/SKILL.md](.agents/skills/erp-intervencio-pr/SKILL.md) |
+
 ### Sentry
 
 | Skill | Quan usar | Com usar |
@@ -115,13 +123,13 @@ Qualsevol canvi de model o fitxer XML, incloses les vistes, requereix llegir la 
 | `pr-token-cost-logger` | Calcular o publicar mètriques verificades de tokens i costos d'IA d'una PR | Veure [.agents/skills/pr-token-cost-logger/SKILL.md](.agents/skills/pr-token-cost-logger/SKILL.md) |
 
 **Requisits de l'entorn de tests:**
-1. Inicieu els serveis necessaris de PostgreSQL, MongoDB i Redis:
-   ```bash
-   REPO_ROOT="$(git rev-parse --show-toplevel)"
-   docker compose -f "$REPO_ROOT/docker-compose.yaml" up -d
-   ```
-   Inicieu sempre els tres serveis abans d'executar tests.
-2. Virtualenv activat — nom habitual: `erp` (`pyenv activate erp` o `workon erp`)
+1. Inicieu PostgreSQL, MongoDB i Redis amb `scripts/start-local-services.sh`.
+   El helper reutilitza el projecte Compose del checkout principal des de qualsevol
+   worktree i espera que els tres serveis responguin. Vegeu
+   [validació local](docs/guides/local-validation.md).
+2. Virtualenv activat — nom habitual: `erp` (`pyenv activate erp` o `workon erp`).
+   En un entorn nou, executeu `scripts/setup-local-validation.sh`; el setup
+   comprova les eines i els imports (vegeu la guia anterior).
 
 ### Tests en worktrees
 
@@ -130,8 +138,7 @@ Useu obligatòriament `scripts/run-tests-worktree.sh` des de qualsevol worktree.
 Indiqueu explícitament cada addon que el test ha de redirigir. El wrapper valida els addons, adquireix un únic lock global entre worktrees i el manté durant la captura, la redirecció, tota l'execució de Destral i la restauració. El lock només serialitza processos que usen aquest wrapper: cap eina ha de modificar manualment els symlinks compartits. `--no-requirements` continua sent la ruta recomanada:
 
 ```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-docker compose -f "$REPO_ROOT/docker-compose.yaml" up -d
+scripts/start-local-services.sh
 PYENV_VERSION=erp scripts/run-tests-worktree.sh \
     --addon <module> -- <database> --no-requirements -m <module>
 ```

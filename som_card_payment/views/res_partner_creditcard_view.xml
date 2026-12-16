@@ -7,7 +7,7 @@
             <field name="type">tree</field>
             <field name="arch" type="xml">
                 <tree string="Targetes" editable="bottom">
-                    <field name="active"/>
+                    <field name="active" select="1"/>
                     <field name="partner_id"/>
                     <field name="masked_number"/>
                     <field name="expiry_date"/>
@@ -42,6 +42,7 @@
             <field name="view_type">form</field>
             <field name="view_mode">tree,form</field>
             <field name="view_id" ref="view_res_partner_creditcard_tree"/>
+            <field name="context">{'active_test': False}</field>
         </record>
 
         <menuitem

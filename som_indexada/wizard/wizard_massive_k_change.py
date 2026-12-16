@@ -1,9 +1,14 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import, unicode_literals
+
 from osv import osv, fields
-from StringIO import StringIO
-from datetime import timedelta, date
+from six import PY2, text_type
+from six.moves import cStringIO as StringIO
+from datetime import date, datetime
+from tools.translate import _
 import csv
 import base64
+import math
 
 
 class WizardMassiveKChange(osv.osv_memory):
@@ -51,11 +56,23 @@ class WizardMassiveKChange(osv.osv_memory):
         wiz_og = self.browse(cursor, uid, ids[0], context=context)
         polissa_obj = self.pool.get("giscedata.polissa")
         sw_obj = self.pool.get("giscedata.switching")
-        ir_model_data = self.pool.get("ir.model.data")
+        try:
+            data_activacio = datetime.strptime(wiz_og.activation_date, "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            raise osv.except_osv(
+                _("Data incorrecta"), _("Cal indicar una data d'activació vàlida.")
+            )
+        if data_activacio < date.today():
+            raise osv.except_osv(
+                _("Data incorrecta"), _("La data d'activació no pot ser anterior a avui.")
+            )
 
         failed_polisses = []
         inexistent_polisses = []
-        csv_file = StringIO(base64.b64decode(wiz_og.csv_file))
+        csv_content = base64.b64decode(wiz_og.csv_file)
+        if not PY2:
+            csv_content = csv_content.decode('utf-8-sig')
+        csv_file = StringIO(csv_content)
         item_list, result = self._get_result_from_csv(csv_file)
 
         if result:
@@ -65,6 +82,8 @@ class WizardMassiveKChange(osv.osv_memory):
                     inexistent_polisses.append(polissa_name)
                     continue
                 polissa = polissa_obj.browse(cursor, uid, polissa_id)[0]
+                savepoint = 'som_massive_k_change'
+                cursor.savepoint(savepoint)
                 try:
                     # Validations before creating new modcon
                     if polissa.state != "activa":
@@ -74,6 +93,12 @@ class WizardMassiveKChange(osv.osv_memory):
                     if prev_modcon.state == "pendent":
                         failed_polisses.append(polissa.name)
                         continue
+                    if str(data_activacio) <= polissa.modcontractual_activa.data_inici:
+                        raise osv.except_osv(
+                            _("Data incorrecta"),
+                            _("La data d'activació ha de ser posterior a l'inici de la "
+                              "modificació contractual activa per crear-ne una de nova.")
+                        )
                     res = sw_obj.search(
                         cursor,
                         uid,
@@ -87,130 +112,151 @@ class WizardMassiveKChange(osv.osv_memory):
                         failed_polisses.append(polissa.name)
                         continue
                     # Create new modcon
-                    if wiz_og.pending_modcon:
-                        data_activacio = date.today() + timedelta(days=1)
-                    else:
-                        data_activacio = date.today()
                     vals_mod = result[polissa.name]
-                    if wiz_og.update_pricelist:
-                        if (
-                            polissa.cups.id_municipi.subsistema_id.code in
-                            ['TF', 'PA', 'LG', 'HI', 'GC', 'FL', 'TG']
-                        ):
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_canaries_non_standard_2024"
-                            )[1]
-                        elif polissa.cups.id_municipi.subsistema_id.code in ['IF', 'MM', 'SB']:
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_balears_non_standard_2024"
-                            )[1]
-                        else:
-                            pricelist_id = ir_model_data.get_object_reference(
-                                cursor, uid, "som_indexada",
-                                "pricelist_indexada_empresa_peninsula_non_standard_2024"
-                            )[1]
-                        vals_mod['llista_preu'] = pricelist_id
                     polissa.send_signal("modcontractual")
                     polissa_obj.write(cursor, uid, polissa_id[0], vals_mod, context=context)
                     wz_crear_mc_obj = self.pool.get("giscedata.polissa.crear.contracte")
                     ctx = {"active_id": polissa_id[0]}
-                    if wiz_og.modcon_actual:
-                        params = {
-                            "duracio": "actual",
-                        }
-                    else:
-                        params = {
-                            "duracio": "nou",
-                            "accio": "nou",
-                        }
+                    params = {
+                        "duracio": "nou",
+                        "accio": "nou",
+                    }
                     wiz_id = wz_crear_mc_obj.create(cursor, uid, params, context=ctx)
                     wiz = wz_crear_mc_obj.browse(cursor, uid, [wiz_id])[0]
                     res = wz_crear_mc_obj.onchange_duracio(
                         cursor, uid, [wiz.id], str(data_activacio), wiz.duracio, context=ctx
                     )
-                    if wiz_og.modcon_actual:
-                        wiz.write(
-                            {
-                                "data_inici": str(data_activacio),
-                                "data_final": str(data_activacio + timedelta(days=364)),
-                            }
-                        )
-                        wiz.action_crear_contracte()
-                    else:
-                        if res.get("warning", False):
-                            polissa.send_signal("undo_modcontractual")
-                            raise osv.except_osv("Error", res["warning"])
-                        else:
-                            wiz.write(
-                                {
-                                    "data_inici": str(data_activacio),
-                                    "data_final": str(data_activacio + timedelta(days=364)),
-                                }
-                            )
-                            wiz.action_crear_contracte()
-                except Exception:
-                    polissa.send_signal("undo_modcontractual")
-                    failed_polisses.append(polissa.name)
+                    if res.get("warning"):
+                        raise osv.except_osv(_("Error"), res["warning"])
+                    wiz.write({
+                        "data_inici": str(data_activacio),
+                        "data_final": res["value"]["data_final"],
+                    })
+                    wiz.action_crear_contracte()
+                except Exception as error:
+                    cursor.rollback(savepoint)
+                    failed_polisses.append("{}: {}".format(polissa.name, text_type(error)))
+                finally:
+                    cursor.release(savepoint)
 
         info = ""
 
         if inexistent_polisses:
-            info = "Les pòlisses següents no existeixen: {}".format(str(inexistent_polisses))
+            info = _("Les pòlisses següents no existeixen: {}").format(
+                ", ".join(inexistent_polisses)
+            )
         if failed_polisses:
-            info += "\nLes pòlisses següents han fallat: {}".format(str(failed_polisses))
+            info += _("\nLes pòlisses següents han fallat:\n{}").format(
+                "\n".join(failed_polisses)
+            )
         if not inexistent_polisses and not failed_polisses:
-            info = "Procés acabat correctament!"
+            info = _("Procés acabat correctament!")
 
         wiz_og.write({"state": "end", "info": info})
 
         return True
 
+    def _get_k_versions_from_csv(self, content, context=None):
+        """Parse a campaign CSV. Both F columns are stored unchanged in EUR/MWh."""
+        try:
+            text = content.decode('utf-8-sig')
+            delimiter = ';' if ';' in text.splitlines()[0] else ','
+            reader = csv.reader(
+                StringIO(text.encode('utf-8') if PY2 else text),
+                delimiter=str(delimiter), strict=True
+            )
+            header = next(reader)
+            header = [value.strip() for value in header]
+            if len(header) != 3 or header[1:] != ['F_actual', 'F_nova']:
+                raise ValueError()
+        except (UnicodeError, csv.Error, StopIteration, IndexError, ValueError):
+            raise osv.except_osv(
+                _("CSV incorrecte"),
+                _("Cal una capçalera Contracte,F_actual,F_nova i un fitxer UTF-8. "
+                  "Les F s'han d'indicar en €/MWh.")
+            )
+        rows = []
+        seen = set()
+        try:
+            for row in reader:
+                line = reader.line_num
+                values = [value.decode('utf-8').strip() if PY2 else value.strip()
+                          for value in row]
+                if not any(values):
+                    continue
+                if len(values) != 3 or not values[0] or values[0] in seen:
+                    raise ValueError(
+                        _("Línia {}: identificador buit, repetit o columnes incorrectes.")
+                        .format(line)
+                    )
+                try:
+                    factors = [float(value.replace(',', '.')) for value in values[1:]]
+                    if any(math.isnan(value) or math.isinf(value) for value in factors):
+                        raise ValueError()
+                except ValueError:
+                    raise ValueError(
+                        _("Línia {}: F_actual i F_nova han de ser nombres finits en €/MWh.").format(
+                            line)
+                    )
+                seen.add(values[0])
+                rows.append({
+                    'identifier': values[0], 'k_old': factors[0], 'k_new': factors[1],
+                })
+        except (UnicodeError, csv.Error, ValueError) as error:
+            raise osv.except_osv(_("CSV incorrecte"), text_type(error))
+        if not rows:
+            raise osv.except_osv(
+                _("CSV incorrecte"), _("El CSV no conté registres per importar.")
+            )
+        return rows
+
     def import_k_from_csv(self, cursor, uid, ids, context=None):
-        if context is None:
-            context = {}
+        context = dict(context or {})
         wiz_og = self.browse(cursor, uid, ids[0], context=context)
         polissa_obj = self.pool.get("giscedata.polissa")
         res_partner_obj = self.pool.get("res.partner")
-        som_polissa_k_change_obj = self.pool.get("som.polissa.k.change")
+        k_change_obj = self.pool.get("som.polissa.k.change")
+        rows = self._get_k_versions_from_csv(
+            base64.b64decode(wiz_og.csv_file), context=context
+        )
 
-        ids = som_polissa_k_change_obj.search(cursor, uid, [])
-        som_polissa_k_change_obj.unlink(cursor, uid, ids)
+        # Resolve every identifier before replacing any existing campaign data.
+        records = []
+        for row in rows:
+            identifier = row['identifier']
+            partner_ids = res_partner_obj.search(cursor, uid, [('vat', '=', identifier)])
+            polissa_ids = polissa_obj.search(cursor, uid, [('name', '=', identifier)])
+            if len(partner_ids) + len(polissa_ids) != 1:
+                raise osv.except_osv(
+                    _("CSV incorrecte"),
+                    _("L'identificador {} no existeix o correspon a més d'un registre.")
+                    .format(identifier)
+                )
+            values = {'k_old': row['k_old'], 'k_new': row['k_new']}
+            if polissa_ids:
+                values['polissa_id'] = polissa_ids[0]
+            else:
+                values['partner_id'] = partner_ids[0]
+            records.append(values)
 
-        csv_file = StringIO(base64.b64decode(wiz_og.csv_file))
-        item_list, result = self._get_result_from_csv(csv_file)
-        inexistent_polisses = []
-        count_loaded = 0
-
-        if result:
-            for value in item_list:
-                partner_id = res_partner_obj.search(cursor, uid, [("vat", "=", value)])
-                polissa_id = polissa_obj.search(cursor, uid, [("name", "=", value)])
-                if not polissa_id and not partner_id:
-                    inexistent_polisses.append(value)
-                    continue
-                data = result[value]
-                dict_create = {
-                    'k_old': float(data['F_actual'].replace(',', '.')),
-                    'k_new': float(data['F_nova'].replace(',', '.')),
-                }
-                if polissa_id:
-                    dict_create['polissa_id'] = polissa_id[0],
-                if partner_id:
-                    dict_create['partner_id'] = partner_id[0],
-                som_polissa_k_change_obj.create(cursor, uid, dict_create)
-                count_loaded += 1
-
-        som_polissa_k_change_obj.calculate_multipunt_values(cursor, uid, context=context)
-
-        info = ""
-        if inexistent_polisses:
-            info = "Les pòlisses següents no existeixen: {}".format(str(inexistent_polisses))
-        if not inexistent_polisses:
-            info = "S'han carregat {} registres correctament!".format(str(count_loaded))
-
-        wiz_og.write({"state": "end", "info": info})
+        savepoint = 'som_import_k_versions'
+        cursor.savepoint(savepoint)
+        try:
+            old_ids = k_change_obj.search(cursor, uid, [])
+            k_change_obj.unlink(cursor, uid, old_ids)
+            for values in records:
+                k_change_obj.create(cursor, uid, values)
+            k_change_obj.calculate_multipunt_values(cursor, uid, context=dict(context))
+            wiz_og.write({
+                'state': 'end',
+                'info': _("S'han carregat {} registres correctament! "
+                          "F en €/MWh.").format(len(records)),
+            })
+        except Exception:
+            cursor.rollback(savepoint)
+            raise
+        finally:
+            cursor.release(savepoint)
         return True
 
     _columns = {
@@ -231,17 +277,17 @@ class WizardMassiveKChange(osv.osv_memory):
             "Process type",
             required=True,
         ),
-        "pending_modcon": fields.boolean("Modcon pendent"),
-        "update_pricelist": fields.boolean("Actualitzar llista de preus"),
-        "modcon_actual": fields.boolean("Utilitza la modcon Actual"),
+        "activation_date": fields.date(
+            "Data d'activació", required=True,
+            help="Data d'inici de la nova modificació contractual. "
+                 "Pot ser avui o una data futura, com l'1 de gener."
+        ),
     }
 
     _defaults = {
         "state": lambda *a: "init",
         "process_type": _default_process_type,
-        "pending_modcon": lambda *a: False,
-        "update_pricelist": lambda *a: False,
-        "modcon_actual": lambda *a: False,
+        "activation_date": lambda *a: date.today().strftime("%Y-%m-%d"),
     }
 
 
