@@ -16,7 +16,7 @@ Conté la configuració d'una tasca
 
 ## API d'i-DE: configuració de l'accés
 
-Cada portal té la seva configuració API i fa servir les seves credencials:
+Cada portal té la seva configuració API:
 
 | Distribuïdora | Codi `Portal` / `codPortal` | Configuració |
 | --- | --- | --- |
@@ -27,9 +27,11 @@ Cada portal té la seva configuració API i fa servir les seves credencials:
 A cada configuració API, establiu:
 
 - URL del portal: `https://www.i-de.es/pwelconq/services/arq/` (no `wwwd`).
-- Usuari i contrasenya autoritzats per a la API.
-- `API-Key`: clau facilitada per i-DE, introduïda amb l'acció «Canviar API-Key»
-  de la configuració. El camp es mostra emmascarat; això no és xifratge en repòs.
+- **Usuari i contrasenya propis de cada portal.** No reutilitzeu els d'un altre portal.
+- **La mateixa `API-Key` per als tres portals.** Introduïu la clau facilitada
+  per i-DE a cadascuna de les tres configuracions amb l'acció «Canviar
+  API-Key», abans de fer les proves. No té valor per defecte. El camp es
+  mostra emmascarat; això no és xifratge en repòs.
 
 El client envia `API-Key`, `User-Agent: portal_agentes` i `Portal` tant al
 login com a les peticions posteriors. Conserva les cookies durant l'execució,
@@ -42,7 +44,6 @@ La migració `post-0008_restore_ide_portal_config.py` torna a assignar la
 configuració pròpia a les tasques API de Conquense i Anselmo que encara
 apunten a la d'Iberdrola per la migració anterior. No modifica credencials,
 configuracions personalitzades ni calendaris, i no activa cap tasca.
-L'API-Key no té valor per defecte: l'operador l'ha de configurar abans de les proves.
 
 ### Descàrrega síncrona
 
