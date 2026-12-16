@@ -115,7 +115,7 @@ class SomCrawlersTaskStepTests(testing.OOTestCase):
             )
             get_instance.return_value.start.assert_called_once_with()
 
-    def test_download_api_files_uses_own_portal_and_shared_iberdrola_config(self):
+    def test_download_api_files_uses_the_portals_own_config(self):
         output_path = tempfile.mkdtemp(prefix='test-ide-portals-')
         self.addCleanup(shutil.rmtree, output_path)
         downloaded = []
@@ -134,13 +134,13 @@ class SomCrawlersTaskStepTests(testing.OOTestCase):
 
         with Transaction().start(self.database) as txn:
             cursor, uid = txn.cursor, txn.user
-            config_id = self.model_data.get_object_reference(
-                cursor, uid, 'som_crawlers', 'iberdrola_api_conf'
-            )[1]
             result_id = self.model_data.get_object_reference(
                 cursor, uid, 'som_crawlers', 'demo_result_1'
             )[1]
             for portal, code in (('conquense', '0032'), ('anselmo', '0118')):
+                config_id = self.model_data.get_object_reference(
+                    cursor, uid, 'som_crawlers', portal + '_api_conf'
+                )[1]
                 step_id = self.model_data.get_object_reference(
                     cursor, uid, 'som_crawlers', 'pas_descarregar_{}_api_f1'.format(portal)
                 )[1]

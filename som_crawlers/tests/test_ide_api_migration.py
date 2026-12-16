@@ -105,55 +105,81 @@ class IdeApiMigrationTests(testing.OOTestCase):
             if database:
                 self.clear_reference_cache(database)
 
-    def test_share_iberdrola_api_config_migrates_existing_tasks_without_resetting_them(self):
-        path = os.path.join(
+    def test_restore_portal_configs_preserves_existing_task_settings(self):
+        migration_dir = os.path.join(
             os.path.dirname(__file__), '..', 'migrations', '5.0.25.5.0',
-            'post-0007_share_iberdrola_api_config.py',
         )
-        migration = imp.load_source('test_share_iberdrola_api_config_migration', path)
+        share_migration = imp.load_source(
+            'test_share_iberdrola_api_config',
+            os.path.join(migration_dir, 'post-0007_share_iberdrola_api_config.py'),
+        )
+        restore_migration = imp.load_source(
+            'test_restore_ide_portal_config',
+            os.path.join(migration_dir, 'post-0008_restore_ide_portal_config.py'),
+        )
+        config_obj = self.openerp.pool.get('som.crawlers.config')
         with Transaction().start(self.database) as txn:
             cursor, uid = txn.cursor, txn.user
 
             def reference(xml_id):
                 return self.data.get_object_reference(cursor, uid, 'som_crawlers', xml_id)[1]
 
-            config_id = reference('iberdrola_api_conf')
-            legacy_task_id = reference('descargar_conquense_a1')
-            legacy_task = self.task.read(cursor, uid, legacy_task_id, ['configuracio_id'])
+            share_migration.up(cursor, '5.0.25.5.0')
+            shared_id = reference('iberdrola_api_conf')
+            custom_id = reference('cide_api_conf')
+            untouched = [
+                reference('descargar_conquense_a1'), reference('descargar_iberdrola_api_f1'),
+            ]
+            original_tasks = self.task.read(cursor, uid, untouched, ['configuracio_id'])
+            task_fields = ['configuracio_id', 'active', 'data_proxima_execucio']
+            credentials = ['usuari', 'contrasenya', 'api_key']
+            configs = {}
             tasks = {}
+            rows = self.api_references(cursor, uid)
             for portal in ('conquense', 'anselmo'):
                 task_rows = [
-                    row for row in self.api_references(cursor, uid)
+                    row for row in rows
                     if row['name'].startswith('descargar_' + portal + '_api_')
                 ]
                 self.assertEqual(len(task_rows), 18)
-                original_config_id = reference(portal + '_api_conf')
+                portal_id = reference(portal + '_api_conf')
+                config_obj.write(cursor, uid, [portal_id], {
+                    'usuari': 'new-' + portal, 'contrasenya': 'test-password',
+                    'api_key': 'test-key-' + portal,
+                })
+                configs[portal_id] = config_obj.read(cursor, uid, portal_id, credentials)
                 for row in task_rows:
                     task_id = row['res_id']
                     step_id = reference('pas_descarregar_' + row['name'][len('descargar_'):])
                     task = self.task.read(cursor, uid, task_id, ['configuracio_id'])
-                    step = self.step.read(cursor, uid, step_id, ['params'])
-                    params = json.loads(step['params'])
-                    self.assertEqual(task['configuracio_id'][0], config_id)
-                    self.assertEqual(params.pop('api_portal'), portal)
-
-                    self.task.write(cursor, uid, [task_id], {
-                        'configuracio_id': original_config_id, 'active': False,
-                    })
+                    self.assertEqual(task['configuracio_id'][0], shared_id)
+                    params = json.loads(self.step.read(cursor, uid, step_id, ['params'])['params'])
+                    self.assertEqual(params['api_portal'], portal)
                     params['custom_option'] = 'kept'
                     self.step.write(cursor, uid, [step_id], {'params': json.dumps(params)})
-                    params['api_portal'] = portal
-                    tasks[task_id] = (step_id, params)
+
+                    expected_config = portal_id
+                    values = {'active': False, 'data_proxima_execucio': '2026-12-19 19:45:00'}
+                    if row['name'] == 'descargar_anselmo_api_c1':
+                        expected_config = custom_id
+                        values['configuracio_id'] = custom_id
+                    elif row['name'] == 'descargar_conquense_api_c1':
+                        values['configuracio_id'] = portal_id
+                    self.task.write(cursor, uid, [task_id], values)
+                    tasks[task_id] = (step_id, expected_config, params)
 
             for _ in range(2):
-                migration.up(cursor, '5.0.25.5.0')
+                restore_migration.up(cursor, '5.0.25.5.0')
 
-                for task_id, (step_id, params) in tasks.items():
-                    task = self.task.read(cursor, uid, task_id, ['configuracio_id', 'active'])
-                    step = self.step.read(cursor, uid, step_id, ['params'])
+                for task_id, (step_id, config_id, params) in tasks.items():
+                    task = self.task.read(cursor, uid, task_id, task_fields)
                     self.assertEqual(task['configuracio_id'][0], config_id)
                     self.assertFalse(task['active'])
+                    self.assertEqual(task['data_proxima_execucio'], '2026-12-19 19:45:00')
+                    step = self.step.read(cursor, uid, step_id, ['params'])
                     self.assertEqual(json.loads(step['params']), params)
+                for config_id, fields in configs.items():
+                    self.assertEqual(config_obj.read(cursor, uid, config_id, credentials), fields)
                 self.assertEqual(
-                    self.task.read(cursor, uid, legacy_task_id, ['configuracio_id']), legacy_task,
+                    self.task.read(cursor, uid, untouched, ['configuracio_id']), original_tasks,
                 )

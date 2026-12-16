@@ -16,16 +16,15 @@ Conté la configuració d'una tasca
 
 ## API d'i-DE: configuració de l'accés
 
-Els tres portals comparteixen la configuració i les credencials d'Iberdrola
-(`iberdrola_api_conf`), però cada tasca continua consultant el seu portal:
+Cada portal té la seva configuració API i fa servir les seves credencials:
 
-| Distribuïdora | Codi `Portal` / `codPortal` |
-| --- | --- |
-| Iberdrola | `0021` |
-| Conquense | `0032` |
-| Anselmo León | `0118` |
+| Distribuïdora | Codi `Portal` / `codPortal` | Configuració |
+| --- | --- | --- |
+| Iberdrola | `0021` | `iberdrola_api_conf` |
+| Conquense | `0032` | `conquense_api_conf` |
+| Anselmo León | `0118` | `anselmo_api_conf` |
 
-A la configuració API d'Iberdrola, establiu:
+A cada configuració API, establiu:
 
 - URL del portal: `https://www.i-de.es/pwelconq/services/arq/` (no `wwwd`).
 - Usuari i contrasenya autoritzats per a la API.
@@ -39,10 +38,11 @@ d'espera HTTP. No afegiu credencials ni tokens a exemples, dades XML o logs.
 
 La migració `post-0006_ADD_ide_api_credentials.py` inicialitza el camp, recarrega
 la vista i corregeix les URLs buides o antigues de les tres configuracions API.
-La migració `post-0007_share_iberdrola_api_config.py` assigna la configuració
-comuna a les tasques API de Conquense i Anselmo. No elimina les configuracions
-anteriors, no modifica les credencials i no activa cap tasca. L'API-Key no té
-valor per defecte: l'operador l'ha de configurar abans de les proves.
+La migració `post-0008_restore_ide_portal_config.py` torna a assignar la
+configuració pròpia a les tasques API de Conquense i Anselmo que encara
+apunten a la d'Iberdrola per la migració anterior. No modifica credencials,
+configuracions personalitzades ni calendaris, i no activa cap tasca.
+L'API-Key no té valor per defecte: l'operador l'ha de configurar abans de les proves.
 
 ### Descàrrega síncrona
 
@@ -95,8 +95,8 @@ simula explícitament, sense condicionar el codi al hostname.
 ### Descàrrega F1 amb ticket als tres portals
 
 Els downloaders `iberdrola_f1`, `conquense_f1` i `anselmo_f1` comparteixen el
-flux següent. Cada classe conserva el seu codi de portal i el seu directori
-de sortida, amb la configuració comuna d'Iberdrola:
+flux següent. Cada classe conserva el seu codi de portal, la configuració
+pròpia i el seu directori de sortida:
 
 1. `API/gmagente/DescargaAbsoluta` crea el ticket. La resposta real validada és
    `{"codigoDescarga": "28282"}`; aquest camp és diferent de `codDescarga`.
