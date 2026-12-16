@@ -10,7 +10,7 @@ from destral.transaction import Transaction
 
 class OfferablePricelistsTests(testing.OOTestCase):
     def setUp(self):
-        self.model = self.openerp.pool.get("giscedata.polissa.tarifa")
+        self.model = self.openerp.pool.get("som.tarifes.www")
         self.pricelist_obj = self.openerp.pool.get("product.pricelist")
 
     def _create_pricelist(self, cursor, uid, name, start=False, end=False,
@@ -50,7 +50,7 @@ class OfferablePricelistsTests(testing.OOTestCase):
             )
             no_tariff_id = self._create_pricelist(cursor, uid, "no tariff")
             context = {"lang": "es_ES", "active_test": False}
-            with mock.patch("som_webforms_helpers.giscedata_polissa_tarifa.datetime") as clock:
+            with mock.patch("som_webforms_helpers.www.som_tarifes_www.datetime") as clock:
                 clock.today.return_value = datetime(2026, 6, 15)
                 result = self.model.get_offerable_pricelists_www(cursor, uid, context=context)
             by_id = dict((item["id"], item) for item in result)

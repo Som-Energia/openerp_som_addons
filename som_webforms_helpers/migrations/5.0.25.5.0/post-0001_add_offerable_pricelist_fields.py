@@ -12,6 +12,13 @@ def up(cursor, installed_version):
     pool.get("product.pricelist")._auto_init(
         cursor, context={"module": "som_webforms_helpers"}
     )
+    pool.get("som.tarifes.www")._auto_init(
+        cursor, context={"module": "som_webforms_helpers"}
+    )
+    load_data(
+        cursor, "som_webforms_helpers", "security/ir.model.access.csv",
+        idref=None, mode="update"
+    )
     load_data(
         cursor, "som_webforms_helpers", "views/product_pricelist_view.xml",
         idref=None, mode="update"
