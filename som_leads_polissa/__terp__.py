@@ -23,6 +23,7 @@
         "giscedata_crm_leads_signatura",
         "giscedata_crm_leads_switching_signaturit",
         "som_card_payment",
+        "board",
     ],
     "init_xml": [],
     "demo_xml": [
@@ -32,6 +33,7 @@
         "data/giscedata_crm_lead_data.xml",
         "data/campaign_category_data.xml",
         "views/giscedata_crm_lead_view.xml",
+        "views/som_dashboard_signaturit.xml",
         "views/res_partner_view.xml",
         "wizard/wizard_crm_lead_create_entities_view.xml",
         "wizard/wizard_importador_leads_comercials_view.xml",

@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<openerp>
+    <data>
+        <record model="board.board" id="dashboard_som_signaturit">
+            <field name="name" eval="'Comercial - Signatura de contractes'"/>
+        </record>
+
+        <record model="ir.ui.view" id="view_webforms_sepa_today_dashboard">
+            <field name="name">Contractes i SEPA enviats avui (webforms)</field>
+            <field name="model">giscedata.crm.lead</field>
+            <field name="type">graph</field>
+            <field name="priority" eval="16"/>
+            <field name="version" eval="2"/>
+            <field name="arch" type="xml">
+                <graph type="indicator"/>
+            </field>
+        </record>
+        <record model="ir.actions.act_window" id="action_webforms_sepa_today_dashboard">
+            <field name="name">Contractes i SEPA enviats avui (webforms)</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="view_type">form</field>
+            <field name="view_mode">graph,tree,form</field>
+            <field name="limit" eval="0"/>
+            <field name="res_model">giscedata.crm.lead</field>
+            <field name="domain">
+                [('user_id', 'ilike', 'webforms'), ('stage_id', 'ilike', 'sepa'), ('date', '&gt;=', datetime.datetime.today().strftime('%Y-%m-%d')), ('date', '&lt;=', datetime.datetime.today().strftime('%Y-%m-%d'))]
+            </field>
+        </record>
+        <record model="ir.actions.act_window.view" id="action_view_webforms_sepa_today_dashboard">
+            <field name="sequence" eval="1"/>
+            <field name="view_mode">graph</field>
+            <field name="view_id" ref="view_webforms_sepa_today_dashboard"/>
+            <field name="act_window_id" ref="action_webforms_sepa_today_dashboard"/>
+        </record>
+        <record model="board.board.line" id="board_webforms_sepa_today_dashboard">
+            <field name="name">Contractes i SEPA enviats avui (webforms)</field>
+            <field name="board_id" ref="dashboard_som_signaturit"/>
+            <field name="sequence" eval="1"/>
+            <field name="action_id" ref="action_webforms_sepa_today_dashboard"/>
+        </record>
+
+        <record model="ir.ui.view" id="view_contract_sepa_active_dashboard">
+            <field name="name">Contractes i SEPA pendents de gestió</field>
+            <field name="model">giscedata.crm.lead</field>
+            <field name="type">graph</field>
+            <field name="priority" eval="16"/>
+            <field name="version" eval="2"/>
+            <field name="arch" type="xml">
+                <graph type="indicator"/>
+            </field>
+        </record>
+        <record model="ir.actions.act_window" id="action_contract_sepa_active_dashboard">
+            <field name="name">Contractes i SEPA pendents de gestió</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="view_type">form</field>
+            <field name="view_mode">graph,tree,form</field>
+            <field name="limit" eval="0"/>
+            <field name="res_model">giscedata.crm.lead</field>
+            <field name="domain">
+                [('stage_id', 'ilike', 'contracte i sepa'), ('state', 'in', ['open', 'draft', 'pending'])]
+            </field>
+        </record>
+        <record model="ir.actions.act_window.view" id="action_view_contract_sepa_active_dashboard">
+            <field name="sequence" eval="1"/>
+            <field name="view_mode">graph</field>
+            <field name="view_id" ref="view_contract_sepa_active_dashboard"/>
+            <field name="act_window_id" ref="action_contract_sepa_active_dashboard"/>
+        </record>
+        <record model="board.board.line" id="board_contract_sepa_active_dashboard">
+            <field name="name">Contractes i SEPA pendents de gestió</field>
+            <field name="board_id" ref="dashboard_som_signaturit"/>
+            <field name="sequence" eval="2"/>
+            <field name="action_id" ref="action_contract_sepa_active_dashboard"/>
+        </record>
+
+        <record model="ir.ui.view" id="view_signed_today_dashboard">
+            <field name="name">Contractes signats avui</field>
+            <field name="model">giscedata.crm.lead</field>
+            <field name="type">graph</field>
+            <field name="priority" eval="16"/>
+            <field name="version" eval="2"/>
+            <field name="arch" type="xml">
+                <graph type="indicator"/>
+            </field>
+        </record>
+        <record model="ir.actions.act_window" id="action_signed_today_dashboard">
+            <field name="name">Contractes signats avui</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="view_type">form</field>
+            <field name="view_mode">graph,tree,form</field>
+            <field name="limit" eval="0"/>
+            <field name="res_model">giscedata.crm.lead</field>
+            <field name="domain">
+                [('stage_id', 'ilike', 'firmat'), ('date', '&gt;=', datetime.datetime.today().strftime('%Y-%m-%d')), ('date', '&lt;=', datetime.datetime.today().strftime('%Y-%m-%d'))]
+            </field>
+        </record>
+        <record model="ir.actions.act_window.view" id="action_view_signed_today_dashboard">
+            <field name="sequence" eval="1"/>
+            <field name="view_mode">graph</field>
+            <field name="view_id" ref="view_signed_today_dashboard"/>
+            <field name="act_window_id" ref="action_signed_today_dashboard"/>
+        </record>
+        <record model="board.board.line" id="board_signed_today_dashboard">
+            <field name="name">Contractes signats avui</field>
+            <field name="board_id" ref="dashboard_som_signaturit"/>
+            <field name="sequence" eval="3"/>
+            <field name="action_id" ref="action_signed_today_dashboard"/>
+        </record>
+    </data>
+</openerp>
