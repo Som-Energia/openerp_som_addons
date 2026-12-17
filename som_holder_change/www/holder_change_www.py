@@ -158,10 +158,7 @@ class SomHolderChangeWww(osv.osv_memory):
         request_obj = self.pool.get("som.holder.change.request")
         request_obj._check_current_documents(request)
         if request.signature_process_id and request.signature_process_id.signature_url:
-            return {"url": self._localized_signature_url(
-                request.signature_process_id.signature_url,
-                request.lang,
-            )}
+            return {"url": request.signature_process_id.signature_url}
         document_context = dict(context, bin_size=False)
         ready = False
         state = request.state
@@ -257,9 +254,7 @@ class SomHolderChangeWww(osv.osv_memory):
         signature_url = self._wait_for_signature_url(
             cursor, uid, process_obj, process_id, context=context
         )
-        return {"url": self._localized_signature_url(
-            signature_url, request.lang
-        )}
+        return {"url": signature_url}
 
     @job(queue="leads", timeout=300)
     def execute_request_async(self, cursor, uid, request_id, context=None):
@@ -670,11 +665,6 @@ class SomHolderChangeWww(osv.osv_memory):
             time.sleep(0.2)
         raise osv.except_osv(
             _("Signature error"), _("Timed out waiting for the signature URL."))
-
-    def _localized_signature_url(self, signature_url, language):
-        lang = language.split("_")[0]
-        return signature_url.replace(
-            "app.", "sign-app.").replace("document", "v1/{}".format(lang))
 
     def _error(self, code, message):
         return {"success": False, "code": code, "error": message}
