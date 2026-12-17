@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openerp>
     <data noupdate="1">
-        <!-- Content is maintained in somenergia-oomakotest. Never overwrite
-             giscedata_switching.notification_atr_M1_03. -->
+        <!-- Content is maintained in somenergia-oomakotest. -->
         <record model="poweremail.templates" id="email_m103_incidencies">
             <field name="name">ATR M103 Som Energia: Incidències de modificació contractual</field>
             <field name="object_name" model="ir.model" search="[('model', '=', 'giscedata.switching')]"/>
@@ -15,6 +14,7 @@
             <field name="def_subject">${u'Comunicació respecte a la sol·licitud de modificació de contracte' if object.cups_polissa_id.titular.lang == 'ca_ES' else u'Comunicación respecto a la solicitud de modificación del contrato'} ${object.cups_polissa_id.name} - Som Energia</field>
             <field name="file_name">${object.codi_sollicitud}</field>
             <field name="copyvalue">${object.codi_sollicitud}</field>
+            <field name="enforce_from_account" model="poweremail.core_accounts" search="[('name','=', 'Som Energia - Modificacions')]"/>
             <field name="save_to_drafts" eval="False"/>
             <field name="use_filter" eval="False"/>
             <field name="auto_email" eval="False"/>
