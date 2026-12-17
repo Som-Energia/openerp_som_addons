@@ -4,10 +4,10 @@
     <div>
         <img id="logo" width="105px" src="data:image/jpeg;base64,${data['company_logo']}">
         <div class="centered title">
-            %if data['is_business']:
+            %if data['is_b2b']:
                 <h1>Ordre de domiciliació de dèbit directe SEPA B2B</h1>
             %else:
-                <h1>Ordre de domiciliació de dèbit directe SEPA</h1>
+                <h1>Ordre de domiciliació de dèbit directe SEPA CORE</h1>
             %endif
         </div>
     </div>
@@ -29,7 +29,7 @@
         </div>
     </div>
     <div>
-        %if data['is_business']:
+        %if data['is_b2b']:
             <p class="margin20 normal-text">
             Mitjançant la signatura d'aquesta ordre de domiciliació, el deutor autoritza (A) el creditor a enviar instruccions a l'entitat del deutor perquè carregui imports al seu compte i (B) l'entitat a efectuar els càrrecs al seu compte seguint les instruccions del creditor. Aquesta ordre de domiciliació està prevista exclusivament per a operacions entre empreses i/o autònoms. El deutor no té dret que la seva entitat li reemborsi l'import un cop s'hagi efectuat el càrrec en compte, però pot sol·licitar a la seva entitat que no efectuï el càrrec al compte fins a la data de venciment. Pot obtenir informació detallada sobre el procediment a la seva entitat financera.
             </p>
@@ -71,7 +71,7 @@
         </div>
     </div>
     <div class="last">
-        %if data['is_business']:
+        %if data['is_b2b']:
             <p class="normal-text centered">
                 TOTS ELS CAMPS S'HAN D'EMPLENAR OBLIGATÒRIAMENT.
                 UN COP SIGNADA, AQUESTA ORDRE DE DOMICILIACIÓ S'HA D'ENVIAR AL CREDITOR PERQUÈ LA CUSTODIÏ.

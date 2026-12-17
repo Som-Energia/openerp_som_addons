@@ -72,6 +72,29 @@ class TestReportBackendMandatSepa(testing.OOTestCase):
 
         self.assertEqual(result, u"15 enero de 2024")
 
+    def test_sepa_data_uses_mandate_scheme_not_debtor_type(self):
+        for scheme, debtor_vat, expected_b2b in [
+            ("core", "ESF55091367", False),
+            ("b2b", "ES69324303A", True),
+            ("b2b", False, True),
+        ]:
+            mandate_id = self.mandate.create(
+                self.cursor, self.uid, {
+                    "mandate_scheme": scheme,
+                    "creditor_code": "ES24000F55091367",
+                    "debtor_name": "Test SEPA",
+                    "debtor_vat": debtor_vat,
+                    "debtor_iban": "ES8901825726580208779553",
+                    "payment_type": "recurring",
+                    "date": "2024-01-15",
+                }
+            )
+            data = self.mandate.sepa_particulars_data(
+                self.cursor, self.uid, [mandate_id]
+            )
+
+            self.assertEqual(data["is_b2b"], expected_b2b)
+
 
 class TestSepaTemplate(unittest.TestCase):
     @classmethod
@@ -83,7 +106,7 @@ class TestSepaTemplate(unittest.TestCase):
             template_source, lookup=lookup, input_encoding="utf-8"
         )
 
-    def mandate_data(self, lang, is_business, reference):
+    def mandate_data(self, lang, is_b2b, reference):
         return {
             "company_logo": "",
             "creditor_address": "Carrer Major, 1",
@@ -97,7 +120,7 @@ class TestSepaTemplate(unittest.TestCase):
             "debtor_iban_print": "ES00 0000 0000 0000 0000 0000",
             "debtor_name": "Test",
             "debtor_province": "Barcelona",
-            "is_business": is_business,
+            "is_b2b": is_b2b,
             "lang": lang,
             "order_reference": reference,
             "recurring": "checked",
@@ -122,8 +145,22 @@ class TestSepaTemplate(unittest.TestCase):
 
         result = self.render(objects)
 
-        self.assertIn(u"Ordre de domiciliació de dèbit directe SEPA", result)
-        self.assertIn(u"operacions entre empreses i/o autònoms", result)
-        self.assertIn(u"Orden de domiciliación de adeudo directo SEPA", result)
-        self.assertIn(u"operaciones exclusivamente entre empresas", result)
+        pages = result.split('<div class="extern')[1:]
+        for page, title, b2b_text, b2b_notice, is_b2b in [
+            (pages[0], u"Ordre de domiciliació de dèbit directe SEPA CORE",
+             u"operacions entre empreses i/o autònoms",
+             u"L'ENTITAT DEL DEUTOR REQUEREIX L'AUTORITZACIÓ PRÈVIA", False),
+            (pages[1], u"Ordre de domiciliació de dèbit directe SEPA B2B",
+             u"operacions entre empreses i/o autònoms",
+             u"L'ENTITAT DEL DEUTOR REQUEREIX L'AUTORITZACIÓ PRÈVIA", True),
+            (pages[2], u"Orden de domiciliación de adeudo directo SEPA CORE",
+             u"operaciones exclusivamente entre empresas",
+             u"LA ENTIDAD DE DEUDOR REQUIERE AUTORIZACIÓN", False),
+            (pages[3], u"Orden de domiciliación de adeudo directo SEPA B2B",
+             u"operaciones exclusivamente entre empresas",
+             u"LA ENTIDAD DE DEUDOR REQUIERE AUTORIZACIÓN", True),
+        ]:
+            self.assertIn(title, page)
+            self.assertEqual(b2b_text in page, is_b2b)
+            self.assertEqual(b2b_notice in page, is_b2b)
         self.assertEqual(result.count(u"mandate-page"), 3)
