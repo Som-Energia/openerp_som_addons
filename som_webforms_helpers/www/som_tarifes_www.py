@@ -15,7 +15,7 @@ class SomTarifesWWW(osv.osv_memory):
         today = datetime.today().strftime("%Y-%m-%d")
         domain = [
             ("type", "=", "sale"),
-            "|", ("data_inici_ofertable", "=", False),
+            ("data_inici_ofertable", "!=", False),
             ("data_inici_ofertable", "<=", today),
             "|", ("data_fi_ofertable", "=", False),
             ("data_fi_ofertable", ">=", today),

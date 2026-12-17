@@ -13,7 +13,7 @@ class OfferablePricelistsTests(testing.OOTestCase):
         self.model = self.openerp.pool.get("som.tarifes.www")
         self.pricelist_obj = self.openerp.pool.get("product.pricelist")
 
-    def _create_pricelist(self, cursor, uid, name, start=False, end=False,
+    def _create_pricelist(self, cursor, uid, name, start="2020-01-01", end=False,
                           pricelist_type="sale", tariff_ids=None):
         return self.pricelist_obj.create(cursor, uid, {
             "name": name,
@@ -35,10 +35,11 @@ class OfferablePricelistsTests(testing.OOTestCase):
             cases = [
                 ("inside", "2026-01-01", "2026-12-31", True),
                 ("start", "2026-06-15", False, True),
-                ("end", False, "2026-06-15", True),
-                ("open", False, False, True),
+                ("end", "2026-01-01", "2026-06-15", True),
+                ("no_start", False, "2026-12-31", False),
+                ("open", False, False, False),
                 ("future", "2026-06-16", False, False),
-                ("expired", False, "2026-06-14", False),
+                ("expired", "2026-01-01", "2026-06-14", False),
             ]
             ids = {}
             for name, start, end, included in cases:
@@ -58,14 +59,14 @@ class OfferablePricelistsTests(testing.OOTestCase):
                 self.assertEqual(ids[name] in by_id, included, name)
             self.assertNotIn(purchase_id, by_id)
             self.assertNotIn(no_tariff_id, by_id)
-            item = by_id[ids["open"]]
+            item = by_id[ids["start"]]
             self.assertEqual(item, {
-                "id": ids["open"], "pricelist_type": "periods", "name": "open",
-                "description": {"ca": "open", "es": "open", "en": "open"},
+                "id": ids["start"], "pricelist_type": "periods", "name": "start",
+                "description": {"ca": "start", "es": "start", "en": "start"},
                 "access_tariff": tariff.name,
                 "powers_length": len([p for p in tariff.periodes if p.tipus == "tp"]),
                 "geozone": "PENINSULA", "min_power": tariff.pot_min,
-                "max_power": tariff.pot_max, "date_from": False, "date_end": False,
+                "max_power": tariff.pot_max, "date_from": "2026-06-15", "date_end": False,
             })
             self.assertEqual(context, {"lang": "es_ES", "active_test": False})
             self.assertEqual([x["id"] for x in result], sorted(by_id))
