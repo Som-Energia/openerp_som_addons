@@ -12,3 +12,4 @@ class Conquense_F1(Iberdrola_F1):
     name = 'conquense_f1'
     cod_portal = Conquense.cod_portal
     process = 'F1'
+    use_ticket = False

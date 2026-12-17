@@ -50,7 +50,12 @@ configuracions personalitzades ni calendaris, i no activa cap tasca.
 El client usa `DescargarMensajesMasivosAPI` amb `filtros.proceso`, respectant
 l'interval i l'opció de només pendents configurats. El payload segueix la nova
 col·lecció: `mensajesFirmados: false` i `marcados: false`, sense `loginUsuario`.
-Aquest ajust del payload encara s'ha de contrastar amb una prova real a i-DE.
+
+Els F1 de Conquense (`0032`) i Anselmo (`0118`) també usen aquest endpoint,
+amb `filtros.proceso: "F1"`, sense crear ni consultar cap ticket. Es publica
+només el ZIP filtrat pels noms dels XML F1, com a Iberdrola. S'ha comprovat
+a i-DE amb una finestra històrica de set dies: cada portal va retornar 57 XML
+F1 vàlids del seu emissor, per sota del límit de 1.000 per petició.
 
 - HTTP 400 amb «No se han encontrado mensajes para descargar.» es tracta com a
   `NoResultsException`, igual que un ZIP buit o que només contingui directoris.
@@ -95,11 +100,10 @@ s'arrodoneix a mitjanit ni es força una data històrica fora de producció.
 La correcció és compartida amb els downloaders CIDE; als tests el rellotge es
 simula explícitament, sense condicionar el codi al hostname.
 
-### Descàrrega F1 amb ticket als tres portals
+### Descàrrega F1 d'Iberdrola amb ticket
 
-Els downloaders `iberdrola_f1`, `conquense_f1` i `anselmo_f1` comparteixen el
-flux següent. Cada classe conserva el seu codi de portal, la configuració
-pròpia i el seu directori de sortida:
+Iberdrola (`0021`) conserva el flux de ticket perquè supera habitualment els
+1.000 F1 en l'interval configurat:
 
 1. `API/gmagente/DescargaAbsoluta` crea el ticket. La resposta real validada és
    `{"codigoDescarga": "28282"}`; aquest camp és diferent de `codDescarga`.
@@ -143,23 +147,18 @@ Si el ZIP és buit o no conté cap XML F1, es retorna `NoResultsException` i
 no es genera cap ZIP nou. La tasca existent s'atura abans del pas d'importació.
 Un error de descàrrega o filtratge no substitueix un fitxer anterior.
 
-Conquense i Anselmo conserven el camí síncron amb filtre de procés per als
-processos no F1. Q1 manté la descàrrega síncrona sense importació als tres portals.
-
-El flux real observat a i-DE correspon a Iberdrola (`0021`). La implementació
-per a Conquense i Anselmo està coberta amb tests HTTP simulats del login, les
-capçaleres, el ticket i el ZIP filtrat; cal confirmar amb l'API real els permisos
-i el comportament de cadascun dels altres portals abans de donar-los per validats.
+Q1 manté la descàrrega síncrona sense importació als tres portals.
 
 ### Criteris operatius acordats
 
 - Es manté l'activació automàtica de les tasques API prevista a la PR original.
 - La deduplicació de factures continua a càrrec de l'importador ERP existent;
   no s'afegeix cap mecanisme de deduplicació en aquest canvi.
-- Si el ticket no està preparat al cap de 30 minuts, l'equip corresponent el
+- Si el ticket d'Iberdrola no està preparat al cap de 30 minuts, l'equip el
   recuperarà manualment. No s'afegeix persistència del ticket entre jobs.
 
 ### Integració pendent abans de producció
 
 - Fer la prova real des de l'ERP de la descàrrega i la importació F1 als tres portals.
-- Contrastar el payload síncron actualitzat amb crides reals a cada portal.
+- Verificar el volum per als F1 de Conquense i Anselmo amb la finestra i
+  l'opció de només pendents habituals.

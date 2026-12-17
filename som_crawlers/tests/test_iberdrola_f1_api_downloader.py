@@ -96,7 +96,7 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
         self.assertEqual(os.listdir(self.working_directory), ['downloads'])
         return error.exception
 
-    def test_factory_selects_absolute_downloader_for_f1_on_all_three_portals(self):
+    def test_factory_preserves_portal_and_output_directory_for_f1(self):
         for portal, code in (('iberdrola', '0021'), ('conquense', '0032'), ('anselmo', '0118')):
             downloader = get_instance_from_api_module(self.config, portal, process='f1')
             self.addCleanup(downloader.session.close)
@@ -104,8 +104,6 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
             self.assertIsInstance(downloader, Iberdrola_F1)
             self.assertEqual(downloader.name, portal + '_f1')
             self.assertEqual(downloader.cod_portal, code)
-            self.assertEqual(downloader.ticket_poll_interval, 60)
-            self.assertEqual(downloader.ticket_timeout, 1800)
 
     def test_only_iberdrola_atr_uses_destination_filter(self):
         processes = (
@@ -141,6 +139,7 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
             config.usuari = portal + '-user'
             config.contrasenya = portal + '-password'
             config.api_key = portal + '-api-key'
+            config.pending_files_only = portal != 'anselmo'
             downloader = get_instance_from_api_module(config, portal, process='f1')
             self.addCleanup(downloader.session.close)
             self.assertNotIn(downloader.session, sessions)
@@ -154,12 +153,15 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
                     'codigo': 'OK', 'descripcion': 'OK', 'jwt': portal + '-jwt',
                     'nombreCookie': 'IDEAUTH', 'tokenSeguridad': portal + '-security-token',
                 }),
-                self.response({'codigoDescarga': ticket_code}),
-                self.response({'estado': 'F'}),
-                self.response(content=self.make_zip([
-                    (filename, b'<F1/>'), (code + '_A1_001.xml', b'<A1/>'),
-                ])),
             ]
+            if portal == 'iberdrola':
+                responses.extend([
+                    self.response({'codigoDescarga': ticket_code}),
+                    self.response({'estado': 'F'}),
+                ])
+            responses.append(self.response(content=self.make_zip([
+                (filename, b'<F1/>'), (code + '_A1_001.xml', b'<A1/>'),
+            ])))
             received = []
 
             def request(url, **kwargs):
@@ -170,18 +172,37 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
 
             downloader.start()
 
+            if portal == 'iberdrola':
+                endpoints = [
+                    'LoginAPI', 'API/gmagente/DescargaAbsoluta',
+                    'API/gmagente/ConsultarEstadoTicket', 'ConsultaDescargaAPI',
+                ]
+            else:
+                endpoints = ['LoginAPI', 'DescargarMensajesMasivosAPI']
             self.assertEqual([call[0] for call in received], [
-                config.url_portal + 'LoginAPI',
-                config.url_portal + 'API/gmagente/DescargaAbsoluta',
-                config.url_portal + 'API/gmagente/ConsultarEstadoTicket',
-                config.url_portal + 'ConsultaDescargaAPI',
+                config.url_portal + endpoint for endpoint in endpoints
             ])
             self.assertEqual(received[0][1]['json'], {'codPortal': code})
             self.assertEqual(received[0][1]['auth'].username, config.usuari)
             self.assertEqual(received[0][1]['auth'].password, config.contrasenya)
-            self.assertEqual(received[1][1]['json']['agenteSolicitante'], code)
-            self.assertEqual(received[2][1]['json'], {'codDescarga': ticket_code})
-            self.assertEqual(received[3][1]['json'], {'codDescarga': ticket_code})
+            if portal == 'iberdrola':
+                self.assertEqual(received[1][1]['json']['agenteSolicitante'], code)
+                self.assertEqual(received[2][1]['json'], {'codDescarga': ticket_code})
+                self.assertEqual(received[3][1]['json'], {'codDescarga': ticket_code})
+            else:
+                self.assertEqual(received[1][1]['json'], {
+                    'marcados': False,
+                    'mensajesFirmados': False,
+                    'filtros': {
+                        'fechaDesde': '01/09/2026 12:30:45',
+                        'fechaHasta': '02/09/2026 13:45:59',
+                        'tipoInformacion': (
+                            'Todos' if portal == 'anselmo' else 'Pendientes Descargar'
+                        ),
+                        'proceso': 'F1',
+                        'cups': '',
+                    },
+                })
             for index, request_data in enumerate(received):
                 headers = request_data[2]
                 self.assertEqual(headers['Portal'], code)
@@ -194,6 +215,31 @@ class IberdrolaF1ApiDownloaderTests(testing.OOTestCase):
             with zipfile.ZipFile(downloader.target_filename, 'r') as result:
                 self.assertEqual(result.namelist(), [filename])
                 self.assertEqual(result.read(filename), b'<F1/>')
+
+    def test_regional_bulk_errors_do_not_create_ticket_or_publish_zip(self):
+        cases = (
+            ('anselmo', NoResultsException, 'No se han encontrado mensajes para descargar.'),
+            ('conquense', CrawlingProcessException,
+             u'El número de mensajes (1001) supera el límite permitido (1000).'),
+        )
+        for portal, exception_type, message in cases:
+            downloader = get_instance_from_api_module(self.config, portal, process='f1')
+            self.addCleanup(downloader.session.close)
+            downloader.target_filename = self.downloader.target_filename
+            downloader.get_intervals = self.downloader.get_intervals
+            post = downloader.session.post = mock.Mock(return_value=self.response(
+                content=message.encode('utf-8'), status_code=400,
+            ))
+
+            with self.assertRaises(exception_type) as caught:
+                downloader.download_files()
+
+            self.assertEqual(post.call_count, 1)
+            self.assertTrue(post.call_args[0][0].endswith('/DescargarMensajesMasivosAPI'))
+            self.assertFalse(os.path.exists(downloader.target_filename))
+            if portal == 'conquense':
+                self.assertNotIsInstance(caught.exception, NoResultsException)
+                self.assertIn('1000', str(caught.exception))
 
     def test_complete_flow_creates_ticket_once_waits_and_saves_only_f1(self):
         responses = self.ready_responses()

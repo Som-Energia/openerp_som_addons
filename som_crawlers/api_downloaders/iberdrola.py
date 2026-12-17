@@ -133,6 +133,9 @@ class Iberdrola(BaseApiDownloader):
             self._download_bulk_files()
 
     def _download_bulk_files(self):
+        self._save_zip(self._fetch_bulk_zip())
+
+    def _fetch_bulk_zip(self):
         info_type = "Pendientes Descargar" if self.config.pending_files_only else "Todos"
         process = self.process or ""
         inici, final = self.get_intervals()
@@ -155,7 +158,7 @@ class Iberdrola(BaseApiDownloader):
         )
         self._check_download_response(res)
         self._validate_zip(res.content)
-        self._save_zip(res.content)
+        return res.content
 
     def _download_atr_files(self):
         destination = (self.destination or '').strip()

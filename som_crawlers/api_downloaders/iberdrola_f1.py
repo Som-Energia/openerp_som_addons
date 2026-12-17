@@ -29,6 +29,7 @@ def instance(_config, **_kwargs):
 class Iberdrola_F1(Iberdrola):
     name = 'iberdrola_f1'
     process = 'F1'
+    use_ticket = True
     ticket_poll_interval = 60
     ticket_timeout = 1800
     ticket_max_polls = 31
@@ -38,6 +39,10 @@ class Iberdrola_F1(Iberdrola):
         self.ticket_code = None
 
     def download_files(self):
+        if not self.use_ticket:
+            self._save_f1_zip(self._fetch_bulk_zip())
+            return
+
         if self.ticket_code is None:
             self.ticket_code = self._create_ticket()
             logger.info('i-DE %s: created ticket %s', self.name, self.ticket_code)
@@ -54,9 +59,7 @@ class Iberdrola_F1(Iberdrola):
             self._check_download_response(response)
             content = self._ticket_zip_content(response)
             self._validate_zip(content)
-            filtered = self._filter_f1_zip(content)
-            self._validate_zip(filtered)
-            self._save_zip(filtered)
+            self._save_f1_zip(content)
         except NoResultsException:
             self.ticket_code = None
             raise
@@ -65,6 +68,11 @@ class Iberdrola_F1(Iberdrola):
         # Across ERP executions the operator can recover its code from the log.
         self.ticket_code = None
         logger.info('i-DE %s: ticket %s downloaded and filtered', self.name, ticket_code)
+
+    def _save_f1_zip(self, content):
+        filtered = self._filter_f1_zip(content)
+        self._validate_zip(filtered)
+        self._save_zip(filtered)
 
     def _ticket_zip_content(self, response):
         content = response.content
