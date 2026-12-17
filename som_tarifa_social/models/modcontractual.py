@@ -20,9 +20,6 @@ class GiscedataPolissaModcontractual(osv.osv):
         category_id = imd_obj.get_object_reference(
             cursor, uid, "som_tarifa_social", "categ_tarifa_social"
         )[1]
-        company_category_id = imd_obj.get_object_reference(
-            cursor, uid, "som_polissa", "categ_tarifa_empresa"
-        )[1]
         social_ids = polissa_obj.mapping_tarifa_social(cursor, uid).values()
         # Snapshot the effective policy before super replaces its price.
         previous = polissa_obj.read(
@@ -30,10 +27,6 @@ class GiscedataPolissaModcontractual(osv.osv):
         )
         previous_pricelist_id = (
             previous["llista_preu"][0] if previous["llista_preu"] else False
-        )
-        preserve_company_social = (
-            company_category_id in previous["category_id"]
-            and category_id in previous["category_id"]
         )
         result = super(GiscedataPolissaModcontractual, self).aplicar_modificacio(
             cursor, uid, mod_id, polissa_id=polissa_id
@@ -50,7 +43,9 @@ class GiscedataPolissaModcontractual(osv.osv):
                     "next_pricelist_id": previous_pricelist_id,
                     "data_renovacio": anniversary.strftime("%Y-%m-%d"),
                 })
-        elif not preserve_company_social and previous_pricelist_id in social_ids:
+        elif polissa_obj._regular_price_removes_social_category(
+            cursor, uid, previous, social_ids, category_id
+        ):
             category_command = (remove_category, category_id)
         else:
             return result

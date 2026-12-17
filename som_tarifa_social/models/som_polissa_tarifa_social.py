@@ -27,8 +27,11 @@ class SomPolissaTarifaSocial(osv.osv):
         category_id = self.pool.get("ir.model.data").get_object_reference(
             cursor, uid, "som_tarifa_social", "categ_tarifa_social"
         )[1]
-        pol = pol_obj.read(cursor, uid, pol_id, ["category_id"], context=context)
-        if category_id not in pol["category_id"]:
+        pol = pol_obj.read(cursor, uid, pol_id, ["llista_preu", "category_id"], context=context)
+        # A pending regular price can be printed before the active category is removed.
+        if category_id not in pol["category_id"] or pol_obj._regular_price_removes_social_category(
+            cursor, uid, pol, social_prices.values(), category_id
+        ):
             return False
 
         ids = self.search(cursor, uid, [("pol_id", "=", pol_id)], context=context)

@@ -121,5 +121,14 @@ class GiscedataPolissa(osv.osv):
             raise exceptions.PolissaCannotChangeSocialTariff(polissa.name, change_type)
         return new_pricelist_id
 
+    def _regular_price_removes_social_category(self, cursor, uid, pol, social_ids, category_id):
+        """Predict the category change before applying a non-social price list."""
+        if not pol["llista_preu"] or pol["llista_preu"][0] not in social_ids:
+            return False
+        company_id = self.pool.get("ir.model.data").get_object_reference(
+            cursor, uid, "som_polissa", "categ_tarifa_empresa"
+        )[1]
+        return not (company_id in pol["category_id"] and category_id in pol["category_id"])
+
 
 GiscedataPolissa()
