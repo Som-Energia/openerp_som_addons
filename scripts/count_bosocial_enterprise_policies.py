@@ -7,7 +7,7 @@ import sys
 from collections import Counter
 
 from erppeek import Client
-from stdnum import es
+from stdnum.es import cif
 
 import dbconfig
 
@@ -25,7 +25,7 @@ def is_enterprise_vat(vat):
 
     country_code = len(vat) >= 2 and vat[:2]
     if country_code == 'ES':
-        return es.cif.is_valid(vat[2:])
+        return cif.is_valid(vat[2:])
     return False
 
 
