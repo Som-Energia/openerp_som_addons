@@ -105,6 +105,17 @@ class ReportBackendCondicionsParticulars(ReportBackend):
             "cups": self.get_cups_data(cursor, uid, pol, context=context),
             "prices": self.get_prices_data(cursor, uid, pol, context=context),
         }
+        social_obj = self.pool.get("som.polissa.tarifa.social")
+        if social_obj:
+            social = social_obj.get_contract_conditions(
+                cursor, uid, pol.id, data["polissa"]["pricelist"],
+                "ES" + data["titular"]["client_vat"], context=context
+            )
+            if social:
+                if "kwh" in social:
+                    kwh = format(social["kwh"], "f").rstrip("0").rstrip(".")
+                    social["kwh"] = kwh.replace(".", ",")
+                data["social"] = social
         return data
 
     def get_titular_data(self, cursor, uid, pol, pas01, context=None):

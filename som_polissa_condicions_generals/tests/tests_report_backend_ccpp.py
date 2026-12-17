@@ -81,6 +81,43 @@ class TestReportBackendCCPP(testing.OOTestCase):
             u'tensio': 127}
         )
 
+    def test_social_conditions_use_printed_holder_and_pricelist(self):
+        social = mock.Mock()
+        social.get_contract_conditions.return_value = {'variant': 'foundation_eie', 'kwh': 1234.5}
+        pol = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        backend = self.backend_obj
+        with mock.patch.dict(backend.pool.obj_pool, {'som.polissa.tarifa.social': social}), \
+                mock.patch.object(backend, 'get_prices_data', return_value={}), \
+                mock.patch.object(backend, 'get_polissa_data', return_value={'pricelist': 42}):
+            data = backend.get_data(self.cursor, self.uid, pol, context={'avoid_formatting': True})
+
+        social.get_contract_conditions.assert_called_once_with(
+            self.cursor, self.uid, pol.id, 42, 'ESB55129415', context=mock.ANY
+        )
+        self.assertEqual(data['social'], {'variant': 'foundation_eie', 'kwh': '1234,5'})
+
+    def test_social_conditions_variants_in_both_languages(self):
+        for lang, point, entities in [
+            ('ca', 'aquest punt de subministrament', 'per a entitats'),
+            ('es', 'este punto de suministro', 'para entidades'),
+        ]:
+            name = 'social_' + lang
+            path = os.path.join(os.path.dirname(self.PAYMENT_INFO_TEMPLATE), name + '.mako')
+            template = Template(filename=path).get_def(name)
+            for variant in ('domestic', 'foundation_form', 'foundation_eie'):
+                conditions = {'variant': variant}
+                if variant == 'foundation_eie':
+                    conditions['kwh'] = '1234,5'
+                html = template.render_unicode(conditions=conditions)
+                self.assertEqual(html.count('<h2'), 1)
+                self.assertEqual(html.count('<h3>'), 5)
+                self.assertNotIn('annex', html.lower())
+                self.assertNotIn('anexo', html.lower())
+                self.assertNotIn('........', html)
+                self.assertEqual(point in html, variant != 'domestic')
+                self.assertEqual(entities in html, variant != 'domestic')
+                self.assertEqual('1234,5 kWh' in html, variant == 'foundation_eie')
+
     def test_get_titular_data_ok(self):
         pol_20td = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
 
