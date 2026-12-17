@@ -12,3 +12,4 @@ class Anselmo_F1(Iberdrola_F1):
     name = 'anselmo_f1'
     cod_portal = Anselmo.cod_portal
     process = 'F1'
+    use_ticket = False
