@@ -28,20 +28,6 @@ class PaymentMandate(osv.osv):
 
         return data
 
-    def _is_business(self, cursor, uid, mandate):
-        vat = mandate.debtor_vat[2:] if mandate.debtor_vat.startswith("ES") else mandate.debtor_vat
-        vat_is_company = vat[0] not in "0123456789KLMXYZ"
-        if not isinstance(mandate.reference, str):
-            return vat_is_company
-
-        model_name, obj_id = mandate.reference.split(",")
-        if model_name != "giscedata.polissa":
-            return vat_is_company
-
-        pol_o = self.get("giscedata.polissa")
-        cnae_is_domestic = pol_o.read(cursor, uid, obj_id, ["cnae"])["cnae"][1] == "9820"
-        return vat_is_company or not cnae_is_domestic
-
     def _format_sign_date(self, date, lang):
         data_firma = datetime.strptime(date, "%Y-%m-%d") if date else datetime.now()
         return babel.dates.format_datetime(
@@ -77,7 +63,7 @@ class PaymentMandate(osv.osv):
         data["swift"] = self._get_swift_code(cursor, uid, mandate.debtor_iban)
 
         data["sign_date"] = self._format_sign_date(mandate.date, lang)
-        data["is_business"] = self._is_business(cursor, uid, mandate)
+        data["is_b2b"] = mandate.mandate_scheme == "b2b"
 
         return data
 

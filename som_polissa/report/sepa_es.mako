@@ -4,10 +4,10 @@
     <div>
         <img id="logo" width="105px" src="data:image/jpeg;base64,${data['company_logo']}">
         <div class="centered title">
-            %if data['is_business']:
+            %if data['is_b2b']:
                 <h1>Orden de domiciliación de adeudo directo SEPA B2B</h1>
             %else:
-                <h1>Orden de domiciliación de adeudo directo SEPA</h1>
+                <h1>Orden de domiciliación de adeudo directo SEPA CORE</h1>
             %endif
         </div>
     </div>
@@ -29,7 +29,7 @@
         </div>
     </div>
     <div>
-        %if data['is_business']:
+        %if data['is_b2b']:
             <p class="margin20 normal-text">
             Mediante la firma de esta orden de domiciliación, el deudor autoriza (A) al acreedor a enviar instrucciones a la entidad del deudor para adeudar su cuenta y (B) a la entidad para efectuar los adeudos en su cuenta siguiendo las instrucciones del acreedor. Esta orden de domiciliación está prevista para operaciones exclusivamente entre empresas y/o autónomos. El deudor no tiene derecho a que su entidad le reembolse una vez que se haya realizado el cargo en cuenta, pero puede solicitar a su entidad que no efectúe el adeudo en la cuenta hasta la fecha debida. Podrá obtener información detallada del procedimiento en su entidad financiera.
             </p>
@@ -71,7 +71,7 @@
         </div>
     </div>
     <div class="last">
-        %if data['is_business']:
+        %if data['is_b2b']:
             <p class="normal-text centered">
                 TODOS LOS CAMPOS HAN DE SER CUMPLIMENTADOS OBLIGATORIAMENTE.
                 UNA VEZ FIRMADA ESTA ORDEN DE DOMICILIACIÓN DEBE SER ENVIADA AL ACREEDOR PARA SU CUSTODIA.
