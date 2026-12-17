@@ -797,7 +797,10 @@ class TestHolderChangeWww(testing.OOTestCase):
         result = self.www_obj.create_request(self.cursor, self.uid, payload)
         process_obj = self.openerp.pool.get("giscedata.signatura.process")
         lang_obj = self.openerp.pool.get("res.lang")
-        signature_url = "https://app.signaturit.com/document/signature"
+        signature_url = (
+            "https://sign-app.sandbox.signaturit.com/v1/ca/signature/document"
+            "?token=test-app.document%2Fvalue&lang=ca#document"
+        )
         lang_ids = lang_obj.search(
             self.cursor, self.uid, [("code", "=", payload["contract_owner"]["lang"])]
         )
@@ -845,6 +848,12 @@ class TestHolderChangeWww(testing.OOTestCase):
                     result["request_id"],
                     payload["contract_info"]["cups"],
                 )
+                process_obj.write(
+                    self.cursor, self.uid, [process_id], {"signature_url": signature_url}
+                )
+                reused_response = self.www_obj.sign_request(
+                    self.cursor, self.uid, result["request_id"], payload["contract_info"]["cups"]
+                )
 
         request = self.request_obj.read(
             self.cursor,
@@ -854,10 +863,9 @@ class TestHolderChangeWww(testing.OOTestCase):
         )
         self.assertEqual(request["signature_process_id"][0], process_id)
         self.assertEqual(start.call_count, 2)
-        self.assertTrue(wait_for_signature_url.called)
-        self.assertEqual(
-            response["url"], "https://sign-app.signaturit.com/v1/ca/signature"
-        )
+        wait_for_signature_url.assert_called_once()
+        self.assertEqual(response["url"], signature_url)
+        self.assertEqual(reused_response["url"], signature_url)
 
     def test_sign_request_does_not_start_if_process_association_fails(self):
         payload = self.payload()
@@ -2142,18 +2150,21 @@ class TestHolderChangeWww(testing.OOTestCase):
         with self.assertRaises(osv.except_osv):
             self.request_obj.execute(self.cursor, self.uid, result["request_id"])
 
-    def test_already_member_sign_url_uses_member_language(self):
+    def test_already_member_signing_uses_member_language(self):
         payload, _partner_id, _address_id = self.already_member_payload()
         result = self.www_obj.create_request(self.cursor, self.uid, payload)
         self.assertTrue(result["success"], result)
         process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        signature_url = "https://app.signaturit.com/document/signature"
         with mock.patch.object(process_obj, "start", return_value=True):
             with mock.patch.object(self.www_obj, "_wait_for_signature_url",
-                                   return_value="https://app.signaturit.com/document/signature"):
+                                   return_value=signature_url):
                 response = self.www_obj.sign_request(
                     self.cursor, self.uid, result["request_id"], payload["contract_info"]["cups"]
                 )
-        self.assertIn("/v1/ca/", response["url"])
+        request = self.request_obj.browse(self.cursor, self.uid, result["request_id"])
+        self.assertEqual(request.signature_process_id.lang, "ca_ES")
+        self.assertEqual(response["url"], signature_url)
 
     def test_subrogation_persists_the_signed_new_debtor_mandate(self):
         self._check_persisted_mandate(subrogation=True)
