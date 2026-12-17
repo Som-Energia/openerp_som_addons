@@ -146,16 +146,21 @@ class TestSepaTemplate(unittest.TestCase):
         result = self.render(objects)
 
         pages = result.split('<div class="extern')[1:]
-        for page, title, b2b_text, is_b2b in [
+        for page, title, b2b_text, b2b_notice, is_b2b in [
             (pages[0], u"Ordre de domiciliació de dèbit directe SEPA CORE",
-             u"operacions entre empreses i/o autònoms", False),
+             u"operacions entre empreses i/o autònoms",
+             u"L'ENTITAT DEL DEUTOR REQUEREIX L'AUTORITZACIÓ PRÈVIA", False),
             (pages[1], u"Ordre de domiciliació de dèbit directe SEPA B2B",
-             u"operacions entre empreses i/o autònoms", True),
+             u"operacions entre empreses i/o autònoms",
+             u"L'ENTITAT DEL DEUTOR REQUEREIX L'AUTORITZACIÓ PRÈVIA", True),
             (pages[2], u"Orden de domiciliación de adeudo directo SEPA CORE",
-             u"operaciones exclusivamente entre empresas", False),
+             u"operaciones exclusivamente entre empresas",
+             u"LA ENTIDAD DE DEUDOR REQUIERE AUTORIZACIÓN", False),
             (pages[3], u"Orden de domiciliación de adeudo directo SEPA B2B",
-             u"operaciones exclusivamente entre empresas", True),
+             u"operaciones exclusivamente entre empresas",
+             u"LA ENTIDAD DE DEUDOR REQUIERE AUTORIZACIÓN", True),
         ]:
             self.assertIn(title, page)
             self.assertEqual(b2b_text in page, is_b2b)
+            self.assertEqual(b2b_notice in page, is_b2b)
         self.assertEqual(result.count(u"mandate-page"), 3)
