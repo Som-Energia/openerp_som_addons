@@ -2,3 +2,4 @@
 from __future__ import absolute_import
 from . import giscedata_polissa_tarifa
 from .models import *
+from . import www
