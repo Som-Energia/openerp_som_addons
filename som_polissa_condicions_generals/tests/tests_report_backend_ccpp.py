@@ -7,6 +7,7 @@ from datetime import datetime
 import mock
 from destral import testing
 from destral.transaction import Transaction
+from mako.lookup import TemplateLookup
 from mako.template import Template
 from som_indexada.utils import get_fs_from_k_change
 
@@ -80,6 +81,77 @@ class TestReportBackendCCPP(testing.OOTestCase):
             u'ref_dist': u'',
             u'tensio': 127}
         )
+
+    def test_social_conditions_use_printed_holder_only_for_social_prices(self):
+        pol = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        backend = self.backend_obj
+        prices = {}
+        with mock.patch.object(backend, 'get_prices_data', return_value=prices), \
+                mock.patch.object(backend, 'get_titular_data') as holder:
+            holder.return_value = {'client_vat': 'B55129415'}
+            ctx = {'avoid_formatting': True}
+            self.assertNotIn('social', backend.get_data(self.cursor, self.uid, pol, context=ctx))
+            prices['is_social_tariff'] = True
+            data = backend.get_data(self.cursor, self.uid, pol, context=ctx)
+            self.assertEqual(data['social'], 'foundation_form')
+            holder.return_value = {'client_vat': '12345678Z'}
+            data = backend.get_data(self.cursor, self.uid, pol, context=ctx)
+            self.assertEqual(data['social'], 'domestic')
+
+    def test_social_exit_uses_regular_pending_pricelist_not_active_social_price(self):
+        pol = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        active_id = pol.llista_preu.id
+        with mock.patch.object(self.pol_obj, 'mapping_tarifa_social', create=True,
+                               return_value={42: active_id}):
+            get_price = self.backend_obj._social_pricelist
+            self.assertEqual(get_price(self.cursor, self.uid, pol, {}).id, active_id)
+            self.assertIsNone(get_price(self.cursor, self.uid, pol, {'force_pricelist': 42}))
+
+    def test_social_conditions_variants_in_both_languages(self):
+        for lang, point, entities in [
+            ('ca', 'aquest punt de subministrament', 'per a entitats'),
+            ('es', 'este punto de suministro', 'para entidades'),
+        ]:
+            name = 'social_' + lang
+            path = os.path.join(os.path.dirname(self.PAYMENT_INFO_TEMPLATE), name + '.mako')
+            template = Template(filename=path).get_def(name)
+            for variant in ('domestic', 'foundation_form'):
+                html = template.render_unicode(variant=variant)
+                self.assertEqual(html.count('<h2'), 1)
+                self.assertEqual(html.count('<h3>'), 5)
+                self.assertNotIn('annex', html.lower())
+                self.assertNotIn('anexo', html.lower())
+                self.assertNotIn('........', html)
+                self.assertEqual(point in html, variant != 'domestic')
+                self.assertEqual(entities in html, variant != 'domestic')
+
+    def test_social_price_note_is_per_price_and_preserves_precision(self):
+        pol = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)
+        backend = self.backend_obj
+        with mock.patch.object(backend, '_social_pricelist', return_value=pol.llista_preu), \
+                mock.patch('som_tarifa_social.social_discount.SocialDiscount.amount',
+                           return_value='0.01234567') as amount:
+            prices = backend.get_prices_data(self.cursor, self.uid, pol)
+        self.assertEqual(amount.call_args[0][0].id, pol.llista_preu.id)
+        self.assertEqual(amount.call_args[0][3], amount.call_args[0][4])
+        polissa = backend.get_polissa_data(self.cursor, self.uid, pol)
+        addons = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        lookup = TemplateLookup(directories=[addons])
+        template = lookup.get_template(
+            'som_polissa_condicions_generals/report/components/prices_info.mako'
+        ).get_def('prices_info')
+        row = prices['pricelists'][0]
+        prices['pricelists'] = [row, dict(row, social_discount_eur_kwh=None)]
+        for mode in ('atr', 'index'):
+            polissa['mode_facturacio_calculat'] = mode
+            prices['mostra_indexada'] = mode == 'index'
+            html = template.render_unicode(
+                polissa=polissa, prices=prices, titular={'lang': 'ca_ES'}, _=lambda s: s,
+                formatLang=lambda value, digits: format(value, '.{}f'.format(digits)),
+            )
+            self.assertEqual(html.count('Preu energia amb descompte social aplicat'), 2)
+            self.assertEqual(html.count('<sup>*</sup>'), 1)
+            self.assertEqual(html.count('0.01234567 €/kWh'), 1)
 
     def test_get_titular_data_ok(self):
         pol_20td = self.pol_obj.browse(self.cursor, self.uid, self.contract_20TD_id)

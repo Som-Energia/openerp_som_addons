@@ -1,3 +1,4 @@
+<%! from decimal import Decimal %>
 <%def name="prices_info(polissa, prices, titular)">
     <%
         if polissa['mode_facturacio_calculat'] == 'atr':
@@ -25,6 +26,7 @@
     %>
     <div class="styled_box">
     %for pricelist in prices['pricelists']:
+        <% social_discount = pricelist.get('social_discount_eur_kwh') %>
         %if polissa['tarifa'] == "2.0TD":
             <h5> ${_(u"TARIFES D'ELECTRICITAT")} ${pricelist['text_vigencia']}</h5>
         %else:
@@ -135,7 +137,16 @@
                 ${auvi(polissa, prices, pricelist, True)}
             %endif
                     <tr>
-                        <td class="bold">${_(u"Terme energia (€/kWh)")}</td>
+                        <td class="bold">
+                            %if prices.get('is_social_tariff'):
+                                ${_(u"Preu energia amb descompte social aplicat [€/kWh]")}
+                                %if social_discount is not None:
+                                    <sup>*</sup>
+                                %endif
+                            %else:
+                                ${_(u"Terme energia (€/kWh)")}
+                            %endif
+                        </td>
                     %if prices['mostra_indexada']:
                         <td class="center reset_line_height" colspan="6">
                             <span class="normal_font_weight">
@@ -295,6 +306,9 @@
                 <!-- FI Bloc Auto -->
             </table>
             <div class="padding_top padding_left padding_right">
+            %if social_discount is not None:
+                <span class="bold">* </span>${_(u"Al preu de l’energia reflectit en aquesta línia se li ha deduït el descompte social que actualment correspon a un import de %s €/kWh.") % formatLang(Decimal(social_discount), digits=max(6, len(social_discount.partition('.')[2])))}<br/>
+            %endif
             %if polissa['te_assignacio_gkwh']:
                 <span class="bold">(1) </span> ${_(u"Terme d'energia en cas de participar-hi, segons condicions del contracte GenerationkWh.")}<br/>
             %endif

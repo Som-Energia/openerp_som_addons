@@ -1,4 +1,6 @@
 ## -*- coding: utf-8 -*-
+<%namespace file="som_polissa_condicions_generals/report/components/social_ca.mako" import="social_ca"/>
+<%namespace file="som_polissa_condicions_generals/report/components/social_es.mako" import="social_es"/>
 <%namespace file="som_polissa_condicions_generals/report/components/capcalera.mako" import="capcalera"/>
 <%namespace file="som_polissa_condicions_generals/report/components/contact_info.mako" import="contact_info"/>
 <%namespace file="som_polissa_condicions_generals/report/components/potencies_info.mako" import="potencies_info"/>
@@ -69,6 +71,9 @@
                         <p style="page-break-after:always;"></p>
                         %if informe['titular']['lang'] == 'ca_ES':
                             ${generals_ca()}
+                            %if informe.get('social'):
+                                ${social_ca(informe['social'])}
+                            %endif
                             %if informe['prices']['auvi']:
                                 ${auvi_ca()}
                             %endif
@@ -86,6 +91,9 @@
                             %endif
                         %else:
                             ${generals_es()}
+                            %if informe.get('social'):
+                                ${social_es(informe['social'])}
+                            %endif
                             %if informe['prices']['auvi']:
                                 ${auvi_es()}
                             %endif
