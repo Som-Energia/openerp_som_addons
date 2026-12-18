@@ -1,6 +1,5 @@
 from __future__ import absolute_import
 from osv import osv
-import logging
 
 
 class GiscedataCupsPs(osv.osv):
