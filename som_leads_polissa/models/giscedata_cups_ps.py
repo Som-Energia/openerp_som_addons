@@ -3,6 +3,7 @@ from osv import osv
 
 
 class GiscedataCupsPs(osv.osv):
+    _name = "giscedata.cups.ps"
     _inherit = "giscedata.cups.ps"
 
     def update_dir_from_ref(self, cursor, uid, cups_ids, context=None):
