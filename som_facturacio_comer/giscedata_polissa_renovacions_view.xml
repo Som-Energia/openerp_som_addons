@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openerp>
+    <data>
+        <record model="ir.ui.view" id="view_polissa_data_prevista_comunicacio_renovacio">
+            <field name="name">giscedata.polissa.data.prevista.comunicacio.renovacio.form</field>
+            <field name="model">giscedata.polissa</field>
+            <field name="inherit_id" ref="giscedata_facturacio_renovacions.view_giscedata_polissa_renovacions"/>
+            <field name="type">form</field>
+            <field name="arch" type="xml">
+                <field name="data_renovacio" position="after">
+                    <field name="data_prevista_comunicacio_renovacio"/>
+                </field>
+            </field>
+        </record>
+    </data>
+</openerp>

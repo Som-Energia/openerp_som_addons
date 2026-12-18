@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
+from datetime import datetime, timedelta
+
 from osv import osv, fields
 from tools.translate import _
 from giscedata_facturacio.giscedata_polissa import INTERVAL_INVOICING_FIELDS
+from giscedata_polissa.giscedata_polissa import CONTRACT_STATES_ACTIVE
 
 
 class GiscedataPolissa(osv.osv):
@@ -85,6 +88,53 @@ class GiscedataPolissa(osv.osv):
 
         return dates_de_tall
 
+    def _ff_data_prevista_comunicacio_renovacio(
+        self, cursor, uid, ids, name, args, context=None
+    ):
+        res = dict.fromkeys(ids, False)  # type: dict[int, str | bool]
+        config = self.pool.get("res.config")
+        try:
+            dies_avis = int(config.get(cursor, uid, "flag_renovar_contractes", "0"))
+            no_comunicar_mateixa_tarifa = int(
+                config.get(cursor, uid, "no_comunicar_mateixa_tarifa", "0")
+            )
+        except (TypeError, ValueError):
+            return res
+        if not dies_avis or not ids:
+            return res
+
+        # Billing modes are global configuration, even for users without billing access.
+        mode_obj = self.pool.get("giscedata.polissa.mode.facturacio")
+        mode_ids = mode_obj.search(cursor, 1, [("comunicar_via_email", "=", True)])
+        modes_email = set(mode["code"] for mode in mode_obj.read(cursor, 1, mode_ids, ["code"]))
+        if not modes_email:
+            return res
+
+        for polissa in self.simple_browse(cursor, uid, ids, context=context):
+            # Same eligibility as calc_polisses, but without the date cutoff.
+            if not self._pot_comunicar_renovacio(polissa, modes_email, no_comunicar_mateixa_tarifa):
+                continue
+            data_renovacio = datetime.strptime(polissa.data_renovacio, "%Y-%m-%d")
+            res[polissa.id] = (data_renovacio - timedelta(days=dies_avis)).strftime("%Y-%m-%d")
+
+        return res
+
+    def _pot_comunicar_renovacio(self, polissa, modes_email, no_comunicar_mateixa_tarifa):
+        if (
+            not polissa.data_renovacio or polissa.data_comunicada
+            or not polissa.active or not polissa.renovacio_auto
+            or polissa.state not in CONTRACT_STATES_ACTIVE
+            or polissa.enviament not in ("email", "postal+email")
+            or polissa.mode_facturacio not in modes_email
+        ):
+            return False
+        llista_renovacio = self.get_llista_preu_renovacio(polissa)
+        return (
+            bool(llista_renovacio) and llista_renovacio.comunicar_via_email
+            and (not polissa.next_pricelist_id or llista_renovacio.active)
+            and (not no_comunicar_mateixa_tarifa or llista_renovacio != polissa.llista_preu)
+        )
+
     _columns = {
         "teoric_maximum_consume_gc": fields.float(
             digits=(8, 2),
@@ -100,6 +150,15 @@ class GiscedataPolissa(osv.osv):
         ),
         "data_ultima_factura": fields.function(
             _ff_data_ultima_factura, type="date", method=True, string=_("Last invoice date")
+        ),
+        "data_prevista_comunicacio_renovacio": fields.function(
+            _ff_data_prevista_comunicacio_renovacio,
+            type="date",
+            method=True,
+            store=False,
+            readonly=True,
+            string=u"Data prevista de comunicació",
+            help=u"A partir d'aquesta data, la tasca programada pot posar el correu a la cua.",
         ),
     }
 
