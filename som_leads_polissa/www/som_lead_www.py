@@ -210,6 +210,16 @@ class SomLeadWww(osv.osv_memory):
                 'surname2': names['cognoms'][1],
             })
 
+        if member.get("is_juridic"):
+            representative_name = member.get("proxy_name")
+            if representative_name and "," not in representative_name:
+                rep_names = partner_o.separa_cognoms(cr, uid, representative_name)
+                representative_surnames = " ".join(filter(None, rep_names['cognoms']))
+                if rep_names['nom'] and representative_surnames:
+                    member["proxy_name"] = "{}, {}".format(
+                        representative_surnames, rep_names['nom']
+                    )
+
         return member
 
     def _build_lead_values(
