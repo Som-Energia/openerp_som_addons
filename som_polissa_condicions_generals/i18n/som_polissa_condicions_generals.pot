@@ -350,6 +350,17 @@ msgstr ""
 msgid "Terme energia (€/kWh)"
 msgstr ""
 
+#. module: som_polissa_condicions_generals
+#: rml:som_polissa_condicions_generals/report/components/prices_info.mako:142
+msgid "Preu energia amb descompte social aplicat [€/kWh]"
+msgstr ""
+
+#. module: som_polissa_condicions_generals
+#: rml:som_polissa_condicions_generals/report/components/prices_info.mako:310
+#, python-format
+msgid "Al preu de l’energia reflectit en aquesta línia se li ha deduït el descompte social que actualment correspon a un import de %s €/kWh."
+msgstr ""
+
 #: rml:som_polissa_condicions_generals/report/components/auvi.mako:6
 msgid "Tarifa autoconsum virtual"
 msgstr ""

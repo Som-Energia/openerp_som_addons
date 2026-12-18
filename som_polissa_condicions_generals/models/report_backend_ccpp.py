@@ -105,17 +105,10 @@ class ReportBackendCondicionsParticulars(ReportBackend):
             "cups": self.get_cups_data(cursor, uid, pol, context=context),
             "prices": self.get_prices_data(cursor, uid, pol, context=context),
         }
-        social_obj = self.pool.get("som.polissa.tarifa.social")
-        if social_obj:
-            social = social_obj.get_contract_conditions(
-                cursor, uid, pol.id, data["polissa"]["pricelist"],
-                "ES" + data["titular"]["client_vat"], context=context
-            )
-            if social:
-                if "kwh" in social:
-                    kwh = format(social["kwh"], "f").rstrip("0").rstrip(".")
-                    social["kwh"] = kwh.replace(".", ",")
-                data["social"] = social
+        if data["prices"].get("is_social_tariff"):
+            vat = "ES" + data["titular"]["client_vat"]
+            enterprise = self.pool.get("res.partner").is_enterprise_vat(vat)
+            data["social"] = "foundation_form" if enterprise else "domestic"
         return data
 
     def get_titular_data(self, cursor, uid, pol, pas01, context=None):
@@ -395,6 +388,16 @@ class ReportBackendCondicionsParticulars(ReportBackend):
         }
         return res
 
+    def _social_pricelist(self, cursor, uid, pol, price_context):
+        """Use the printed price, not the category of the still-active contract."""
+        pol_obj = self.pool.get("giscedata.polissa")
+        if not hasattr(pol_obj, "mapping_tarifa_social"):
+            return None
+        price_id = price_context.get("force_pricelist") or (pol.llista_preu and pol.llista_preu.id)
+        if price_id in pol_obj.mapping_tarifa_social(cursor, uid).values():
+            return self.pool.get("product.pricelist").browse(cursor, uid, price_id)
+        return None
+
     def get_prices_data(self, cursor, uid, pol, context=None):  # noqa: C901
         context = context or {}
         res = {}
@@ -481,6 +484,14 @@ class ReportBackendCondicionsParticulars(ReportBackend):
             cursor, uid, 'charge_iva_10_percent_when_available', '0'
         ))
         today_str = datetime.today().strftime("%Y-%m-%d")
+
+        social_price = self._social_pricelist(cursor, uid, polissa, ctx)
+        if social_price:
+            from som_tarifa_social.social_discount import SocialDiscount
+            discount = SocialDiscount(self.pool, cursor, uid)
+            res['is_social_tariff'] = True
+            pending = modcon_pendent_indexada or modcon_pendent_periodes
+            target = ultima_modcon if pending else polissa
 
         res['pricelists'] = []
         for dades_tarifa in tarifes_a_mostrar:
@@ -601,6 +612,12 @@ class ReportBackendCondicionsParticulars(ReportBackend):
                 context=context,
             )
 
+            if social_price and not dict_preus_tp_energia:
+                price_date = ctx_pricelist['date'].strftime('%Y-%m-%d')
+                pricelist['social_discount_eur_kwh'] = discount.amount(
+                    social_price, target.tarifa, target.mode_facturacio, price_date, price_date,
+                    manual_k=fs_data or target.coeficient_k,
+                )
             res['pricelists'].append(pricelist)
 
         coeficient_k = False

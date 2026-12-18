@@ -1,8 +1,8 @@
 ## -*- coding: utf-8 -*-
-<%def name="social_ca(conditions)">
+<%def name="social_ca(variant)">
 <p style="page-break-after:always;"></p>
 <div class="content_generals">
-    %if conditions['variant'] == 'domestic':
+    %if variant == 'domestic':
         <h2 style="font-size: 14px;">Condicions Específiques del Descompte Social</h2>
 
         <h3>1. DEFINICIONS</h3>
@@ -29,7 +29,7 @@
         <p><b>5 BIS. 3. </b>El descompte social és compatible amb qualsevol de les tarifes oferides per SOM ENERGIA, SCCL, durant la vigència d'aquestes Condicions Específiques.</p>
         <p><b>5 BIS. 4. </b>El descompte social objecte de les presents Condicions Específiques no té la consideració de bo social, ni SOM ENERGIA, SCCL, té la condició de comercialitzador de referència, en els termes previstos pel Reial decret 897/2017, de 6 d'octubre, pel qual es regula la figura del consumidor vulnerable, el bo social i altres mesures de protecció per als consumidors domèstics d'energia elèctrica. Per consegüent, el descompte social no està subjecte a la regulació del bo social continguda a l'esmentat reial decret.</p>
         <p><b>5 BIS. 5. </b>El descompte social objecte de les presents Condicions Específiques no és compatible amb el bo social regulat pel Reial decret 897/2017, ja que el bo social només pot ser aplicat per les comercialitzadores de referència. SOM ENERGIA, SCCL, recomana a la Contractant revisar els requisits i condicions del bo social abans de signar les presents Condicions Específiques, ja que pot resultar més beneficiós que el descompte social objecte d'aquestes.</p>
-    %elif conditions['variant'] == 'foundation_form':
+    %elif variant == 'foundation_form':
         <h2 style="font-size: 14px;">Condicions Específiques del Descompte social per a entitats</h2>
 
         <h3>1. DEFINICIONS</h3>
@@ -52,31 +52,6 @@
         <h3>5 BIS. DESCOMPTE SOCIAL PER A ENTITATS</h3>
         <p><b>5 BIS.1.</b> El descompte social per a entitats és un descompte aplicat a l'import final de cada factura mensual, abans d'aplicar impostos, del qual es poden beneficiar exclusivament les entitats sense ànim de lucre, sòcies de SOM ENERGIA, SCCL, dedicades a donar suport habitacionals a persones en risc d'exclusió social, sempre que SOM ENERGIA, SCCL, disposi de fons per finançar-ho. Només es poden beneficiar del descompte social els contractes de subministrament de la tarifa 2.0TD associats a punts de subministrament destinats a l'habitatge de persones en risc d'exclusió social.</p>
         <p><b>5 BIS. 2. </b>El descompte social per a entitats és un import fix que es resta del preu del kWh i que, consegüentment, redueix l'import final de la factura. L'import del descompte social per a entitats es fa constar a les Condicions Particulars i pot ser modificat en qualsevol moment per decisió del Consell Rector, en funció de la disponibilitat de fons per finançar-lo. Qualsevol modificació de l'import del descompte social ha de ser comunicada a la Contractant amb un preavís de trenta (30) dies naturals.</p>
-        <p><b>5 BIS. 3. </b>El descompte social per a entitats és compatible amb qualsevol de les tarifes oferides per SOM ENERGIA, SCCL, durant la vigència d'aquestes Condicions Específiques.</p>
-        <p><b>5 BIS. 4. </b>El descompte social per a entitats, objecte de les presents Condicions Específiques, no té la consideració de bo social, ni SOM ENERGIA, SCCL, té la condició de comercialitzador de referència, en els termes previstos pel Reial decret 897/2017, de 6 d'octubre, pel qual es regula la figura del consumidor vulnerable, el bo social i altres mesures de protecció per als consumidors domèstics d'energia elèctrica. Per consegüent, el descompte social per a entitats no està subjecte a la regulació del bo social continguda a l'esmentat reial decret.</p>
-    %elif conditions['variant'] == 'foundation_eie':
-        <h2 style="font-size: 14px;">Condicions específiques Descompte social per a entitats</h2>
-
-        <h3>1. DEFINICIONS</h3>
-        <p>Tots els termes en majúscules inclosos en el present document seran interpretats segons s'hi defineix i, en absència de definició, tal com estan definits en el Contracte de Subministrament d'energia elèctrica subscrit entre la Contractant i SOM ENERGIA, SCCL.</p>
-
-        <h3>2. OBJECTE</h3>
-        <p>La Contractant ha sol·licitat contractar el descompte social per a entitats. Per a això és un requisit essencial ser una entitat sense ànim de lucre dedicada a donar suport residencial a persones en risc d'exclusió social, ser sòcia de SOM ENERGIA, SCCL, i disposar, com a mínim, d'un contracte de subministrament amb SOM ENERGIA, SCCL. Només es poden beneficiar del descompte social per a entitats els contractes de subministrament 2.0TD relatius a punts de subministrament destinats a l'habitatge de persones en risc d'exclusió social. Així mateix, per contractar el descompte social per a entitats, és requisit indispensable la disponibilitat de fons de SOM ENERGIA, SCCL, en la partida pressupostària anual destinada a finançar-lo.</p>
-        <p>L'objecte d'aquestes condicions específiques del descompte social (d'ara endavant “<b>Condicions específiques</b>” o “<b>Condicions Específiques del Descompte Social</b>”) és adaptar les Condicions Generals del Contracte de Subministrament relatiu a aquest punt de subministrament. Així, les presents Condicions Específiques s'integren i formen part inseparable de les Condicions Generals del Contracte de Subministrament, juntament amb les condicions convingudes en el Contracte Marc de Subministrament d'Energia Elèctrica.</p>
-
-        <h3>3. ENTRADA EN VIGOR, VIGÈNCIA I APLICACIÓ</h3>
-        <p><b>3.1. </b>Les presents Condicions Específiques entren en vigor en el moment en què són acceptades per la Contractant i s'apliquen a aquest punt de subministrament. La seva vigència en relació amb aquest punt de subministrament està condicionada a la vigència del Contracte del Subministrament.</p>
-        <p><b>3.2. </b>Els contractes de subministrament signats per la Contractant amb posterioritat a l'acceptació de les presents Condicions Específiques queden exclosos de l'aplicació del descompte social per a entitats. En el moment en el qual es torni a decidir la dotació de fons a la partida pressupostària destinada a finançar el descompte social, SOM ENERGIA, SCCL, valorarà incloure els nous punts de subministrament en l'àmbit d'aplicació de les presents Condicions Específiques a fi que els sigui aplicable el descompte social.</p>
-        <p><b>3.3. </b>El descompte social per a entitats es comença a aplicar a partir del període de facturació següent al de la data de signatura de les presents Condicions Específiques.</p>
-        <p><b>3.4. </b>Les presents Condicions Específiques tenen una durada d'un (1) any i es prorroguen automàticament per termes anuals, si cap part comunica a l'altra la seva voluntat de resoldre-les.</p>
-        <p><b>3.5.</b> La resolució, per qualsevol causa, del Contracte de Subministrament relatiu a aquest punt de subministrament comporta la resolució automàtica de les presents Condicions Específiques i, per consegüent, la no aplicació del descompte social en la facturació del Contracte resolt.</p>
-        <p><b>3.6.</b> Igualment, en cas d’esgotament de la partida pressupostària anual destinada al finançament del descompte social, SOM ENERGIA, SCCL podrà resoldre unilateralment les presents Condicions Específiques i la consegüent aplicació del descompte social, fet que ha de comunicar a la Contractant amb un preavís de trenta (30) dies naturals.</p>
-
-        <h3>4. INCORPORACIÓ DE LA CLÀUSULA 5 BIS “DESCOMPTE SOCIAL PER A ENTITATS”</h3>
-
-        <h3>5 BIS. DESCOMPTE SOCIAL PER A ENTITATS</h3>
-        <p><b>5 BIS.1</b>. El descompte social per a entitats és un descompte aplicat a l'import final de cada factura mensual, abans d'aplicar impostos, del qual es poden beneficiar exclusivament les entitats sense ànim de lucre, sòcies de SOM ENERGIA, SCCL, dedicades a donar suport residencial a persones en risc d'exclusió social, sempre que SOM ENERGIA, SCCL, disposi de fons per finançar-ho. Només es poden beneficiar del descompte social per a entitats els contractes de subministrament 2.0TD relatius a punts de subministrament destinats a l'habitatge de persones en risc d'exclusió social.</p>
-        <p><b>5 BIS. 2. </b>El descompte social és un import fix que es resta del preu del kWh i que, consegüentment, redueix l'import final de la factura. L'import del descompte social que s'aplica a la facturació d'aquest punt de subministrament és ${conditions['kwh']} kWh i pot ser modificat en qualsevol moment per decisió del Consell Rector, en funció de la disponibilitat de fons per finançar-lo. Qualsevol modificació de l'import del descompte social ha de ser comunicada a la Contractant amb un preavís de trenta (30) dies naturals.</p>
         <p><b>5 BIS. 3. </b>El descompte social per a entitats és compatible amb qualsevol de les tarifes oferides per SOM ENERGIA, SCCL, durant la vigència d'aquestes Condicions Específiques.</p>
         <p><b>5 BIS. 4. </b>El descompte social per a entitats, objecte de les presents Condicions Específiques, no té la consideració de bo social, ni SOM ENERGIA, SCCL, té la condició de comercialitzador de referència, en els termes previstos pel Reial decret 897/2017, de 6 d'octubre, pel qual es regula la figura del consumidor vulnerable, el bo social i altres mesures de protecció per als consumidors domèstics d'energia elèctrica. Per consegüent, el descompte social per a entitats no està subjecte a la regulació del bo social continguda a l'esmentat reial decret.</p>
     %endif

@@ -1,8 +1,8 @@
 ## -*- coding: utf-8 -*-
-<%def name="social_es(conditions)">
+<%def name="social_es(variant)">
 <p style="page-break-after:always;"></p>
 <div class="content_generals">
-    %if conditions['variant'] == 'domestic':
+    %if variant == 'domestic':
         <h2 style="font-size: 14px;">Condiciones Específicas Descuento social</h2>
 
         <h3>1. DEFINICIONES.</h3>
@@ -29,7 +29,7 @@
         <p><b>5 BIS. 3. </b>El descuento social es compatible con cualquiera de las tarifas ofrecidas por SOM ENERGIA SCCL. durante la vigencia de estas Condiciones Específicas.</p>
         <p><b>5 BIS. 4. </b>El descuento social objeto las presentes Condiciones Específicas no tiene la consideración de bono social, ni SOM ENERGIA, SCCL tiene la condición de comercializador de referencia, en los términos previstos por el Real Decreto 897/2017, de 6 de octubre, por el que se regula la figura del consumidor vulnerable, el bono social y otras medidas de protección para los consumidores domésticos de energía eléctrica. Por consiguiente, el descuento social no está sujeto a la regulación del bono social contenida en el citado Real Decreto.</p>
         <p><b>5 BIS. 5.</b> El descuento social objeto de las presentes Condiciones Específicas no es compatible con el bono social regulado por el Real Decreto 897/2017, puesto que el bono social sólo puede ser aplicado por las comercializadoras de referencia. SOM ENERGIA, SCCL recomienda a la Contratante revisar los requisitos y condiciones del bono social antes de firmar las presentes Condiciones Específicas, ya que puede resultar más beneficioso que el descuento social objeto de las mismas.</p>
-    %elif conditions['variant'] == 'foundation_form':
+    %elif variant == 'foundation_form':
         <h2 style="font-size: 14px;">Condiciones Específicas Descuento social para entidades</h2>
 
         <h3>1. DEFINICIONES.</h3>
@@ -53,31 +53,6 @@
         <p><b>5 BIS.1. </b>El descuento social para entidades es un descuento aplicado al importe final de cada factura mensual, antes de aplicar impuestos, del cual se pueden beneficiar exclusivamente las entidades sin ánimo de lucro que tengan la condición de socias de SOM ENERGIA, SCCL. y que se dediquen a dar apoyo habitacional a personas en riesgo de exclusión social, siempre y cuando SOM ENERGIA, SCCL. disponga de fondos para financiarlo. Solo podrán beneficiarse del descuento social los contratos de suministro de las entidades mencionadas, acogidos a tarifa 2.0TD y asociados a puntos de suministro destinados a la vivienda de personas en riesgo de exclusión social.</p>
         <p><b>5BIS. 2. </b>El descuento social es un importe fijo que se restará del precio del kwh, reduciendo por consiguiente el importe final de la factura. El importe del descuento social para entidades se hará constar en las Condiciones Particulares y podrá ser modificado en cualquier momento por decisión del Consejo Rector, en función de la disponibilidad de fondos para financiarlo. Cualquier modificación del importe del descuento social deberá ser comunicada a la Contratante con un preaviso de treinta (30) días naturales.</p>
         <p><b>5 BIS. 3. </b>El descuento social para entidades es compatible con cualquiera de las tarifas ofrecidas por SOM ENERGIA, SCCL. durante la vigencia de estas Condiciones Específicas.</p>
-        <p><b>5 BIS. 4. </b>El descuento social para entidades, objeto las presentes Condiciones Específicas no tiene la consideración de bono social, ni SOM ENERGIA, SCCL tiene la condición de comercializador de referencia, en los términos previstos por el Real Decreto 897/2017, de 6 de octubre, por el que se regula la figura del consumidor vulnerable, el bono social y otras medidas de protección para los consumidores domésticos de energía eléctrica. Por consiguiente, el descuento social para entidades no está sujeto a la regulación del bono social contenida en el citado Real Decreto.</p>
-    %elif conditions['variant'] == 'foundation_eie':
-        <h2 style="font-size: 14px;">Condiciones Específicas Descuento social para entidades</h2>
-
-        <h3>1. DEFINICIONES.</h3>
-        <p>Todos los términos en mayúsculas incluidos en el presente documento serán interpretados conforme se definen en el mismo, y, en ausencia de definición, tal y como están definidos en el Contrato de Suministro de energía eléctrica suscrito entre la Contratante y SOM ENERGIA SCCL.</p>
-
-        <h3>2. OBJETO</h3>
-        <p>La Contratante ha solicitado contratar el descuento social para entidades, para lo cual es un requisito esencial ser una entidad sin fines lucrativos dedicada a dar apoyo habitacional a personas en riesgo de exclusión social, ser socia de SOM ENERGIA, SCCL y disponer como mínimo de un contrato de suministro con SOM ENERGIA SCCL. Solo podrán beneficiarse del descuento social entidades los contratos de suministro 2.0TD relativos a puntos de suministro destinados a la vivienda de personas en riesgo de exclusión social. Asimismo, es requisito indispensable para la contratación del descuento social entidades, la disponibilidad de fondos por parte de SOM ENERGIA, SCCL, en la partida presupuestaria anual destinada a su financiamiento.</p>
-        <p>El objeto de estas Condiciones específicas del descuento social (en adelante “<b>Condiciones Específicas</b>” o “<b>Condiciones Específicas del Descuento Social</b>”) es adaptar las Condiciones Generales del Contrato de Suministro relativo a este punto de suministro. Así, las presentes Condiciones Específicas se integran y forman parte inseparable de las Condiciones Generales del Contrato de Suministro, junto con las condiciones convenidas en el Contrato Marco de Suministro de Energía Eléctrica.</p>
-
-        <h3>3. ENTRADA EN VIGOR, VIGENCIA Y APLICACIÓN</h3>
-        <p><b>3.1. </b>Las presentes Condiciones Específicas entrarán en vigor en el momento en que sean aceptadas por la Contratante y se aplicarán a este punto de suministro. Su vigencia en relación con este punto de suministro está condicionada a la vigencia del Contrato del Suministro.</p>
-        <p><b>3.2.</b> Los contratos de suministro firmados por la Contratante con posterioridad a la aceptación de las presentes Condiciones Específicas quedarán excluidos de la aplicación del descuento social para entidades. En el momento en el que se vuelva a decidir la dotación de fondos a la partida presupuestaria destinada a financiar el descuento social, SOM ENERGIA, SCCL, valorará incluir los nuevos puntos de suministro en el ámbito de aplicación de las presentes Condiciones Específicas a fin de que les sea de aplicación el descuento social.</p>
-        <p><b>3.3. </b>El descuento social para entidades se empezará aplicar a partir del periodo de facturación siguiente al de la fecha de firma de las presentes Condiciones Específicas.</p>
-        <p><b>3.4.</b> Las presentes Condiciones Específicas tendrán una duración de un (1) año y se prorrogarán automáticamente por términos anuales, si ninguna parte comunica a la otra su voluntad de resolverlas.</p>
-        <p><b>3.5.</b> La resolución, por cualquier causa, del Contrato de Suministro relativo a este punto de suministro conllevará la resolución automática de las presentes Condiciones Específicas y por consiguiente la no aplicación del descuento social en la facturación del Contrato resuelto.</p>
-        <p><b>3.6.</b> Igualmente, en caso de extinción de la partida presupuestaria anual destinada a la financiación del descuento social, SOM ENERGIA, SCCL podrá resolver unilateralmente las presentes Condiciones Específicas y la consiguiente aplicación del descuento social, debiendo comunicarlo a la Contratante con un preaviso de treinta (30) días naturales.</p>
-
-        <h3>4. INCORPORACIÓN DE LA CLÁUSULA 5 BIS “DESCUENTO SOCIAL PARA ENTIDADES”</h3>
-
-        <h3>“5 BIS. DESCUENTO SOCIAL PARA ENTIDADES</h3>
-        <p><b>5 BIS.1. </b>El descuento social para entidades es un descuento aplicado al importe final de cada factura mensual, antes de aplicar impuestos, del cual se pueden beneficiar exclusivamente las entidades sin ánimo de lucro, socias de SOM ENERGIA, SCCL, dedicadas a dar apoyo habitacional a personas en riesgo de exclusión social, siempre y cuando SOM ENERGIA, SCCL disponga de fondos para financiarlo. Solo podrán beneficiarse del descuento social para entidades los contratos de suministro 2.0TD relativos a puntos de suministro destinados a la vivienda de personas en riesgo de exclusión social.</p>
-        <p><b>5BIS. 2. </b>El descuento social es un importe fijo que se restará del precio del kWh, reduciendo por consiguiente el importe final de la factura. El importe del descuento social que se aplicará a la facturación de este punto de suministro es de ${conditions['kwh']} kWh y podrá ser modificado en cualquier momento por decisión del Consejo Rector, en función de la disponibilidad de fondos para financiarlo. Cualquier modificación del importe del descuento social deberá ser comunicada a la Contratante con un preaviso de treinta (30) días naturales.</p>
-        <p><b>5 BIS. 3. </b>El descuento social para entidades es compatible con cualquiera de las tarifas ofrecidas por SOM ENERGIA, SCCL durante la vigencia de estas Condiciones Específicas.</p>
         <p><b>5 BIS. 4. </b>El descuento social para entidades, objeto las presentes Condiciones Específicas no tiene la consideración de bono social, ni SOM ENERGIA, SCCL tiene la condición de comercializador de referencia, en los términos previstos por el Real Decreto 897/2017, de 6 de octubre, por el que se regula la figura del consumidor vulnerable, el bono social y otras medidas de protección para los consumidores domésticos de energía eléctrica. Por consiguiente, el descuento social para entidades no está sujeto a la regulación del bono social contenida en el citado Real Decreto.</p>
     %endif
 </div>

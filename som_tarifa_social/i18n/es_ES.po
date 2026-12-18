@@ -249,29 +249,3 @@ msgstr "Cambiar a social"
 #: model:product.pricelist,nom_comercial:som_tarifa_social.tarifa_indexada_20TD_canaries_social
 msgid "2.0TD Indexada Canarias SOCIAL"
 msgstr "2.0TD Indexada Canarias SOCIAL"
-
-#. module: som_tarifa_social
-#: field:som.polissa.tarifa.social,pol_id:0
-msgid "Pòlissa"
-msgstr "Póliza"
-
-#. module: som_tarifa_social
-#: field:som.polissa.tarifa.social,kwh:0
-msgid "Energia (kWh)"
-msgstr "Energía (kWh)"
-
-#. module: som_tarifa_social
-#: model:ir.model,name:som_tarifa_social.model_som_polissa_tarifa_social
-msgid "Descompte social per pòlissa"
-msgstr "Descuento social por póliza"
-
-#. module: som_tarifa_social
-#: code:addons/som_tarifa_social/models/som_polissa_tarifa_social.py:0
-msgid "Descompte social"
-msgstr "Descuento social"
-
-#. module: som_tarifa_social
-#: code:addons/som_tarifa_social/models/som_polissa_tarifa_social.py:0
-#, python-format
-msgid "Cal informar els kWh del descompte social de la pòlissa %s."
-msgstr "Hay que indicar los kWh del descuento social de la póliza %s."

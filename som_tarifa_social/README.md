@@ -16,22 +16,6 @@ El fitxer `www_som/data/pricelist_social_data.xml` es manté perquè hi apunten
 migracions històriques, però ja no figura al manifest de `www_som`. No és una
 segona font de configuració: els canvis nous corresponen a aquest mòdul.
 
-## Condicions específiques del descompte social
-
-El paquet contractual de `som_polissa_condicions_generals` selecciona les
-condicions segons el titular i la tarifa que s'imprimeixen. La tarifa social
-té prioritat sobre la categoria: per a particulars s'utilitza el document
-domèstic i per a entitats el de contractació per formulari.
-
-Per a una entitat amb categoria `TARIFA_SOCIAL` i tarifa no social, cal crear
-un registre de `som.polissa.tarifa.social` per pòlissa abans d'imprimir el
-contracte. `pol_id` identifica la pòlissa i `kwh` és el valor que es mostra a
-la clàusula 5 BIS. 2 de les condicions d'EiE. Si falta el registre, la
-impressió s'atura per no emetre un contracte amb el valor en blanc.
-
-Les condicions d'entitats es refereixen a un sol punt de subministrament.
-L'enviament agrupat d'EiE continua sent manual.
-
 ## Caducitat de la tarifa social
 
 Quan el procés estàndard de renovació detecta una modificació social caducada

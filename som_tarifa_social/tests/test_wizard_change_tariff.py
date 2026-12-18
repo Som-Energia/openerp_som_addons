@@ -120,38 +120,6 @@ class TestWizardChangeTariff(testing.OOTestCaseWithCursor):
         self.assertNotIn(category_id, categories)
         self.assertIn(other_id, categories)
 
-    def test_pending_social_exit_uses_target_categories_for_company_contract(self):
-        pol_id = self._prepare_contract(self.pp_social_periodes_id)
-        social = self.openerp.pool.get("som.polissa.tarifa.social")
-        category_id = self.imd_obj.get_object_reference(
-            self.cursor, self.uid, "som_tarifa_social", "categ_tarifa_social"
-        )[1]
-        company_id = self.imd_obj.get_object_reference(
-            self.cursor, self.uid, "som_polissa", "categ_tarifa_empresa"
-        )[1]
-        self.pol_obj.write(self.cursor, self.uid, [pol_id], {
-            "category_id": [(6, 0, [category_id])],
-        })
-        modcon_id = self._change_tariff(pol_id, "to_regular")
-        pending = self.modcon_obj.browse(self.cursor, self.uid, modcon_id)
-        self.assertEqual(pending.state, "pendent")
-
-        def conditions(price_id):
-            return social.get_contract_conditions(
-                self.cursor, self.uid, pol_id, price_id, "ESG12345674"
-            )
-
-        self.assertFalse(conditions(pending.llista_preu.id))
-        self.assertEqual(conditions(self.pp_social_periodes_id), {"variant": "foundation_form"})
-        social.create(self.cursor, self.uid, {"pol_id": pol_id, "kwh": 150})
-        self.assertFalse(conditions(pending.llista_preu.id))
-
-        # Company tariffs retain the social category when the modification is applied.
-        self.pol_obj.write(self.cursor, self.uid, [pol_id], {"category_id": [(4, company_id)]})
-        self.assertEqual(
-            conditions(pending.llista_preu.id), {"variant": "foundation_eie", "kwh": 150}
-        )
-
     def test_change_indexed_to_social_uses_invoicing_code(self):
         regular_id = self.imd_obj.get_object_reference(
             self.cursor, self.uid, "som_indexada",

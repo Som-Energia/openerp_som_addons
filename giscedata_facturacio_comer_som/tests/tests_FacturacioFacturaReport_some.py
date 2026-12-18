@@ -111,7 +111,9 @@ class Tests_FacturacioFacturaReport_social_tariff(Tests_FacturacioFacturaReport_
         translate = kwargs.pop("translate", lambda text: text)
         format_lang = kwargs.pop("format_lang", lambda value, **kw: (
             format(value, "f") if isinstance(value, Decimal) else str(value)))
-        return TemplateLookup(directories=[path]).get_template(name + ".mako").render(
+        addons = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        lookup = TemplateLookup(directories=[path, addons])
+        return lookup.get_template(name + ".mako").render(
             _=translate, formatLang=format_lang,
             addons_path="/addons", **kwargs)
 
