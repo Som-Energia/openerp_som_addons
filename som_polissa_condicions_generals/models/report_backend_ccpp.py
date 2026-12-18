@@ -388,16 +388,6 @@ class ReportBackendCondicionsParticulars(ReportBackend):
         }
         return res
 
-    def _social_pricelist(self, cursor, uid, pol, price_context):
-        """Use the printed price, not the category of the still-active contract."""
-        pol_obj = self.pool.get("giscedata.polissa")
-        if not hasattr(pol_obj, "mapping_tarifa_social"):
-            return None
-        price_id = price_context.get("force_pricelist") or (pol.llista_preu and pol.llista_preu.id)
-        if price_id in pol_obj.mapping_tarifa_social(cursor, uid).values():
-            return self.pool.get("product.pricelist").browse(cursor, uid, price_id)
-        return None
-
     def get_prices_data(self, cursor, uid, pol, context=None):  # noqa: C901
         context = context or {}
         res = {}
@@ -662,6 +652,16 @@ class ReportBackendCondicionsParticulars(ReportBackend):
         res.update(auvi_data)
 
         return res
+
+    def _social_pricelist(self, cursor, uid, pol, price_context):
+        """Use the printed price, not the category of the still-active contract."""
+        pol_obj = self.pool.get("giscedata.polissa")
+        if not hasattr(pol_obj, "mapping_tarifa_social"):
+            return None
+        price_id = price_context.get("force_pricelist") or (pol.llista_preu and pol.llista_preu.id)
+        if price_id in pol_obj.mapping_tarifa_social(cursor, uid).values():
+            return self.pool.get("product.pricelist").browse(cursor, uid, price_id)
+        return None
 
 
 ReportBackendCondicionsParticulars()
