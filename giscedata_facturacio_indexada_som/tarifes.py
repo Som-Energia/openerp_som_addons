@@ -100,6 +100,15 @@ class TarifaPoolSOM(TarifaPool):
             res['ph_auvi'] = 'G'
             res['pauvi'] = 'pauvi'
 
+        if self.phf_function == 'phf_calc_periodes':
+            # only if 'phf_calc_periodes' formula is used
+            res = {}
+            res['curve'] = 'curve_real'
+            res['corba_real_qh'] = 'curve_real_qh'
+            res['corba_fact'] = 'curve_fact'
+            res['corba_qh'] = 'H'
+            res['preus_periodes'] = 'G'
+
         return res
 
     def get_alter_prmdiari(self, check_date):
@@ -1249,6 +1258,49 @@ class TarifaPoolSOM(TarifaPool):
 
         return component
 
+    def phf_calc_periodes(self, curve, start_date):
+        """
+        Calcs component PHF as:
+        PHF = [PREU_PER_PERIODE]
+        :param curve: Component curve
+        :param start_date: component start date
+        :return: returns a component
+        """
+        holidays = self.conf['holidays']
+
+        # Curva de consumo real
+        curve_real = self.get_curve_from_consum_magn(start_date, magn='activa_real')
+        curve_real = curve_real * 0.001  # in kWh
+        curve_real_qh = curve_real.get_component_qh_interpolated()
+
+        # Curva cuarto-horaria
+        curve_qh = curve.get_component_qh_interpolated()
+        curve_fact = curve * 0.001  # in kWh
+
+        # Preus per periode
+        preus_periodes = self.get_pricexperiod_component(start_date, 'periodes', holidays)
+
+        G = preus_periodes.get_component_qh()
+        H = curve_qh * 0.001
+        component = H * G
+
+        # Let's return component as an hourly Component
+        component = component.get_component()
+
+        audit_keys = self.get_available_audit_coefs()
+        for key in self.conf.get('audit', []):
+            if key not in self.audit_data.keys():
+                self.audit_data[key] = []
+            var_name = audit_keys[key]
+            com = locals()[var_name]
+            if com is None:
+                continue
+            self.audit_data[key].extend(
+                com.get_audit_data(start=start_date.day)
+            )
+
+        return component
+
     def get_available_indexed_formulas(self):
         """
         Gets available formulas for indexed invoicing
@@ -1265,6 +1317,7 @@ class TarifaPoolSOM(TarifaPool):
             u'Indexada Balears 2024': 'phf_calc_balears_2024',
             u'Indexada Canàries 2024': 'phf_calc_canaries_2024',
             u'Indexada AUVI': 'phf_calc_auvi',
+            u'Indexada Periodes': 'phf_calc_periodes'
         }
 
 

@@ -17,6 +17,20 @@ class GiscedataFacturacioFacturador(osv.osv):
         else:
             return parent(modcontractual)
 
+    def get_extra_consums_a_facturar(self, compt, tar_id, context=None):
+        if context is None:
+            context = {}
+
+        extra_consums = super(GiscedataFacturacioFacturador, self).get_extra_consums_a_facturar(
+            compt, tar_id, context=context
+        )
+        ctx = context.copy()
+        ctx.update({'evitar_descomptar_corba_sg': True})
+
+        consum_activa_real = compt.get_consum_per_facturar(tar_id, 'A', context=ctx)
+        extra_consums.update({'activa_real': consum_activa_real})
+        return extra_consums
+
     def versions_de_preus(self, cursor, uid, polissa_id, data_inici,
                           data_final, context=None):
         if context is None:
@@ -66,13 +80,14 @@ class GiscedataFacturacioFacturador(osv.osv):
                 res[date_version]['pauvi'] = pricelist_obj.price_get(
                     cursor, uid, [llista_preu_id], pauvi, 1, context=ctx
                 )[llista_preu_id]
-                # res[date_version]['bs3qh'] = reganecu_obj.get_reganecu_components_between_dates(
-                #     cursor, uid, data_inici, data_final, 'BS3', context=ctx
-                # )
-                # res[date_version]['rad3qh'] = reganecu_obj.get_reganecu_components_between_dates(
-                #     cursor, uid, data_inici, data_final, 'RAD3', context=ctx
-                # )
 
+                if pricelist_obj.browse(cursor, uid, llista_preu_id).indexed_formula.name == u'Indexada Periodes':
+                    res[date_version]['periodes'] = {}
+                    periodes = polissa.tarifa.get_periodes_producte('te', context=ctx)
+                    for periode_name, periode_prod_id in periodes.items():
+                        res[date_version]['periodes'][periode_name] = pricelist_obj.price_get(
+                            cursor, uid, [llista_preu_id], periode_prod_id, 1, context=ctx
+                        )[llista_preu_id]
                 if pricelist_obj.browse(cursor, uid, llista_preu_id).indexed_formula.name == u'Indexada Península':
                     # Fem un browse amb la data final per obtenir quina tarifa té
                     polissa = polissa_obj.browse(cursor, uid, polissa_id, context=ctx)
@@ -143,6 +158,17 @@ class GiscedataFacturacioFacturador(osv.osv):
             )
 
         return C
+
+    def custom_sorted_keys(self, cursor, uid, keys):
+        if 'corba_qh' in keys:
+            curve_index = keys.index('corba_qh')
+            self._swap_elements(cursor, uid, keys, curve_index, 0)
+        if 'pmd' in keys:
+            pmd_index = keys.index('pmd')
+            self._swap_elements(cursor, uid, keys, pmd_index, 1)
+        if 'prdemcad' in keys:
+            prdemcad_index = keys.index('prdemcad')
+            self._swap_elements(cursor, uid, keys, prdemcad_index, 2)
 
 
 GiscedataFacturacioFacturador()

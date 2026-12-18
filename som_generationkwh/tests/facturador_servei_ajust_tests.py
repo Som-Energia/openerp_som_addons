@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from datetime import date, timedelta
 
+import mock
 from destral import testing
 
 
@@ -83,7 +86,7 @@ class FacturadorServeiAjustTests(testing.OOTestCaseWithCursor):
             'product_id': saju_product_id,
             'tipus': 'energia',
             'name': name,
-            'force_price': force_price,
+            'price_unit_multi': force_price,
             'multi': 1,
             'account_id': template.account_id.id,
             'invoice_line_tax_id': [(6, 0, [t.id for t in template.invoice_line_tax_id])],
@@ -221,3 +224,102 @@ class FacturadorServeiAjustTests(testing.OOTestCaseWithCursor):
         saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
         self.assertEqual(saju_line.quantity, 3.0)
         self.assertIn('(Generation kWh)', saju_line.name)
+
+    def _get_factura_with_formula(self, code='index_periodes'):
+        factura = mock.Mock()
+        factura.data_final = False
+        factura.polissa_id.mode_facturacio = 'index'
+        factura.llista_preu = mock.MagicMock()
+        factura.llista_preu.__contains__.side_effect = (
+            lambda field: field == 'indexed_formula'
+        )
+        formula = factura.llista_preu.indexed_formula
+        formula.__contains__.side_effect = lambda field: field == 'code'
+        formula.code = code
+        return factura
+
+    def test_must_skip_reconcile_saju_for_index_periodes(self):
+        factura = self._get_factura_with_formula()
+        self.assertTrue(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura
+        ))
+
+    def test_must_not_skip_reconcile_saju_for_other_formulas(self):
+        factura = self._get_factura_with_formula(code='index_peninsula')
+        self.assertFalse(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura, context={}
+        ))
+
+    def test_must_not_skip_reconcile_saju_without_formula(self):
+        factura = self._get_factura_with_formula()
+        factura.llista_preu.indexed_formula = False
+        self.assertFalse(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura
+        ))
+
+    def test_must_not_skip_reconcile_saju_without_pricelist(self):
+        factura = self._get_factura_with_formula()
+        factura.llista_preu = False
+        self.assertFalse(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura
+        ))
+
+    def test_must_not_skip_reconcile_saju_without_code_field(self):
+        factura = self._get_factura_with_formula()
+        formula = factura.llista_preu.indexed_formula
+        formula.__contains__.return_value = False
+        formula.__contains__.side_effect = None
+        self.assertFalse(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura
+        ))
+
+    def test_must_not_skip_reconcile_saju_without_formula_field(self):
+        factura = self._get_factura_with_formula()
+        factura.llista_preu.__contains__.return_value = False
+        factura.llista_preu.__contains__.side_effect = None
+        self.assertFalse(self.facturador.must_skip_reconcile_saju(
+            self.cursor, self.uid, factura
+        ))
+
+    def test_reconcile_saju_index_periodes_with_gkwh_keeps_line(self):
+        self._prepare_factura()
+        self._set_mode_facturacio('index')
+        saju_line_id = self._create_saju_line(
+            quantity=20.0, force_price=0.5, name='SAJU original'
+        )
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.price_unit, 0.5)
+        self._create_gkwh_line(
+            quantity=6.0, data_desde='2026-05-01', data_fins='2026-05-31'
+        )
+        factura = self._get_factura_with_formula()
+
+        with mock.patch.object(self.factura_obj, 'browse', return_value=factura):
+            self.facturador.reconcile_servei_ajust_generationkwh(
+                self.cursor, self.uid, [self.factura_id], context={}
+            )
+
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.quantity, 20.0)
+        self.assertEqual(saju_line.name, 'SAJU original')
+        self.assertEqual(saju_line.price_unit, 0.5)
+
+    def test_reconcile_saju_index_periodes_without_gkwh_keeps_line(self):
+        self._prepare_factura()
+        self._set_mode_facturacio('index')
+        saju_line_id = self._create_saju_line(
+            quantity=20.0, force_price=0.5, name='SAJU original'
+        )
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.price_unit, 0.5)
+        factura = self._get_factura_with_formula()
+
+        with mock.patch.object(self.factura_obj, 'browse', return_value=factura):
+            self.facturador.reconcile_servei_ajust_generationkwh(
+                self.cursor, self.uid, [self.factura_id], context={}
+            )
+
+        saju_line = self.line_obj.browse(self.cursor, self.uid, saju_line_id)
+        self.assertEqual(saju_line.quantity, 20.0)
+        self.assertEqual(saju_line.name, 'SAJU original')
+        self.assertEqual(saju_line.price_unit, 0.5)
