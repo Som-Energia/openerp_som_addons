@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+
 from destral import testing
 from destral.transaction import Transaction
 from osv.osv import except_osv
@@ -24,8 +26,10 @@ class TestWizardUnlinkSMSPendingHistory(testing.OOTestCase):
             cursor, uid, "giscedata_facturacio", "factura_0001"
         )[1]
         titular_id = self.fact_obj.browse(cursor, uid, self.fact_id).partner_id.id
-        address_id = rpa_obj.search(cursor, uid, [("partner_id", "=", titular_id)])
-        rpa_obj.write(cursor, uid, address_id, {"mobile": "600000000"})
+        address_ids = rpa_obj.search(
+            cursor, uid, [("partner_id", "=", titular_id)], context={"active_test": False}
+        )
+        rpa_obj.write(cursor, uid, address_ids, {"phone": False, "mobile": "600000000"})
 
         self.account_id = imd_obj.get_object_reference(
             cursor, uid, "som_account_invoice_pending", "cobraments_mail_account"
@@ -42,34 +46,38 @@ class TestWizardUnlinkSMSPendingHistory(testing.OOTestCase):
             wiz_obj = self.pool.get("wizard.unlink.sms.pending.history")
 
             self._load_data_unpaid_invoice(cursor, uid)
-            pending_obj = self.pool.get("update.pending.states")
+            psms_obj = self.pool.get("powersms.smsbox")
+            sms_domain = [
+                ("reference", "=", "giscedata.facturacio.factura,{}".format(self.fact_id)),
+                ("psms_from", "like", "Info"),
+                ("psms_body_text", "ilike", "%CORTE LUZ POR IMPAGO EN 48h%"),
+            ]
+            existing_sms = set(psms_obj.search(cursor, uid, sms_domain))
 
+            pending_obj = self.pool.get("update.pending.states")
             pending_obj.update_waiting_for_48h(cursor, uid)
 
-            psms_obj = self.pool.get("powersms.smsbox")
-            sms_to_send = psms_obj.search(
-                cursor,
-                uid,
-                [
-                    ("psms_from", "like", "Info"),
-                    ("psms_body_text", "ilike", "%CORTE LUZ POR IMPAGO EN 48h%"),
-                ],
-            )[0]
-            self.assertTrue(sms_to_send)
+            new_sms = set(psms_obj.search(cursor, uid, sms_domain)) - existing_sms
+            self.assertEqual(len(new_sms), 1)
+            sms_to_send = new_sms.pop()
 
             factura = self.fact_obj.browse(cursor, uid, self.fact_id)
-            aiph = factura.pending_history_ids[1]
-            self.assertEqual(aiph.powersms_id.id, sms_to_send)
-            aiph = factura.pending_history_ids[1].powersms_sent_date = "2020-01-01"
+            histories = [
+                history for history in factura.pending_history_ids
+                if history.powersms_id.id == sms_to_send
+            ]
+            self.assertEqual(len(histories), 1)
+            history = histories[0]
+            history.powersms_sent_date = "2020-01-01"
 
             context = {"active_id": sms_to_send, "active_ids": [sms_to_send]}
             wiz_id = wiz_obj.create(cursor, uid, {}, context)
             wiz_obj.unlink_sms_pending_history(cursor, uid, [wiz_id], context)
 
-            factura = self.fact_obj.browse(cursor, uid, self.fact_id)
-            aiph = factura.pending_history_ids[1]
-            self.assertEqual(aiph.powersms_id.id, False)
-            self.assertEqual(factura.pending_history_ids[1].powersms_sent_date, False)
+            history_obj = self.pool.get("account.invoice.pending.history")
+            history = history_obj.browse(cursor, uid, history.id)
+            self.assertFalse(history.powersms_id.id)
+            self.assertFalse(history.powersms_sent_date)
             self.assertFalse(psms_obj.search(cursor, uid, [("id", "=", sms_to_send)]))
 
     def test__unlink_sms_pending_history__not_factura_reference(self):

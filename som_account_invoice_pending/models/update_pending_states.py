@@ -144,7 +144,18 @@ class UpdatePendingStates(osv.osv_memory):
             }
             wiz_id = wiz_send_obj.create(cursor, uid, params, ctx)
 
-            return wiz_send_obj.send_sms(cursor, uid, [wiz_id], ctx)
+            enqueue_sms = getattr(wiz_send_obj, "do_send_sms", None)
+            if enqueue_sms is None:
+                return wiz_send_obj.send_sms(cursor, uid, [wiz_id], ctx)
+
+            # PowerSMS send_sms creates one batch before do_send_sms creates another.
+            sms_ids = enqueue_sms(cursor, uid, [wiz_id], ctx)
+            if not sms_ids:
+                return False
+            sms_box_obj = self.pool.get("powersms.smsbox")
+            return not sms_box_obj.search(
+                cursor, uid, [("id", "in", sms_ids), ("folder", "=", "drafts")], context=ctx
+            )
 
         except Exception as e:
             logger.info(
@@ -906,14 +917,16 @@ class UpdatePendingStates(osv.osv_memory):
         if context is None:
             context = {}
 
-        traspas_advocats_dp = self.get_object_id(
+        lawyer_state_xml_id = (
+            "pendent_traspas_advocats_pending_state"
+            if "Bo Social" in process_name
+            else "default_pendent_traspas_advocats_pending_state"
+        )
+        lawyer_state = self.get_object_id(
             cursor,
             uid,
             "som_account_invoice_pending",
-            "default_pendent_traspas_advocats_pending_state",
-        )
-        traspas_advocats_bs = self.get_object_id(
-            cursor, uid, "som_account_invoice_pending", "pendent_traspas_advocats_pending_state"
+            lawyer_state_xml_id,
         )
 
         inv_obj = self.pool.get("account.invoice")
@@ -943,21 +956,13 @@ class UpdatePendingStates(osv.osv_memory):
                 ],
             )
             if len(inv_list) >= 2:
-                for invoice_id in inv_list:
-                    # quan es fan testos és False perquè les factures de destral no tene number
-                    inv_number = inv_obj.browse(cursor, uid, invoice_id).number
-                    fact_id = fact_obj.search(cursor, uid, [("number", "=", inv_number)])
-                    polissa = fact_obj.browse(cursor, uid, fact_id[0]).polissa_id
-                    if polissa.state == "baixa":
-                        if "Bo Social" in process_name:
-                            self.update_waiting_for_annex_cancelled_contracts(
-                                cursor, uid, fact_id[0], traspas_advocats_bs, context
-                            )
-                        else:
-                            self.update_waiting_for_annex_cancelled_contracts(
-                                cursor, uid, fact_id[0], traspas_advocats_dp, context
-                            )
-                    fact_obj.set_pending(cursor, uid, fact_id, waiting_notif_id)
+                factura_ids = fact_obj.search(cursor, uid, [("invoice_id", "in", inv_list)])
+                for factura in fact_obj.browse(cursor, uid, factura_ids):
+                    if factura.polissa_id.state == "baixa":
+                        self.update_waiting_for_annex_cancelled_contracts(
+                            cursor, uid, factura.id, lawyer_state, context
+                        )
+                    fact_obj.set_pending(cursor, uid, [factura.id], waiting_notif_id)
 
     def poverty_eligible(self, cursor, uid, polissa_id):
         pol_obj = self.pool.get("giscedata.polissa")
