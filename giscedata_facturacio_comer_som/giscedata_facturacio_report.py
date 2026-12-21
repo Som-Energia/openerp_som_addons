@@ -4567,12 +4567,41 @@ class GiscedataFacturacioFacturaReport(osv.osv):
         for p in data["showing_periods"]:
             data[p] = {}
 
+        source_lines = {}
         for linia in linies:
             if linia.name not in data and linia.quantity == 0.0:
                 continue
+            if linia.name not in data["showing_periods"]:
+                continue
+            source_lines.setdefault(linia.name, {}).setdefault(linia.tipus, []).append(linia)
             data[linia.name][linia.tipus] = linia.quantity
             data["initial_date"] = dateformat(linia.data_desde)
             data["final_date"] = dateformat(linia.data_fins)
+
+        for period in data["showing_periods"]:
+            sources = source_lines.get(period, {})
+            if "autoconsum" in sources:
+                continue
+            generation = sources.get("generacio_neta", [])
+            surplus = sources.get("generacio", [])
+            if len(generation) != 1 or len(surplus) != 1:
+                continue
+            generated, exported = generation[0], surplus[0]
+            if (generated.data_desde, generated.data_fins) != (
+                exported.data_desde, exported.data_fins
+            ):
+                continue
+            if (generated.data_desde, generated.data_fins) != (
+                fact.data_inici, fact.data_final
+            ):
+                continue
+            if generated.quantity < 0 or exported.quantity < 0:
+                continue
+            consumed = generated.quantity - exported.quantity
+            if consumed < 0:
+                continue
+            data[period]["autoconsum"] = consumed
+            data[period]["autoconsum_calculated"] = True
 
         return data
 

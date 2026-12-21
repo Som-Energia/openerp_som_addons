@@ -1623,6 +1623,114 @@ class Tests_FacturacioFacturaReport_invoice_details_energy(Tests_FacturacioFactu
         )
 
 
+class Tests_FacturacioFacturaReport_collective_self_consumption(
+    Tests_FacturacioFacturaReport_base
+):
+    def line(self, period, kind, quantity, start="2026-01-01", end="2026-01-31"):
+        line = mock.Mock()
+        line.name = period
+        line.tipus = kind
+        line.quantity = quantity
+        line.data_desde = start
+        line.data_fins = end
+        return line
+
+    def collective_data(self, lines):
+        f1_import = mock.Mock()
+        f1_invoice = mock.Mock()
+        f1_import.search.return_value = [1]
+        f1_invoice.search.return_value = [2]
+        f1_invoice.browse.return_value.factura_id.linia_ids = lines
+        fact = mock.Mock()
+        fact.cups_id.id = 1
+        fact.data_inici = "2026-01-01"
+        fact.data_final = "2026-01-31"
+        fact.pool.get.side_effect = lambda name: {
+            "giscedata.facturacio.importacio.linia": f1_import,
+            "giscedata.facturacio.importacio.linia.factura": f1_invoice,
+        }[name]
+        report = mock.Mock()
+        report.get_matrix_show_periods.return_value = ["P1", "P2", "P3"]
+        method = (
+            giscedata_facturacio_report.GiscedataFacturacioFacturaReport
+            .get_sub_component_energy_consumption_detail_td_collective_data_data
+        )
+        with mock.patch.object(
+            giscedata_facturacio_report, "te_autoconsum_collectiu", return_value=True
+        ), mock.patch.object(
+            giscedata_facturacio_report, "te_autoconsum_no_collectiu", return_value=False
+        ), mock.patch.object(
+            giscedata_facturacio_report, "te_autoconsum_amb_excedents", return_value=True
+        ):
+            return method.im_func(report, fact, mock.Mock())
+
+    def test_calculates_only_missing_periods_and_preserves_informed_zero(self):
+        data = self.collective_data([
+            self.line("P1", "generacio_neta", 10),
+            self.line("P1", "generacio", 3),
+            self.line("P2", "generacio_neta", 5),
+            self.line("P2", "generacio", 1),
+            self.line("P2", "autoconsum", 0),
+            self.line("P3", "generacio_neta", 4),
+            self.line("P3", "generacio", 4),
+        ])
+        self.assertEqual(data["P1"]["autoconsum"], 7)
+        self.assertTrue(data["P1"]["autoconsum_calculated"])
+        self.assertEqual(data["P2"]["autoconsum"], 0)
+        self.assertFalse(data["P2"].get("autoconsum_calculated", False))
+        self.assertEqual(data["P3"]["autoconsum"], 0)
+        self.assertTrue(data["P3"]["autoconsum_calculated"])
+
+    def test_does_not_calculate_missing_or_negative_inputs(self):
+        data = self.collective_data([
+            self.line("P1", "generacio_neta", 10),
+            self.line("P2", "generacio_neta", 2),
+            self.line("P2", "generacio", 3),
+            self.line("P3", "generacio_neta", -1),
+            self.line("P3", "generacio", 0),
+        ])
+        for period in ("P1", "P2", "P3"):
+            self.assertNotIn("autoconsum", data[period])
+
+    def test_does_not_calculate_when_dates_differ(self):
+        data = self.collective_data([
+            self.line("P1", "generacio_neta", 10),
+            self.line("P1", "generacio", 3, start="2026-01-02"),
+        ])
+        self.assertNotIn("autoconsum", data["P1"])
+
+    def test_does_not_calculate_from_duplicate_period_lines(self):
+        data = self.collective_data([
+            self.line("P1", "generacio_neta", 10),
+            self.line("P1", "generacio_neta", 5),
+            self.line("P1", "generacio", 3),
+        ])
+        self.assertNotIn("autoconsum", data["P1"])
+
+    def test_collective_template_marks_only_calculated_values_and_shows_zero(self):
+        addon_path = os.path.dirname(os.path.dirname(__file__))
+        path = os.path.join(
+            addon_path, "report", "components", "energy_consumption_detail_td_collective",
+            "energy_consumption_detail_td_collective.mako",
+        )
+        template = Template(filename=path, input_encoding="utf-8")
+        coll = ns({
+            "is_visible": True, "hide_total_surplus": False, "is_active": False,
+            "last_visible": True, "initial_date": "01/01/2026",
+            "final_date": "31/01/2026", "showing_periods": ["P1", "P2", "P3"],
+            "P1": {"autoconsum": 7, "autoconsum_calculated": True},
+            "P2": {"autoconsum": 0},
+            "P3": {},
+        })
+        rendered = template.render_unicode(
+            coll=coll, _=lambda text: text,
+            formatLang=lambda value, digits=2: ("%." + str(digits) + "f") % value,
+        )
+        self.assertIn("7.000", rendered)
+        self.assertIn("0.000", rendered)
+        self.assertEqual(rendered.count("<sup>(3)</sup>"), 1)
+
+
 class Tests_FacturacioFacturaReport_invoice_details_generation(Tests_FacturacioFacturaReport_base):
     @mock.patch.object(
         giscedata_facturacio_report.GiscedataFacturacioFacturaReport,
