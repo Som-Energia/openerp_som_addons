@@ -1523,7 +1523,7 @@ class SomHolderChangeRequest(osv.osv):
                 ["surname"] if holder_change_payload.is_individual_holder(owner)
                 else ["proxy_name", "proxy_vat"]
             )
-        address_required = ["street", "number", "postal_code", "state_id", "city_id"]
+        address_required = ["street", "postal_code", "state_id", "city_id"]
         if error or not all(owner.get(key) for key in required) or not all(
             owner["address"].get(key) for key in address_required
         ) or not self.pool.get("res.lang").search(

@@ -98,6 +98,28 @@ class TestHolderChangeValidation(unittest.TestCase):
 
         self.assertEqual(error["code"], "INCORRECT_PARAM_TYPE")
 
+    def test_accepts_missing_address_number(self):
+        payload = self.payload()
+        del payload["contract_owner"]["address"]["number"]
+
+        self.assertFalse(holder_change_validation.validate_payload(payload))
+
+    def test_accepts_empty_address_number(self):
+        for number in ("", False, None):
+            payload = self.payload()
+            payload["contract_owner"]["address"]["number"] = number
+
+            self.assertFalse(holder_change_validation.validate_payload(payload))
+
+    def test_other_address_fields_remain_required(self):
+        for field in ("street", "postal_code", "state_id", "city_id"):
+            payload = self.payload()
+            del payload["contract_owner"]["address"][field]
+
+            error = holder_change_validation.validate_payload(payload)
+
+            self.assertEqual(error["code"], "MISSING_REQUIRED_FIELDS")
+
     def payload(self):
         return {
             "payment_type": "remesa",

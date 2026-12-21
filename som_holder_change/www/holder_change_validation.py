@@ -83,7 +83,7 @@ def validate_required_fields(payload):
     }
     if payload.get("linked_member") != "already_member":
         required["contract_owner"] = ["name", "vat", "address", "email", "phone", "lang"]
-        required["address"] = ["street", "number", "postal_code", "state_id", "city_id"]
+        required["address"] = ["street", "postal_code", "state_id", "city_id"]
     if payload["payment_type"] == "remesa":
         required["payload"].append("iban")
     for section, fields_to_check in required.items():

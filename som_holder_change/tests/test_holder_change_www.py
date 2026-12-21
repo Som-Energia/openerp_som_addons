@@ -2332,6 +2332,38 @@ class TestHolderChangeWww(testing.OOTestCase):
         self.assertEqual(contract.titular.name, "Nova Titular, Corregida")
         self.assertEqual(contract.direccio_notificacio.email, "corrected@example.com")
 
+    def test_creates_request_without_address_number(self):
+        payload = self.payload()
+        payload["contract_owner"]["address"]["street"] = "Carrer Nou, 1"
+        del payload["contract_owner"]["address"]["number"]
+
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+
+        self.assertTrue(result["success"], result)
+        request = self.request_obj.browse(self.cursor, self.uid, result["request_id"])
+        self.assertEqual(request.state, "awaiting_signature")
+        self.assertFalse(request.titular_pnp)
+        self.assertTrue(request.contract_pdf)
+
+    def test_regenerates_and_executes_with_number_in_street(self):
+        result = self.www_obj.create_request(self.cursor, self.uid, self.payload())
+        request_id = result["request_id"]
+        self.request_obj.write(self.cursor, self.uid, [request_id], {
+            "titular_nv": "Carrer Nou, 1", "titular_pnp": False,
+        })
+
+        self.request_obj.regenerate_documents(self.cursor, self.uid, [request_id])
+
+        request = self.request_obj.browse(self.cursor, self.uid, request_id)
+        self.assertFalse(request.documents_pending, request.error_message)
+        self.assertTrue(request.contract_pdf)
+        self.assertTrue(request.mandate_pdf)
+        self.queue_request(request_id)
+        execution = self.request_obj.execute(self.cursor, self.uid, request_id)
+        contract = self.polissa_obj.browse(self.cursor, self.uid, execution["result_polissa_id"])
+        self.assertEqual(contract.direccio_notificacio.nv, "Carrer Nou, 1")
+        self.assertFalse(contract.direccio_notificacio.pnp)
+
     def test_combined_action_regenerates_corrected_documents_and_sends_one_email(self):
         response = self.www_obj.create_request(self.cursor, self.uid, self.payload())
         request_id = response["request_id"]
