@@ -860,6 +860,16 @@ class TestUpdatePendingStates(testing.OOTestCaseWithCursor):
         cursor = self.txn.cursor
         uid = self.txn.user
         self._load_data_unpaid_invoices(cursor, uid, [self.waiting_48h_def, self.waiting_48h_def])
+        first_invoice_id = min(self.invoice_1_id, self.invoice_2_id)
+        fact_obj = self.pool.get("giscedata.facturacio.factura")
+        partner_id = fact_obj.browse(cursor, uid, first_invoice_id).partner_id.id
+        address_obj = self.pool.get("res.partner.address")
+        address_ids = address_obj.search(
+            cursor, uid, [("partner_id", "=", partner_id)], context={"active_test": False}
+        )
+        phone, mobile = "600000001", "600000000"
+        address_obj.write(cursor, uid, address_ids, {"phone": phone, "mobile": mobile})
+
         psms_obj = self.pool.get("powersms.smsbox")
         invoice_references = [
             "giscedata.facturacio.factura,{}".format(invoice_id)
@@ -873,10 +883,16 @@ class TestUpdatePendingStates(testing.OOTestCaseWithCursor):
         existing_sms = set(psms_obj.search(cursor, uid, sms_domain))
 
         pending_obj = self.pool.get("update.pending.states")
-        pending_obj.update_waiting_for_48h(cursor, uid, context={"create_empty_number": True})
+        pending_obj.update_waiting_for_48h(cursor, uid)
 
         sms_to_send = set(psms_obj.search(cursor, uid, sms_domain)) - existing_sms
-        self.assertEqual(len(sms_to_send), 1)
+        messages = psms_obj.read(cursor, uid, list(sms_to_send), ["psms_to", "reference"])
+        recipients = sorted(message["psms_to"] for message in messages)
+        self.assertEqual(recipients, sorted([phone, mobile]))
+        self.assertEqual(
+            {message["reference"] for message in messages},
+            {"giscedata.facturacio.factura,{}".format(first_invoice_id)},
+        )
 
     @mock.patch("som_account_invoice_pending.models.update_pending_states.UpdatePendingStates.send_email")  # noqa: E501
     @mock.patch("som_account_invoice_pending.models.update_pending_states.UpdatePendingStates.send_sms")  # noqa: E501

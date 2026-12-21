@@ -26,8 +26,10 @@ class TestWizardUnlinkSMSPendingHistory(testing.OOTestCase):
             cursor, uid, "giscedata_facturacio", "factura_0001"
         )[1]
         titular_id = self.fact_obj.browse(cursor, uid, self.fact_id).partner_id.id
-        address_id = rpa_obj.search(cursor, uid, [("partner_id", "=", titular_id)])
-        rpa_obj.write(cursor, uid, address_id, {"mobile": "600000000"})
+        address_ids = rpa_obj.search(
+            cursor, uid, [("partner_id", "=", titular_id)], context={"active_test": False}
+        )
+        rpa_obj.write(cursor, uid, address_ids, {"phone": False, "mobile": "600000000"})
 
         self.account_id = imd_obj.get_object_reference(
             cursor, uid, "som_account_invoice_pending", "cobraments_mail_account"

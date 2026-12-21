@@ -144,7 +144,18 @@ class UpdatePendingStates(osv.osv_memory):
             }
             wiz_id = wiz_send_obj.create(cursor, uid, params, ctx)
 
-            return wiz_send_obj.send_sms(cursor, uid, [wiz_id], ctx)
+            enqueue_sms = getattr(wiz_send_obj, "do_send_sms", None)
+            if enqueue_sms is None:
+                return wiz_send_obj.send_sms(cursor, uid, [wiz_id], ctx)
+
+            # PowerSMS send_sms creates one batch before do_send_sms creates another.
+            sms_ids = enqueue_sms(cursor, uid, [wiz_id], ctx)
+            if not sms_ids:
+                return False
+            sms_box_obj = self.pool.get("powersms.smsbox")
+            return not sms_box_obj.search(
+                cursor, uid, [("id", "in", sms_ids), ("folder", "=", "drafts")], context=ctx
+            )
 
         except Exception as e:
             logger.info(
