@@ -9,12 +9,6 @@ class AccountMove(osv.osv):
     _name = "account.move"
     _inherit = "account.move"
 
-    _columns = {
-        "reversal_source_id": fields.many2one(
-            "account.move", "Reversal of", readonly=True, ondelete="restrict"
-        ),
-    }
-
     def _analytic_totals(self, move):
         totals = {}
         for line in move.line_id:
@@ -91,6 +85,12 @@ class AccountMove(osv.osv):
                 _("Error"), _("The generated analytic items do not reverse the original items.")
             )
         return new_id
+
+    _columns = {
+        "reversal_source_id": fields.many2one(
+            "account.move", "Reversal of", readonly=True, ondelete="restrict"
+        ),
+    }
 
 
 AccountMove()

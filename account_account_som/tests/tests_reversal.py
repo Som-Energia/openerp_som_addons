@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+import imp
+import os
+
 from destral import testing
 import mock
 from osv import osv
@@ -49,6 +52,45 @@ class TestReversal(testing.OOTestCaseWithCursor):
             }) for debit, credit in [(100, 0), (0, 100)]],
         })
         self.moves.post(cr, uid, [self.move_id])
+
+    def test_migration_creates_reversal_resources_once(self):
+        cr, uid = self.cursor, self.uid
+        pool = self.openerp.pool
+        data = pool.get("ir.model.data")
+        module = "account_account_som"
+        resource_names = [
+            "value_wizard_reverse_manual_move",
+            "action_wizard_reverse_manual_move",
+            "view_wizard_reverse_manual_move",
+            "access_wizard_reverse_manual_move",
+            "model_wizard_reverse_manual_move",
+        ]
+        domain = [("module", "=", module), ("name", "in", resource_names)]
+        records = data.read(cr, uid, data.search(cr, uid, domain))
+        for record in records:
+            if record["model"] != "ir.model":
+                pool.get(record["model"]).unlink(cr, uid, [record["res_id"]])
+        data.unlink(cr, uid, data.search(cr, uid, domain))
+        cr.execute("ALTER TABLE account_move DROP COLUMN reversal_source_id")
+
+        script = os.path.join(
+            os.path.dirname(__file__), "..", "migrations", "5.0.25.5.0",
+            "post-0001_add_manual_move_reversal.py",
+        )
+        migration = imp.load_source("migration_manual_move_reversal", script)
+        migration.up(cr, "5.0.25.5.0")
+        first_ids = data.search(cr, uid, domain)
+        self.assertEqual(len(first_ids), len(resource_names))
+        migration.up(cr, "5.0.25.5.0")
+        self.assertEqual(data.search(cr, uid, domain), first_ids)
+        self.assertFalse(self.moves.browse(cr, uid, self.move_id).reversal_source_id)
+
+        wizard = pool.get("wizard.reverse.manual.move")
+        context = {"active_model": "account.move", "active_id": self.move_id}
+        wizard_id = wizard.create(cr, uid, {}, context=context)
+        action = wizard.action_reverse(cr, uid, [wizard_id], context=context)
+        reversal = self.moves.browse(cr, uid, action["res_id"])
+        self.assertEqual(reversal.reversal_source_id.id, self.move_id)
 
     def test_reverse_preserves_original_and_inverts_analytics(self):
         cr, uid = self.cursor, self.uid
