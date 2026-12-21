@@ -120,27 +120,24 @@ class IndexadaSOMTest(testing.OOTestCase):
             uid = txn.user
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
-            contract_id = self.get_contract_id(cursor, uid)
-            contract = contract_obj.browse(cursor, uid, contract_id)
-            contract.send_signal(['validar', 'contracte'])
-            modcontractual = contract.modcontractual_activa
+            modcontractual_obj = self.openerp.pool.get('giscedata.polissa.modcontractual')
+            contract_index_id = self.get_contract_id(cursor, uid)
+            contract_atr_id = self.get_contract_id(cursor, uid, 'polissa_0002')
+            amendment_ids = []
+            for contract_id, mode in ((contract_atr_id, 'atr'), (contract_index_id, 'index')):
+                contract = contract_obj.browse(cursor, uid, contract_id)
+                contract.write({'mode_facturacio': mode, 'mode_facturacio_generacio': 'atr'})
+                contract.send_signal(['validar', 'contracte'])
+                amendment_ids.append(contract.modcontractual_activa.id)
 
             for tariff_name in TARIFFS:
                 tariff_id = tarifa_obj.search(
                     cursor, uid, [('name', '=', tariff_name)]
                 )[0]
-
-                modcontractual.write({'tarifa': tariff_id, 'mode_facturacio': 'atr'})
-                tariff_class_atr = facturador_obj.get_tarifa_class(
-                    contract_obj.browse(cursor, uid, contract_id).modcontractual_activa
-                )
-                expect(tariff_class_atr).to(be(TARIFFS[tariff_name][0]))
-
-                modcontractual.write({'mode_facturacio': 'index'})
-                tariff_class_index = facturador_obj.get_tarifa_class(
-                    contract_obj.browse(cursor, uid, contract_id).modcontractual_activa
-                )
-                expect(tariff_class_index).to(be(TARIFFS[tariff_name][1]))
+                modcontractual_obj.write(cursor, uid, amendment_ids, {'tarifa': tariff_id})
+                amendments = modcontractual_obj.browse(cursor, uid, amendment_ids)
+                for amendment, expected_class in zip(amendments, TARIFFS[tariff_name]):
+                    self.assertIs(facturador_obj.get_tarifa_class(amendment), expected_class)
 
     def test_facturador_versions_de_preus(self):
         facturador_obj = self.openerp.pool.get(

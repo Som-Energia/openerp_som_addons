@@ -24,6 +24,62 @@ msgstr ""
 #: model:ir.module.module,description:giscedata_facturacio_indexada_som.module_meta_information
 msgid ""
 "Aquest mòdul adapta la facturació indexada a les\n"
-"necessitats: de Som Energía\n"
-"* PHF pròpia\n"
+"  necessitats: de Som Energía\n"
+"  * PHF pròpia\n"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_auvi_som_product_template
+msgid "PAUVI"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_gdos_som_product_template
+msgid "GDOS"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.template:0
+msgid "Error: UOS must be in a different category than the UOM"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.template:0
+msgid "Error: The default UOM and the purchase UOM must be in the same category."
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_factor_dsv_som_product_template
+msgid "Factor desviaments"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_auvi_som_product_template
+msgid "Preu AUVI"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: field:giscedata.polissa,coeficient_h:0
+#: field:giscedata.polissa.modcontractual,coeficient_h:0
+msgid "Coeficient H €/MWh"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.product:0
+msgid "Error: Invalid ean code"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:ir.ui.view:0
+msgid "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_gdos_som_product_template
+msgid "Garanties d'Origen (€/MWh)"
+msgstr ""
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_factor_dsv_som_product_template
+msgid "Factor desviaments (%)"
 msgstr ""
