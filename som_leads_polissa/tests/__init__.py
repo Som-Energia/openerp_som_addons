@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
+from .test_cups_cadastre import *
+from .test_lead_switching_view import *
 from .test_lead_www_creation import *
 from .test_lead_www_card_data import *
 from .test_lead_www_card_activation import *
