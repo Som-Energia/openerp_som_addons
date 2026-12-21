@@ -26,9 +26,65 @@ msgstr "Facturación indexada SOM"
 #: model:ir.module.module,description:giscedata_facturacio_indexada_som.module_meta_information
 msgid ""
 "Aquest mòdul adapta la facturació indexada a les\n"
-"necessitats: de Som Energía\n"
-"* PHF pròpia\n"
+"  necessitats: de Som Energía\n"
+"  * PHF pròpia\n"
 msgstr ""
 "Este módulo adapta la facturación indexada a las\n"
-"necesidades de Som Energia\n"
-"* PHF propia\n"
+"  necesidades de Som Energia\n"
+"  * PHF propia\n"
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_auvi_som_product_template
+msgid "PAUVI"
+msgstr "PAUVI"
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_gdos_som_product_template
+msgid "GDOS"
+msgstr "GDOS"
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.template:0
+msgid "Error: UOS must be in a different category than the UOM"
+msgstr "Error: La UdV debe estar en una categoría diferente que la UdM"
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.template:0
+msgid "Error: The default UOM and the purchase UOM must be in the same category."
+msgstr "Error: La unidad de medida predeterminada y la de compra deben pertenecer a la misma categoría."
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,name:giscedata_facturacio_indexada_som.product_factor_dsv_som_product_template
+msgid "Factor desviaments"
+msgstr "Factor de desvíos"
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_auvi_som_product_template
+msgid "Preu AUVI"
+msgstr "Precio AUVI"
+
+#. module: giscedata_facturacio_indexada_som
+#: field:giscedata.polissa,coeficient_h:0
+#: field:giscedata.polissa.modcontractual,coeficient_h:0
+msgid "Coeficient H €/MWh"
+msgstr "Coeficiente H €/MWh"
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:product.product:0
+msgid "Error: Invalid ean code"
+msgstr "Error: Código EAN erróneo"
+
+#. module: giscedata_facturacio_indexada_som
+#: constraint:ir.ui.view:0
+msgid "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+msgstr "XML de la vista no válido. Consulta los registros del servidor para ver los detalles (nombre de la vista, modelo, número de línea y error RNG)."
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_gdos_som_product_template
+msgid "Garanties d'Origen (€/MWh)"
+msgstr "Garantías de origen (€/MWh)"
+
+#. module: giscedata_facturacio_indexada_som
+#: model:product.template,description:giscedata_facturacio_indexada_som.product_factor_dsv_som_product_template
+msgid "Factor desviaments (%)"
+msgstr "Factor de desvíos (%)"

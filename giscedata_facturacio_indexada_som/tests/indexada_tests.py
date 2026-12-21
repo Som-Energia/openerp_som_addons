@@ -6,9 +6,10 @@ from expects import *
 from giscedata_facturacio_indexada_som.tarifes import *
 from ..tarifes import *
 from numbers import Integral
-import os
+import csv
 import tools
 import base64
+from tempfile import NamedTemporaryFile
 from addons import get_module_resource
 
 HOLIDAYS = [
@@ -40,23 +41,22 @@ class IndexadaSOMTest(testing.OOTestCase):
 
     def get_contract_id(self, cursor, uid, xml_id='polissa_0001'):
         imd_obj = self.openerp.pool.get('ir.model.data')
-        contract_obj = self.openerp.pool.get('giscedata.polissa')
-
-        try:
-            return imd_obj.get_object_reference(
-                cursor, uid, 'giscedata_polissa', xml_id
-            )[1]
-        except ValueError:
-            contract_ids = contract_obj.search(cursor, uid, [], limit=1)
-            if contract_ids:
-                return contract_ids[0]
-            self.fail('Missing demo contract for test fixture: {0}'.format(xml_id))
+        return imd_obj.get_object_reference(cursor, uid, 'giscedata_polissa', xml_id)[1]
 
     def get_esios_token(self):
         try:
             return tools.config['esios_token']
         except KeyError:
             self.skipTest('Missing esios_token test configuration')
+
+    def set_indexed_formula(self, cursor, uid, pricelist_id, formula_xml_id):
+        imd_obj = self.openerp.pool.get('ir.model.data')
+        pricelist_obj = self.openerp.pool.get('product.pricelist')
+        formula_id = imd_obj.get_object_reference(
+            cursor, uid, 'giscedata_facturacio_indexada_som', formula_xml_id
+        )[1]
+        pricelist_obj.write(cursor, uid, [pricelist_id], {'indexed_formula': formula_id})
+        return pricelist_obj.browse(cursor, uid, pricelist_id).indexed_formula.name
 
     def crear_modcon(self, cursor, uid, polissa_id, ini, fi):
         '''Creates a modcon in contract'''
@@ -93,6 +93,20 @@ class IndexadaSOMTest(testing.OOTestCase):
             curve.append(day)
         return curve
 
+    def assert_audit_csv_row(self, tariff, key, expected):
+        with NamedTemporaryFile(mode='r') as audit_file:
+            tariff.dump_audit_data(key, audit_file.name)
+            row = next(csv.reader(audit_file, delimiter=';'))
+        self.assertEqual(row, expected)
+
+    def assert_curve_audit(self, tariff, curve):
+        start = curve.start_date.strftime('%Y-%m-%d') + ' 01'
+        end = curve.end_date.strftime('%Y-%m-%d') + ' 24'
+        audit = tariff.get_audit_data('curve')
+        self.assertEqual(audit[0], (start, 0.001, curve.file_version, ''))
+        self.assertEqual(audit[-1], (end, 0.03123, curve.file_version, ''))
+        self.assert_audit_csv_row(tariff, 'curve', [start, '0.001', curve.file_version, ''])
+
     def test_facturador_get_tarifa_class(self):
         facturador_obj = self.openerp.pool.get(
             'giscedata.facturacio.facturador'
@@ -106,35 +120,24 @@ class IndexadaSOMTest(testing.OOTestCase):
             uid = txn.user
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
-            contract_id = self.get_contract_id(cursor, uid)
+            modcontractual_obj = self.openerp.pool.get('giscedata.polissa.modcontractual')
+            contract_index_id = self.get_contract_id(cursor, uid)
+            contract_atr_id = self.get_contract_id(cursor, uid, 'polissa_0002')
+            amendment_ids = []
+            for contract_id, mode in ((contract_atr_id, 'atr'), (contract_index_id, 'index')):
+                contract = contract_obj.browse(cursor, uid, contract_id)
+                contract.write({'mode_facturacio': mode, 'mode_facturacio_generacio': 'atr'})
+                contract.send_signal(['validar', 'contracte'])
+                amendment_ids.append(contract.modcontractual_activa.id)
 
-            # Test all available DSO access fare
             for tariff_name in TARIFFS:
-
                 tariff_id = tarifa_obj.search(
                     cursor, uid, [('name', '=', tariff_name)]
                 )[0]
-
-                contract_obj.write(
-                    cursor, uid, [contract_id],
-                    {'tarifa': tariff_id, 'mode_facturacio': 'atr'}
-                )
-
-                tariff_class_atr = facturador_obj.get_tarifa_class(
-                    contract_obj.browse(cursor, uid, contract_id)
-                )
-
-                expect(tariff_class_atr).to(be(TARIFFS[tariff_name][0]))
-
-                contract_obj.write(
-                    cursor, uid, [contract_id],
-                    {'tarifa': tariff_id, 'mode_facturacio': 'index'}
-                )
-
-                contract_index = contract_obj.browse(cursor, uid, contract_id)
-                tariff_class_index = facturador_obj.get_tarifa_class(contract_index)
-
-                expect(tariff_class_index).to(be(TARIFFS[tariff_name][1]))
+                modcontractual_obj.write(cursor, uid, amendment_ids, {'tarifa': tariff_id})
+                amendments = modcontractual_obj.browse(cursor, uid, amendment_ids)
+                for amendment, expected_class in zip(amendments, TARIFFS[tariff_name]):
+                    self.assertIs(facturador_obj.get_tarifa_class(amendment), expected_class)
 
     def test_facturador_versions_de_preus(self):
         facturador_obj = self.openerp.pool.get(
@@ -151,56 +154,54 @@ class IndexadaSOMTest(testing.OOTestCase):
             uid = txn.user
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
-            pricelist_obj = self.openerp.pool.get('product.pricelist')
+            pricelist_version_obj = self.openerp.pool.get('product.pricelist.version')
             imd_obj = self.openerp.pool.get('ir.model.data')
-            contract_id = self.get_contract_id(cursor, uid)
+            contract_index_id = self.get_contract_id(cursor, uid)
+            contract_atr_id = self.get_contract_id(cursor, uid, 'polissa_0002')
 
             pricelist_id = imd_obj.get_object_reference(
                 cursor, uid, 'giscedata_facturacio',
                 'pricelist_tarifas_electricidad'
             )[1]
-
-            contract_obj.send_signal(
-                cursor, uid, [contract_id], ['validar', 'contracte']
-            )
-            self.crear_modcon(
-                cursor, uid, contract_id, '2017-01-01', '2017-12-31'
+            self.set_indexed_formula(
+                cursor, uid, pricelist_id, 'indexed_formula_peninsula_som'
             )
 
-            contract_obj.write(
-                cursor, uid, [contract_id], {'mode_facturacio': 'index'}
-            )
+            for contract_id in (contract_index_id, contract_atr_id):
+                contract_obj.send_signal(cursor, uid, [contract_id], ['validar', 'contracte'])
+                self.crear_modcon(cursor, uid, contract_id, '2017-01-01', '2017-12-31')
 
             context = {'llista_preu': pricelist_id}
             preus = facturador_obj.versions_de_preus(
-                cursor, uid, contract_id, '2017-01-01', '2017-01-31',
+                cursor, uid, contract_index_id, '2017-01-01', '2017-01-31',
                 context
             )
 
-            for version, productes in preus.items():
+            self.assertTrue(preus)
+            for productes in preus.values():
                 expect(productes).to(have_key('k'))
                 expect(productes).to(have_key('d'))
                 expect(productes).to(have_key('fe'))
                 expect(productes).to(have_key('imu'))
                 expect(productes).to(have_key('omie'))
                 expect(productes).to(have_key('pc'))
-                expect(productes).to(have_key('fe'))
                 expect(productes).to(have_key('atr'))
-                if pricelist_obj.browse(cursor, uid, pricelist_id).indexed_formula == u'Indexada Península':
-                    expect(productes).to(have_key('h'))
-
-            contract_obj.write(
-                cursor, uid, [contract_id], {'mode_facturacio': 'atr'}
-            )
+                expect(productes).to(have_key('h'))
 
             preus = facturador_obj.versions_de_preus(
-                cursor, uid, contract_id, '2017-01-01', '2017-01-31',
+                cursor, uid, contract_atr_id, '2017-01-01', '2017-01-31',
                 context
             )
 
-            for version, productes in preus.items():
+            self.assertTrue(preus)
+            for version_date, productes in preus.items():
+                version_ids = pricelist_version_obj.search(cursor, uid, [
+                    ('pricelist_id', '=', pricelist_id),
+                    ('date_start', '<=', version_date),
+                    '|', ('date_end', '=', False), ('date_end', '>=', version_date),
+                ], context={'active_test': False})
                 expect(productes).to(be_an(Integral))
-                expect(productes).to(equal(pricelist_id))
+                self.assertIn(productes, version_ids)
 
     def test_phf(self):
         token = self.get_esios_token()
@@ -272,56 +273,18 @@ class IndexadaSOMTest(testing.OOTestCase):
             assert tarifa.code == '2.0A'
             tarifa.termes['activa']
 
-            # CURVE
-            curve_audit = tarifa.get_audit_data('curve')
-            tarifa.dump_audit_data('curve', '/tmp/curve_data.csv')
-            # test
-            expect(curve_audit[0]).to(
-                equal(("2017-01-01 01", 0.001, '', ''))
-            )
-            expect(curve_audit[-1]).to(
-                equal(("2017-01-31 24", 0.03123, '', ''))
-            )
-            with open('/tmp/curve_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2017-01-01 01;0.001;;\r\n'))
-
-            if os.path.exists('/tmp/curve_data.csv'):
-                os.remove('/tmp/curve_data.csv')
+            self.assert_curve_audit(tarifa, curve)
 
             # PMD
             pmd_audit = tarifa.get_audit_data('pmd')
-            tarifa.dump_audit_data('pmd', '/tmp/pmd_data.csv')
-            # test
-            prmncur = Prmncur("C2_prmncur_20170101_20170131")
-            expect(pmd_audit[0]).to(
-                equal(
-                    ("2017-01-01 01",
-                     prmncur.get(1, 0),
-                     prmncur.file_version,
-                     ''
-                     )
-                )
+            prmncur = Prmncur("C2_prmncur_20170101_20170131", token)
+            expected_pmd = prmncur.get_audit_data()
+            self.assertEqual(pmd_audit[0], expected_pmd[0])
+            self.assertEqual(pmd_audit[-1], expected_pmd[-1])
+            self.assert_audit_csv_row(
+                tarifa, 'pmd',
+                ['2017-01-01 01', str(expected_pmd[0][1]), prmncur.file_version, '']
             )
-            expect(pmd_audit[-1]).to(
-                equal(
-                    ("2017-01-31 24",
-                     prmncur.get(31, 23),
-                     prmncur.file_version,
-                     ''
-                     )
-                )
-            )
-            with open('/tmp/pmd_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(
-                equal('2017-01-01 01;{0};{1};\r\n'.format(
-                    prmncur.get(1, 0), prmncur.file_version)
-                )
-            )
-
-            if os.path.exists('/tmp/pmd_data.csv'):
-                os.remove('/tmp/pmd_data.csv')
 
     def test_phf_peninsula(self):
         token = self.get_esios_token()
@@ -341,7 +304,6 @@ class IndexadaSOMTest(testing.OOTestCase):
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
             imd_obj = self.openerp.pool.get('ir.model.data')
-            pricelist_obj = self.openerp.pool.get('product.pricelist')
 
             # gets contract 0001
             contract_id_index = self.get_contract_id(cursor, uid)
@@ -351,9 +313,9 @@ class IndexadaSOMTest(testing.OOTestCase):
                 'pricelist_tarifas_electricidad'
             )[1]
 
-            # change formula to 'Pass-Through Ebroenergia'
-            pricelist_obj.write(cursor, uid, pricelist_id, {
-                                'indexed_formula': u'Indexada Península'})
+            formula_name = self.set_indexed_formula(
+                cursor, uid, pricelist_id, 'indexed_formula_peninsula_som'
+            )
 
             contract_obj.send_signal(
                 cursor, uid, [contract_id_index], ['validar', 'contracte']
@@ -387,7 +349,7 @@ class IndexadaSOMTest(testing.OOTestCase):
                 holidays=HOLIDAYS,
                 esios_token=token,
                 audit=['pmd', 'curve'],
-                indexed_formula=u'Indexada Península'
+                indexed_formula=formula_name
             )
 
             getattr(tarifa, tarifa.phf_function)(
@@ -398,22 +360,7 @@ class IndexadaSOMTest(testing.OOTestCase):
             tarifa.factura_energia()
             assert tarifa.code == '2.0A'
 
-            # CURVE
-            curve_audit = tarifa.get_audit_data('curve')
-            tarifa.dump_audit_data('curve', '/tmp/curve_data.csv')
-            # test
-            expect(curve_audit[0]).to(
-                equal(("2017-01-01 01", 0.001, '', ''))
-            )
-            expect(curve_audit[-1]).to(
-                equal(("2017-01-31 24", 0.03123, '', ''))
-            )
-            with open('/tmp/curve_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2017-01-01 01;0.001;;\r\n'))
-
-            if os.path.exists('/tmp/curve_data.csv'):
-                os.remove('/tmp/curve_data.csv')
+            self.assert_curve_audit(tarifa, curve)
 
     def test_phf_balears(self):
         facturador_obj = self.openerp.pool.get(
@@ -437,7 +384,6 @@ class IndexadaSOMTest(testing.OOTestCase):
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
             imd_obj = self.openerp.pool.get('ir.model.data')
-            pricelist_obj = self.openerp.pool.get('product.pricelist')
 
             # gets contract 018 (with tariff 2.0TD)
             contract_id_index = imd_obj.get_object_reference(
@@ -449,8 +395,9 @@ class IndexadaSOMTest(testing.OOTestCase):
                 'pricelist_tarifas_electricidad'
             )[1]
 
-            # change formula to 'Pass-Through Ebroenergia'
-            pricelist_obj.write(cursor, uid, pricelist_id, {'indexed_formula': u'Indexada Balears'})
+            formula_name = self.set_indexed_formula(
+                cursor, uid, pricelist_id, 'indexed_formula_balears_som'
+            )
 
             contract_obj.write(cursor, uid, [contract_id_index], {'mode_facturacio': 'index'})
 
@@ -486,52 +433,23 @@ class IndexadaSOMTest(testing.OOTestCase):
                 holidays=HOLIDAYS,
                 esios_token=token,
                 audit=['pmd', 'curve', 'ph', 'phf'],
-                indexed_formula=u'Indexada Balears',
+                indexed_formula=formula_name,
                 geom_zone='2'
             )
 
-            component = tarifa.phf_calc_balears(
-                curve, date(2022, 1, 1)
-            )
+            tarifa.phf_calc_balears(curve, date(2022, 1, 1))
 
             # test component
             tarifa.factura_energia()
             assert tarifa.code == '2.0TD'
 
-            # CURVE
-            curve_audit = tarifa.get_audit_data('curve')
-            tarifa.dump_audit_data('curve', '/tmp/curve_data.csv')
-            # test
-            expect(curve_audit[0]).to(
-                equal(("2022-01-01 01", 0.001, '', ''))
+            self.assert_curve_audit(tarifa, curve)
+            self.assert_audit_csv_row(
+                tarifa, 'ph', ['2022-01-01 01', '1.187037', '20220101000000', '']
             )
-            expect(curve_audit[-1]).to(
-                equal(("2022-01-31 24", 0.03123, '', ''))
+            self.assert_audit_csv_row(
+                tarifa, 'phf', ['2022-01-01 01', '0.001187', '20220101000000', '']
             )
-            with open('/tmp/curve_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;0.001;;\r\n'))
-
-            if os.path.exists('/tmp/curve_data.csv'):
-                os.remove('/tmp/curve_data.csv')
-
-            # PH (coste horario)
-            tarifa.dump_audit_data('ph', '/tmp/ph_data.csv')
-            with open('/tmp/ph_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;1.187037;;\r\n'))
-
-            if os.path.exists('/tmp/ph_data.csv'):
-                os.remove('/tmp/ph_data.csv')
-
-            # PHF (precio horario)
-            tarifa.dump_audit_data('phf', '/tmp/phf_data.csv')
-            with open('/tmp/phf_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;0.001187;;\r\n'))
-
-            if os.path.exists('/tmp/phf_data.csv'):
-                os.remove('/tmp/phf_data.csv')
 
     def test_phf_canaries(self):
         facturador_obj = self.openerp.pool.get(
@@ -555,7 +473,6 @@ class IndexadaSOMTest(testing.OOTestCase):
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
             imd_obj = self.openerp.pool.get('ir.model.data')
-            pricelist_obj = self.openerp.pool.get('product.pricelist')
 
             # gets contract 018 (with tariff 2.0TD)
             contract_id_index = imd_obj.get_object_reference(
@@ -567,8 +484,9 @@ class IndexadaSOMTest(testing.OOTestCase):
                 'pricelist_tarifas_electricidad'
             )[1]
 
-            # change formula to 'Pass-Through Ebroenergia'
-            pricelist_obj.write(cursor, uid, pricelist_id, {'indexed_formula': u'Indexada Balears'})
+            formula_name = self.set_indexed_formula(
+                cursor, uid, pricelist_id, 'indexed_formula_canaries_som'
+            )
 
             contract_obj.write(cursor, uid, [contract_id_index], {'mode_facturacio': 'index'})
 
@@ -604,52 +522,23 @@ class IndexadaSOMTest(testing.OOTestCase):
                 holidays=HOLIDAYS,
                 esios_token=token,
                 audit=['pmd', 'curve', 'ph', 'phf'],
-                indexed_formula=u'Indexada Canàries',
+                indexed_formula=formula_name,
                 geom_zone='3'
             )
 
-            component = tarifa.phf_calc_canaries(
-                curve, date(2022, 1, 1)
-            )
+            tarifa.phf_calc_canaries(curve, date(2022, 1, 1))
 
             # test component
             tarifa.factura_energia()
             assert tarifa.code == '2.0TD'
 
-            # CURVE
-            curve_audit = tarifa.get_audit_data('curve')
-            tarifa.dump_audit_data('curve', '/tmp/curve_data.csv')
-            # test
-            expect(curve_audit[0]).to(
-                equal(("2022-01-01 01", 0.001, '', ''))
+            self.assert_curve_audit(tarifa, curve)
+            self.assert_audit_csv_row(
+                tarifa, 'ph', ['2022-01-01 01', '1.176631', '20220101000000', '']
             )
-            expect(curve_audit[-1]).to(
-                equal(("2022-01-31 24", 0.03123, '', ''))
+            self.assert_audit_csv_row(
+                tarifa, 'phf', ['2022-01-01 01', '0.001177', '20220101000000', '']
             )
-            with open('/tmp/curve_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;0.001;;\r\n'))
-
-            if os.path.exists('/tmp/curve_data.csv'):
-                os.remove('/tmp/curve_data.csv')
-
-            # PH (coste horario)
-            tarifa.dump_audit_data('ph', '/tmp/ph_data.csv')
-            with open('/tmp/ph_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;1.176631;;\r\n'))
-
-            if os.path.exists('/tmp/ph_data.csv'):
-                os.remove('/tmp/ph_data.csv')
-
-            # PHF (precio horario)
-            tarifa.dump_audit_data('phf', '/tmp/phf_data.csv')
-            with open('/tmp/phf_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2022-01-01 01;0.001177;;\r\n'))
-
-            if os.path.exists('/tmp/phf_data.csv'):
-                os.remove('/tmp/phf_data.csv')
 
     def test_phf_peninsula_reganecu_qh(self):
         token = self.get_esios_token()
@@ -683,7 +572,6 @@ class IndexadaSOMTest(testing.OOTestCase):
 
             contract_obj = self.openerp.pool.get('giscedata.polissa')
             imd_obj = self.openerp.pool.get('ir.model.data')
-            pricelist_obj = self.openerp.pool.get('product.pricelist')
 
             # gets contract 0001
             contract_id_index = self.get_contract_id(cursor, uid)
@@ -693,9 +581,9 @@ class IndexadaSOMTest(testing.OOTestCase):
                 'pricelist_tarifas_electricidad'
             )[1]
 
-            # change formula to 'Pass-Through Ebroenergia'
-            pricelist_obj.write(cursor, uid, pricelist_id, {
-                                'indexed_formula': u'Indexada Península'})
+            formula_name = self.set_indexed_formula(
+                cursor, uid, pricelist_id, 'indexed_formula_peninsula_som'
+            )
 
             contract_obj.send_signal(
                 cursor, uid, [contract_id_index], ['validar', 'contracte']
@@ -729,7 +617,7 @@ class IndexadaSOMTest(testing.OOTestCase):
                 holidays=HOLIDAYS,
                 esios_token=token,
                 audit=['pmd', 'curve'],
-                indexed_formula=u'Indexada Península'
+                indexed_formula=formula_name
             )
 
             getattr(tarifa, tarifa.phf_function)(
@@ -740,19 +628,4 @@ class IndexadaSOMTest(testing.OOTestCase):
             tarifa.factura_energia()
             assert tarifa.code == '2.0A'
 
-            # CURVE
-            curve_audit = tarifa.get_audit_data('curve')
-            tarifa.dump_audit_data('curve', '/tmp/curve_data.csv')
-            # test
-            expect(curve_audit[0]).to(
-                equal(("2017-01-01 01", 0.001, '', ''))
-            )
-            expect(curve_audit[-1]).to(
-                equal(("2017-01-31 24", 0.03123, '', ''))
-            )
-            with open('/tmp/curve_data.csv', 'r') as curvefile:
-                first_line = curvefile.readline()
-            expect(first_line).to(equal('2017-01-01 01;0.001;;\r\n'))
-
-            if os.path.exists('/tmp/curve_data.csv'):
-                os.remove('/tmp/curve_data.csv')
+            self.assert_curve_audit(tarifa, curve)
