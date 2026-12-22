@@ -50,6 +50,14 @@ auvi_logo_attachment_name = "auvi_logo.png"
 compl_cat = "Facturació Complementaria imputada per part de la Distribuïdora"
 compl_cas = "Facturación Complementaria imputada por parte de la Distribuidora"
 
+REQUEST_CODE_PRODUCT_XML_IDS = {
+    u"Drets d'extensió": "concepte_02",
+    u"Drets d'accés": "concepte_03",
+    u"Drets d'enganxament": "concepte_04",
+    u"Drets de verificació": "concepte_05",
+    u"Actuacions en la mesura": "concepte_08",
+}
+
 
 def get_lang_partner(fact):
     lang = fact.lang_partner
@@ -2107,6 +2115,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             return "5.11percent"
 
         lines_extra_ids = self.get_all_lines_in_extralines(pol)
+        request_codes = self.get_extra_line_request_codes(fact, pol)
         lloguer_lines = []
         bosocial_lines = []
         donatiu_lines = []
@@ -2158,6 +2167,7 @@ class GiscedataFacturacioFacturaReport(osv.osv):
                 altres_lines.append(
                     {
                         "name": l.name,
+                        "request_code": request_codes.get(l.id, False),
                         "price_subtotal": l.price_subtotal,
                         "iva": get_iva_line(l),
                     }
@@ -4780,6 +4790,39 @@ class GiscedataFacturacioFacturaReport(osv.osv):
             image = image.decode("ascii")
         mime = "image/jpeg" if image.startswith("/9j/") else "image/png"
         return "data:{};base64,{}".format(mime, image)
+
+    def get_extra_line_request_codes(self, fact, pol):
+        """Map invoiced contractual-rights and metering extras to their request code."""
+        line_ids = [
+            line.id for line in fact.linia_ids if line.tipus in ("altres", "cobrament")
+        ]
+        if not line_ids:
+            return {}
+
+        imd_obj = pol.pool.get("ir.model.data")
+        product_ids = [
+            imd_obj.get_object_reference(
+                self.cursor, self.uid, "giscedata_facturacio_comer", xml_id
+            )[1]
+            for xml_id in REQUEST_CODE_PRODUCT_XML_IDS.values()
+        ]
+        extra_obj = pol.pool.get("giscedata.facturacio.extra")
+        context = {"active_test": False}
+        extra_ids = extra_obj.search(
+            self.cursor, self.uid,
+            [("polissa_id", "=", pol.id),
+             ("factura_linia_ids", "in", line_ids),
+             ("product_id", "in", product_ids),
+             ("origin", "!=", False)],
+            context=context
+        )
+        request_codes = {}
+        for extra in extra_obj.read(
+                self.cursor, self.uid, extra_ids,
+                ["origin", "factura_linia_ids"], context=context):
+            for line_id in extra["factura_linia_ids"]:
+                request_codes[line_id] = extra["origin"]
+        return request_codes
 
 
 GiscedataFacturacioFacturaReport()

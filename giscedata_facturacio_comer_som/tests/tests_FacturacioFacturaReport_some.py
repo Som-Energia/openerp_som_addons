@@ -1768,6 +1768,61 @@ class Tests_FacturacioFacturaReport_invoice_details_reactive(Tests_FacturacioFac
 class Tests_FacturacioFacturaReport_invoice_details_other_concepts(
     Tests_FacturacioFacturaReport_base
 ):
+    def test_request_codes_from_extra_lines_only_for_selected_products(self):
+        f_id = self.get_fixture("giscedata_facturacio", "factura_0008")
+        fact = self.bf(f_id)
+        source_line_id = fact.linia_ids[0].id
+        extra_obj = self.model("giscedata.facturacio.extra")
+        expected = {}
+        names = {}
+        cases = [
+            ("concepte_02", "202612220002", -99.90, True, True),
+            ("concepte_03", "202612220003", -113.29, True, True),
+            ("concepte_04", "202612220004", 9.04, True, True),
+            ("concepte_05", "202612220005", 8.01, True, True),
+            ("concepte_08", "202612220008", -9.04, True, True),
+            ("concepte_03", "202612220009", 113.29, True, True),
+            ("concepte_02", "202612220010", 99.90, True, True),
+            ("concepte_03", False, 113.29, True, False),
+            ("concepte_06", "NOT-A-REQUEST", 20.0, True, False),
+            ("concepte_03", "NOT-AN-EXTRA", 113.29, False, False),
+        ]
+        for index, (xml_id, origin, amount, is_extra, has_code) in enumerate(cases):
+            product_id = self.get_fixture("giscedata_facturacio_comer", xml_id)
+            name = "Concept {}".format(index)
+            line_id = self.linia_f_obj.copy(
+                self.cursor, self.uid, source_line_id,
+                default={
+                    "factura_id": f_id, "product_id": product_id,
+                    "name": name, "tipus": "altres", "quantity": 1,
+                    "price_unit_multi": amount, "multi": 1, "discount": 0,
+                    "origin": "NOT-THE-EXTRA-CODE",
+                }
+            )
+            names[line_id] = name
+            expected[name] = (origin if has_code else False, amount)
+            if is_extra:
+                extra_obj.create(
+                    self.cursor, self.uid,
+                    {
+                        "polissa_id": fact.polissa_id.id, "product_id": product_id,
+                        "origin": origin, "active": bool(index % 2),
+                        "date_from": fact.data_inici, "date_to": fact.data_final,
+                        "price_unit": amount, "factura_ids": [(6, 0, [f_id])],
+                        "factura_linia_ids": [(6, 0, [line_id])],
+                    }
+                )
+        self.r_obj.cursor = self.cursor
+        self.r_obj.uid = self.uid
+        result = self.r_obj.get_component_invoice_details_other_concepts_data(**self.bfp(f_id))
+        actual = {}
+        for line in result["altres_lines"]:
+            if line["name"] in expected:
+                actual[line["name"]] = (line["request_code"], line["price_subtotal"])
+        self.assertEqual(actual, expected)
+        for line in self.linia_f_obj.read(self.cursor, self.uid, list(names), ["name"]):
+            self.assertEqual(line["name"], names[line["id"]])
+
     @mock.patch.object(
         giscedata_facturacio_report.GiscedataFacturacioFacturaReport, "get_all_lines_in_extralines"
     )
