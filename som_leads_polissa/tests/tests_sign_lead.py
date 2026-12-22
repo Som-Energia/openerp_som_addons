@@ -326,6 +326,45 @@ class TestSignLead(testing.OOTestCase):
         update.assert_called_once_with(tmp_cursor, self.uid, [10], context={'attempts': 1})
         tmp_cursor.close.assert_called_once()
 
+    def test_signature_update_false_defers_without_commit_or_status_reread(self):
+        db = mock.MagicMock()
+        tmp_cursor = db.cursor.return_value
+        with mock.patch(
+            'som_leads_polissa.www.som_lead_www.pooler.get_db', return_value=db
+        ):
+            with mock.patch.object(self.lead_o, 'read', return_value={
+                'signature_process': [10, 'PROC'], 'status_firma': 'doing',
+            }) as read:
+                with mock.patch.object(self.process_o, 'update', return_value=False):
+                    result = self.www_lead_o._signature_allows_activation(
+                        self.cursor, self.uid, 10, context={'attempts': 1}
+                    )
+
+        self.assertIsNone(result)
+        read.assert_called_once()
+        tmp_cursor.commit.assert_not_called()
+        tmp_cursor.close.assert_called_once()
+
+    def test_deferred_signature_keeps_lead_eligible_for_cron(self):
+        lead_id = self._create_lead()
+        self._create_signature_process(lead_id, 'doing')
+        self.cursor.commit()
+        fields = ['state', 'stage_id', 'history_line', 'polissa_id']
+        before = self.lead_o.read(self.cursor, self.uid, lead_id, fields)
+
+        with mock.patch.object(self.process_o, 'update', return_value=False):
+            with mock.patch.object(self.lead_o, 'create_entities') as create_entities:
+                result = self.www_lead_o.activate_lead_sync(
+                    self.cursor, self.uid, lead_id, context={'attempts': 1}
+                )
+
+        self.assertIs(result, False)
+        create_entities.assert_not_called()
+        self.assertEqual(
+            self.lead_o.read(self.cursor, self.uid, lead_id, fields), before
+        )
+        self.assertIn(before['state'], ('draft', 'open', 'pending'))
+
     def test_activation_skips_in_progress_signature(self):
         with mock.patch.object(
                 self.www_lead_o, '_signature_allows_activation', return_value=None
