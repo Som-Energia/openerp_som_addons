@@ -496,7 +496,12 @@ class SomLeadWww(osv.osv_memory):
                 ):
                     return False
 
-                sign_process_obj.update(tmp_cursor, uid, [signature_process[0]], context=context)
+                updated = sign_process_obj.update(
+                    tmp_cursor, uid, [signature_process[0]], context=context
+                )
+                if updated is False:
+                    # Leave the lead eligible for the next cron retry.
+                    return None
                 tmp_cursor.commit()
                 signature_status = lead_o.read(
                     tmp_cursor, uid, lead_id, ['status_firma'], context=context
