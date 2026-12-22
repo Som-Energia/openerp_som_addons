@@ -73,5 +73,29 @@ class GiscedataSwitchingStepHeader(osv.osv):
             )
         return result
 
+    def get_notification_mail(self, cursor, uid, ids, context=None):
+        templates = []
+        data = self.pool.get("ir.model.data")
+        for header_id in ids:
+            step_id, model_name = self.get_case_of_header(
+                cursor, uid, header_id, context=context
+            )[header_id]
+            if (
+                model_name == "giscedata.switching.m1.03"
+                and self.pool.get(model_name).is_notification_supported(
+                    cursor, uid, step_id, context=context
+                )
+            ):
+                templates.append(data.get_object_reference(
+                    cursor, uid, "som_switching", "email_m103_incidencies"
+                )[1])
+            else:
+                templates.extend(super(
+                    GiscedataSwitchingStepHeader, self
+                ).get_notification_mail(
+                    cursor, uid, [header_id], context=context
+                ))
+        return templates
+
 
 GiscedataSwitchingStepHeader()

@@ -161,6 +161,12 @@ class GiscedataSwitching(osv.osv):
     def activa_cas_atr(self, cursor, uid, sw, context=None):
         if context is None:
             context = {}
+        if sw.proces_id.name == "M1" and sw.step_id.name == "03":
+            # The standard flow can notify incidents without a contractual
+            # activation, respecting the import/activation notification flags.
+            return super(GiscedataSwitching, self).activa_cas_atr(
+                cursor, uid, sw, context=context
+            )
         act_obj = self.pool.get("giscedata.switching.activation.config")
         helperdist_obj = self.pool.get("giscedata.switching.helpers.distri")
         helpercomer_obj = self.pool.get("giscedata.switching.helpers")
@@ -423,6 +429,31 @@ class GiscedataSwitching(osv.osv):
                     ).format(switching.id),
                 )
         return super(GiscedataSwitching, self).case_cancel(cursor, uid, ids, *args)
+
+    def notifica_pas_a_client(
+        self, cursor, uid, sw_id, pas_id, step_model_name,
+        template_id=False, context=None,
+    ):
+        if step_model_name == "giscedata.switching.m1.03":
+            if not self.pool.get(step_model_name).is_notification_supported(
+                cursor, uid, pas_id, context=context
+            ):
+                return False, _(
+                    u"Les incidències d'aquest M1-03 requereixen revisió manual."
+                )
+            if template_id:
+                body = self.pool.get("poweremail.templates").read(
+                    cursor, uid, template_id, ["def_body_text"], context=context
+                )["def_body_text"]
+                if not body or not body.strip():
+                    return False, _(
+                        u"Cal carregar el contingut de la plantilla M103 "
+                        u"abans de notificar."
+                    )
+        return super(GiscedataSwitching, self).notifica_pas_a_client(
+            cursor, uid, sw_id, pas_id, step_model_name,
+            template_id=template_id, context=context,
+        )
 
     _columns = {
         "user_observations": fields.text("Observaciones del usuario"),

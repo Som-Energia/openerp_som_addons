@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openerp>
+    <data noupdate="1">
+        <!-- Content is maintained in somenergia-oomakotest. -->
+        <record model="poweremail.templates" id="email_m103_incidencies">
+            <field name="name">ATR M103 Som Energia: Incidències de modificació contractual</field>
+            <field name="object_name" model="ir.model" search="[('model', '=', 'giscedata.switching')]"/>
+            <field name="model_int_name">giscedata.switching</field>
+            <field name="template_language">mako</field>
+            <field name="lang">${object.cups_polissa_id.titular.lang}</field>
+            <field name="def_to">${object.cups_polissa_id.titular.www_email}</field>
+            <field name="def_cc">${object.cups_polissa_id.administradora.www_email if object.cups_polissa_id.administradora else ''}</field>
+            <field name="def_bcc">support.17062.b8d9f4469fa4d856@helpscout.net,${object.cups_polissa_id.direccio_notificacio.email}</field>
+            <field name="def_subject">${u'Comunicació respecte a la sol·licitud de modificació de contracte' if object.cups_polissa_id.titular.lang == 'ca_ES' else u'Comunicación respecto a la solicitud de modificación del contrato'} ${object.cups_polissa_id.name} - Som Energia</field>
+            <field name="file_name">${object.codi_sollicitud}</field>
+            <field name="copyvalue">${object.codi_sollicitud}</field>
+            <field name="enforce_from_account" model="poweremail.core_accounts" search="[('name','=', 'Som Energia - Modificacions')]"/>
+            <field name="save_to_drafts" eval="False"/>
+            <field name="use_filter" eval="False"/>
+            <field name="auto_email" eval="False"/>
+            <field name="single_email" eval="False"/>
+            <field name="use_sign" eval="False"/>
+            <field name="send_on_create" eval="False"/>
+            <field name="send_on_write" eval="False"/>
+            <!-- The sender leaves the step pending until oomako uploads content. -->
+            <field name="def_body_text" eval="False"/>
+        </record>
+        <record model="giscedata.switching.notificacio.config" id="sw_not_m103_incidencies">
+            <field name="proces_id" ref="giscedata_switching.sw_proces_m1"/>
+            <field name="step_id" ref="giscedata_switching.sw_step_m1_03"/>
+            <field name="description">Notifica les incidències M1-03 quan tots els motius són 01, 08, 09, 10 o 11. La resta requereix revisió manual.</field>
+            <field name="conditions">Aplica sempre</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</openerp>
