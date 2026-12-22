@@ -1,0 +1,426 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_US\n"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,report:0
+msgid "Report Result"
+msgstr "Report Result"
+
+#. module: account_account_som
+#: constraint:ir.model:0
+msgid "The Object name must start with x_ and not contain any special character !"
+msgstr "The Object name must start with x_ and not contain any special character !"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:57
+#, python-format
+msgid "Currency and tax items require manual review."
+msgstr "Currency and tax items require manual review."
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,all_accounts:0
+msgid "All accounts"
+msgstr "All accounts"
+
+#. module: account_account_som
+#: model:ir.ui.menu,name:account_account_som.menu_account_balance_full_report_som
+#: view:wizard.account.balance.report:0
+msgid "Sumes i Saldos Som"
+msgstr "Som trial balance"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "PDF (per correu)"
+msgstr "PDF (by email)"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,wiz_state:0
+msgid "Send"
+msgstr "Send"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_payment_term.py:16
+#: code:addons/account_account_som/models/account_payment_term.py:27
+#, python-format
+msgid "Falta dia de pagament!"
+msgstr "A payment day is required!"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Date Filter"
+msgstr "Date Filter"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Resultat"
+msgstr "Result"
+
+#. module: account_account_som
+#: constraint:ir.actions.act_window:0
+msgid "Invalid model name in the action definition."
+msgstr "Invalid model name in the action definition."
+
+#. module: account_account_som
+#: view:wizard.reverse.manual.move:0
+msgid "Reverse and post"
+msgstr "Reverse and post"
+
+#. module: account_account_som
+#: model:ir.model,name:account_account_som.model_wizard_reverse_manual_move
+msgid "Reverse a manual journal entry"
+msgstr "Reverse a manual journal entry"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:82
+#, python-format
+msgid "Date to must be set between %s and %s"
+msgstr "Date to must be set between %s and %s"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,date_from:0
+msgid "Start date"
+msgstr "Start date"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Filter on Periods"
+msgstr "Filter on Periods"
+
+#. module: account_account_som
+#: model:ir.module.module,description:account_account_som.module_meta_information
+msgid "\n"
+"    This module provide :\n"
+"        * Obligació que un compte comptable tingui pare\n"
+"    "
+msgstr "\n    This module requires ledger accounts to have a parent account.\n    "
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:85
+#, python-format
+msgid "The generated analytic items do not reverse the original items."
+msgstr "The generated analytic items do not reverse the original items."
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_account_balance_report_som
+msgid "wizard.account.balance.report.form"
+msgstr "Trial balance report"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Tanca"
+msgstr "Close"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,info:0
+msgid "Description"
+msgstr "Description"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,periods:0
+msgid "Periods"
+msgstr "Periods"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:28
+#, python-format
+msgid "The entry is not accessible."
+msgstr "The entry is not accessible."
+
+#. module: account_account_som
+#: model:ir.model,name:account_account_som.model_wizard_account_balance_report
+msgid "wizard.account.balance.report"
+msgstr "Trial balance wizard"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:47
+#, python-format
+msgid "Bank statement entries cannot be reversed here."
+msgstr "Bank statement entries cannot be reversed here."
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Period"
+msgstr "By Period"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "No Filter"
+msgstr "No Filter"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:54
+#, python-format
+msgid "Reconciled or bank statement items are not supported."
+msgstr "Reconciled or bank statement items are not supported."
+
+#. module: account_account_som
+#: constraint:ir.ui.view:0
+msgid "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+msgstr "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+
+#. module: account_account_som
+#: field:wizard.reverse.manual.move,date:0
+msgid "Date"
+msgstr "Date"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:38
+#, python-format
+msgid "This entry has already been reversed."
+msgstr "This entry has already been reversed."
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Accounts to include"
+msgstr "Accounts to include"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "With movements"
+msgstr "With movements"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,display_account_level:0
+msgid "Display accounts up to this level (0 to show all)"
+msgstr "Display accounts up to this level (0 to show all)"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:50
+#, python-format
+msgid "Choose an open period containing the date."
+msgstr "Choose an open period containing the date."
+
+#. module: account_account_som
+#: view:account.account:0
+msgid "Account"
+msgstr "Account"
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_account_form_2
+#: model:ir.ui.menu,name:account_account_som.menu_action_account_form_2
+msgid "Llistat de comptes ràpid"
+msgstr "Quick account list"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:32
+#, python-format
+msgid "Select a posted entry with journal items."
+msgstr "Select a posted entry with journal items."
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Date and Period"
+msgstr "By Date and Period"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,account_list:0
+msgid "Root accounts"
+msgstr "Root accounts"
+
+#. module: account_account_som
+#: field:wizard.reverse.manual.move,move_id:0
+msgid "Original entry"
+msgstr "Original entry"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:35
+#, python-format
+msgid "The reversal must use the original date and period."
+msgstr "The reversal must use the original date and period."
+
+#. module: account_account_som
+#: field:account.move,reversal_source_id:0
+msgid "Reversal of"
+msgstr "Reversal of"
+
+#. module: account_account_som
+#: field:account.account,ocultar:0
+msgid "Ocultar compte"
+msgstr "Hide account"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,periods:0
+msgid "All periods in the fiscal year if empty"
+msgstr "All periods in the fiscal year if empty"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/reversal.py:30
+#, python-format
+msgid "Select one reversal."
+msgstr "Select one reversal."
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,wiz_state:0
+msgid "wizard state"
+msgstr "Wizard state"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Date"
+msgstr "By Date"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:28
+#: code:addons/account_account_som/models/account_move.py:32
+#: code:addons/account_account_som/models/account_move.py:35
+#: code:addons/account_account_som/models/account_move.py:38
+#: code:addons/account_account_som/models/account_move.py:44
+#: code:addons/account_account_som/models/account_move.py:47
+#: code:addons/account_account_som/models/account_move.py:50
+#: code:addons/account_account_som/models/account_move.py:54
+#: code:addons/account_account_som/models/account_move.py:57
+#: code:addons/account_account_som/models/account_move.py:85
+#: code:addons/account_account_som/wizard/reversal.py:16
+#: code:addons/account_account_som/wizard/reversal.py:30
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:172
+#, python-format
+msgid "Error"
+msgstr "Error"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "With balance"
+msgstr "With balance"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "PDF"
+msgstr "PDF"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "CSV"
+msgstr "CSV"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:44
+#, python-format
+msgid "Invoice entries cannot be reversed here."
+msgstr "Invoice entries cannot be reversed here."
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:81
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:88
+#, python-format
+msgid "UserError"
+msgstr "User error"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,date_to:0
+msgid "End date"
+msgstr "End date"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "All"
+msgstr "All"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:88
+#, python-format
+msgid "Date not in a defined fiscal year"
+msgstr "Date not in a defined fiscal year"
+
+#. module: account_account_som
+#: model:ir.module.module,shortdesc:account_account_som.module_meta_information
+msgid "Mòdul de comptes"
+msgstr "Accounts module"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,filename_report:0
+msgid "Nom fitxer exportat"
+msgstr "Exported file name"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Cancelar"
+msgstr "Cancel"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:303
+#: field:wizard.account.balance.report,state:0
+#, python-format
+msgid "Date/Period Filter"
+msgstr "Date/Period Filter"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+#: field:wizard.reverse.manual.move,period_id:0
+msgid "Period"
+msgstr "Period"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "CSV (per correu)"
+msgstr "CSV (by email)"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,fiscalyear:0
+msgid "Fiscal year"
+msgstr "Fiscal year"
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_wizard_reverse_manual_move
+#: view:wizard.reverse.manual.move:0
+msgid "Reverse journal entry"
+msgstr "Reverse journal entry"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,wiz_state:0
+msgid "Done"
+msgstr "Done"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:172
+#, python-format
+msgid "Account list or 'all accounts' check required"
+msgstr "Account list or 'all accounts' check required"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:324
+#: field:wizard.account.balance.report,display_account:0
+#, python-format
+msgid "Display accounts"
+msgstr "Display accounts"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:327
+#: field:wizard.account.balance.report,display_account_level:0
+#, python-format
+msgid "Up to level"
+msgstr "Up to level"
+
+#. module: account_account_som
+#: view:wizard.reverse.manual.move:0
+msgid "Cancel"
+msgstr "Cancel"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/reversal.py:16
+#, python-format
+msgid "Select exactly one journal entry."
+msgstr "Select exactly one journal entry."
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,fiscalyear:0
+msgid "Keep empty to use all open fiscal years to compute the balance"
+msgstr "Keep empty to use all open fiscal years to compute the balance"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,all_accounts:0
+msgid "This check will include all accounts"
+msgstr "This check will include all accounts"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,company_id:0
+msgid "Company"
+msgstr "Company"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_payment_term.py:17
+#: code:addons/account_account_som/models/account_payment_term.py:28
+#, python-format
+msgid "Els terminis de pagament han de tenir almenys un dia definit."
+msgstr "Payment terms must have at least one defined day."

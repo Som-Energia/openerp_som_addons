@@ -1,0 +1,431 @@
+# Translation of OpenERP Server.
+msgid ""
+msgstr ""
+"Project-Id-Version: GISCE-ERP\n"
+"Language: ca_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,report:0
+msgid "Report Result"
+msgstr "Resultat de l'informe"
+
+#. module: account_account_som
+#: constraint:ir.model:0
+msgid "The Object name must start with x_ and not contain any special character !"
+msgstr "El nom de l'objecte ha de començar per x_ i no pot contenir caràcters especials."
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:57
+#, python-format
+msgid "Currency and tax items require manual review."
+msgstr "Els apunts amb moneda o impostos requereixen una revisió manual."
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,all_accounts:0
+msgid "All accounts"
+msgstr "Tots els comptes"
+
+#. module: account_account_som
+#: model:ir.ui.menu,name:account_account_som.menu_account_balance_full_report_som
+#: view:wizard.account.balance.report:0
+msgid "Sumes i Saldos Som"
+msgstr "Sumes i saldos Som"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "PDF (per correu)"
+msgstr "PDF (per correu)"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,wiz_state:0
+msgid "Send"
+msgstr "Envia"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_payment_term.py:16
+#: code:addons/account_account_som/models/account_payment_term.py:27
+#, python-format
+msgid "Falta dia de pagament!"
+msgstr "Falta dia de pagament!"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Date Filter"
+msgstr "Filtre per data"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Resultat"
+msgstr "Resultat"
+
+#. module: account_account_som
+#: constraint:ir.actions.act_window:0
+msgid "Invalid model name in the action definition."
+msgstr "El nom del model de la definició de l'acció no és vàlid."
+
+#. module: account_account_som
+#: view:wizard.reverse.manual.move:0
+msgid "Reverse and post"
+msgstr "Generar i fixar"
+
+#. module: account_account_som
+#: model:ir.model,name:account_account_som.model_wizard_reverse_manual_move
+msgid "Reverse a manual journal entry"
+msgstr "Generar el contraassentament d'un assentament manual"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:82
+#, python-format
+msgid "Date to must be set between %s and %s"
+msgstr "La data final ha d'estar entre %s i %s"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,date_from:0
+msgid "Start date"
+msgstr "Data inicial"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Filter on Periods"
+msgstr "Filtre per períodes"
+
+#. module: account_account_som
+#: model:ir.module.module,description:account_account_som.module_meta_information
+msgid "\n"
+"    This module provide :\n"
+"        * Obligació que un compte comptable tingui pare\n"
+"    "
+msgstr "\n    Aquest mòdul requereix que els comptes comptables tinguin un compte pare.\n    "
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:85
+#, python-format
+msgid "The generated analytic items do not reverse the original items."
+msgstr "Els apunts analítics generats no compensen els apunts originals."
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_account_balance_report_som
+msgid "wizard.account.balance.report.form"
+msgstr "Informe de sumes i saldos"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Tanca"
+msgstr "Tanca"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,info:0
+msgid "Description"
+msgstr "Descripció"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,periods:0
+msgid "Periods"
+msgstr "Períodes"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:28
+#, python-format
+msgid "The entry is not accessible."
+msgstr "No es pot accedir a l'assentament."
+
+#. module: account_account_som
+#: model:ir.model,name:account_account_som.model_wizard_account_balance_report
+msgid "wizard.account.balance.report"
+msgstr "Assistent de sumes i saldos"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:47
+#, python-format
+msgid "Bank statement entries cannot be reversed here."
+msgstr "No es poden revertir assentaments d'extractes bancaris des d'aquí."
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Period"
+msgstr "Per període"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "No Filter"
+msgstr "Sense filtre"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:54
+#, python-format
+msgid "Reconciled or bank statement items are not supported."
+msgstr "No s'admeten apunts conciliats ni d'extractes bancaris."
+
+#. module: account_account_som
+#: constraint:ir.ui.view:0
+msgid "Invalid XML for View Architecture! Check server logs for details (view name, model, line number and RNG error)."
+msgstr "L'XML de la vista no és vàlid. Consulteu els registres del servidor per obtenir-ne els detalls."
+
+#. module: account_account_som
+#: field:wizard.reverse.manual.move,date:0
+msgid "Date"
+msgstr "Data"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:38
+#, python-format
+msgid "This entry has already been reversed."
+msgstr "Aquest assentament ja té un contraassentament."
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Accounts to include"
+msgstr "Comptes que cal incloure"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "With movements"
+msgstr "Amb moviments"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,display_account_level:0
+msgid "Display accounts up to this level (0 to show all)"
+msgstr "Mostra els comptes fins a aquest nivell (0 per mostrar-los tots)"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:50
+#, python-format
+msgid "Choose an open period containing the date."
+msgstr "Cal que el període original estigui obert i inclogui la data."
+
+#. module: account_account_som
+#: view:account.account:0
+msgid "Account"
+msgstr "Compte"
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_account_form_2
+#: model:ir.ui.menu,name:account_account_som.menu_action_account_form_2
+msgid "Llistat de comptes ràpid"
+msgstr "Llistat ràpid de comptes"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:32
+#, python-format
+msgid "Select a posted entry with journal items."
+msgstr "Seleccioneu un assentament fixat amb apunts comptables."
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Date and Period"
+msgstr "Per data i període"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,account_list:0
+msgid "Root accounts"
+msgstr "Comptes arrel"
+
+#. module: account_account_som
+#: field:wizard.reverse.manual.move,move_id:0
+msgid "Original entry"
+msgstr "Assentament original"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:35
+#, python-format
+msgid "The reversal must use the original date and period."
+msgstr "El contraassentament ha d'utilitzar la data i el període originals."
+
+#. module: account_account_som
+#: field:account.move,reversal_source_id:0
+msgid "Reversal of"
+msgstr "Contraassentament de"
+
+#. module: account_account_som
+#: field:account.account,ocultar:0
+msgid "Ocultar compte"
+msgstr "Amaga el compte"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,periods:0
+msgid "All periods in the fiscal year if empty"
+msgstr "Si es deixa buit, s'inclouen tots els períodes de l'exercici fiscal"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/reversal.py:30
+#, python-format
+msgid "Select one reversal."
+msgstr "Seleccioneu un contraassentament."
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,wiz_state:0
+msgid "wizard state"
+msgstr "Estat de l'assistent"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,state:0
+msgid "By Date"
+msgstr "Per data"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:28
+#: code:addons/account_account_som/models/account_move.py:32
+#: code:addons/account_account_som/models/account_move.py:35
+#: code:addons/account_account_som/models/account_move.py:38
+#: code:addons/account_account_som/models/account_move.py:44
+#: code:addons/account_account_som/models/account_move.py:47
+#: code:addons/account_account_som/models/account_move.py:50
+#: code:addons/account_account_som/models/account_move.py:54
+#: code:addons/account_account_som/models/account_move.py:57
+#: code:addons/account_account_som/models/account_move.py:85
+#: code:addons/account_account_som/wizard/reversal.py:16
+#: code:addons/account_account_som/wizard/reversal.py:30
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:172
+#, python-format
+msgid "Error"
+msgstr "Error"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "With balance"
+msgstr "Amb saldo"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "PDF"
+msgstr "PDF"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "CSV"
+msgstr "CSV"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_move.py:44
+#, python-format
+msgid "Invoice entries cannot be reversed here."
+msgstr "No es poden revertir assentaments de factures des d'aquí."
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:81
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:88
+#, python-format
+msgid "UserError"
+msgstr "Error d'usuari"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,date_to:0
+msgid "End date"
+msgstr "Data final"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,display_account:0
+msgid "All"
+msgstr "Tots"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:88
+#, python-format
+msgid "Date not in a defined fiscal year"
+msgstr "La data no pertany a cap exercici fiscal definit"
+
+#. module: account_account_som
+#: model:ir.module.module,shortdesc:account_account_som.module_meta_information
+msgid "Mòdul de comptes"
+msgstr "Mòdul de comptes"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,filename_report:0
+msgid "Nom fitxer exportat"
+msgstr "Nom del fitxer exportat"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "Cancelar"
+msgstr "Cancel·la"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:303
+#: field:wizard.account.balance.report,state:0
+#, python-format
+msgid "Date/Period Filter"
+msgstr "Filtre per data o període"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+#: field:wizard.reverse.manual.move,period_id:0
+msgid "Period"
+msgstr "Període"
+
+#. module: account_account_som
+#: view:wizard.account.balance.report:0
+msgid "CSV (per correu)"
+msgstr "CSV (per correu)"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,fiscalyear:0
+msgid "Fiscal year"
+msgstr "Exercici fiscal"
+
+#. module: account_account_som
+#: model:ir.actions.act_window,name:account_account_som.action_wizard_reverse_manual_move
+#: view:wizard.reverse.manual.move:0
+msgid "Reverse journal entry"
+msgstr "Generar contraassentament"
+
+#. module: account_account_som
+#: selection:wizard.account.balance.report,wiz_state:0
+msgid "Done"
+msgstr "Fet"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:172
+#, python-format
+msgid "Account list or 'all accounts' check required"
+msgstr "Seleccioneu els comptes de la llista o marqueu «Tots els comptes»"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:324
+#: field:wizard.account.balance.report,display_account:0
+#, python-format
+msgid "Display accounts"
+msgstr "Mostra els comptes"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/wizard_account_balance_report.py:327
+#: field:wizard.account.balance.report,display_account_level:0
+#, python-format
+msgid "Up to level"
+msgstr "Fins al nivell"
+
+#. module: account_account_som
+#: view:wizard.reverse.manual.move:0
+msgid "Cancel"
+msgstr "Cancel·la"
+
+#. module: account_account_som
+#: code:addons/account_account_som/wizard/reversal.py:16
+#, python-format
+msgid "Select exactly one journal entry."
+msgstr "Seleccioneu exactament un assentament comptable."
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,fiscalyear:0
+msgid "Keep empty to use all open fiscal years to compute the balance"
+msgstr "Deixeu-ho buit per calcular el saldo amb tots els exercicis fiscals oberts"
+
+#. module: account_account_som
+#: help:wizard.account.balance.report,all_accounts:0
+msgid "This check will include all accounts"
+msgstr "Aquesta opció inclou tots els comptes"
+
+#. module: account_account_som
+#: field:wizard.account.balance.report,company_id:0
+msgid "Company"
+msgstr "Empresa"
+
+#. module: account_account_som
+#: code:addons/account_account_som/models/account_payment_term.py:17
+#: code:addons/account_account_som/models/account_payment_term.py:28
+#, python-format
+msgid "Els terminis de pagament han de tenir almenys un dia definit."
+msgstr "Els terminis de pagament han de tenir almenys un dia definit."
