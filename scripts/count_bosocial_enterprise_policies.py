@@ -16,8 +16,6 @@ text_type = type(u'')
 
 BONO_SOCIAL_MODULE = 'giscedata_facturacio_comer_bono_social'
 BONO_SOCIAL_XMLID = 'bono_social_pending_state_process'
-DEFAULT_PROCESS_MODULE = 'account_invoice_pending'
-DEFAULT_PROCESS_XMLID = 'default_pending_state_process'
 
 
 def is_enterprise_vat(vat):
@@ -79,28 +77,16 @@ def write_csv(filename, policies, vat_by_partner_id, partner_name_by_id):
         output.close()
 
 
-def move_policies_to_default(erp, polissa_model, matches, source_process_id):
+def move_policies_to_default(erp, matches):
     if not matches:
         print('No hi ha cap pòlissa per passar a Default Process.')
         return
 
-    default_process_id = get_process_id(erp, DEFAULT_PROCESS_MODULE, DEFAULT_PROCESS_XMLID)
-    if default_process_id == source_process_id:
-        raise RuntimeError('El procés Bo Social i el Default Process tenen el mateix ID.')
-
-    match_ids = [policy['id'] for policy in matches]
-    target_ids = polissa_model.search([
-        ('id', 'in', match_ids), ('process_id', '=', source_process_id),
-    ])
-    if set(target_ids) != set(match_ids):
-        raise RuntimeError(
-            'La selecció ha canviat des de l’exportació. Torneu a executar el script.'
-        )
-
-    if not polissa_model.write(target_ids, {'process_id': default_process_id}):
-        raise RuntimeError('L’ERP no ha confirmat el canvi a Default Process.')
-
-    print('Pòlisses passades a Default Process: {}'.format(len(target_ids)))
+    changed_count = erp.execute(
+        'giscedata.polissa', 'move_enterprise_bosocial_to_default',
+        [policy['id'] for policy in matches],
+    )
+    print('Pòlisses passades a Default Process: {}'.format(changed_count))
 
 
 def count_enterprise_bosocial_policies(output_filename, apply=False, healthcheck=False):
@@ -168,7 +154,7 @@ def count_enterprise_bosocial_policies(output_filename, apply=False, healthcheck
             ))
 
     if apply:
-        move_policies_to_default(erp, polissa_model, matches, process_id)
+        move_policies_to_default(erp, matches)
 
 
 if __name__ == '__main__':

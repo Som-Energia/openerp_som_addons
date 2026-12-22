@@ -15,3 +15,9 @@ i amb `1` si en troba com a mínim una. Una fallada de connexió o consulta tamb
 fa fallar el check. El mode només mostra recomptes: no genera CSV, no modifica
 l’ERP i no es pot combinar amb `--apply`. Configureu el monitor perquè alerti
 amb qualsevol codi de sortida no zero.
+
+Per fer la correcció puntual amb `--apply`, el servidor ERP ha de tenir carregat
+el codi de `som_account_invoice_pending` que incorpora
+`move_enterprise_bosocial_to_default`. El script exporta el CSV abans de demanar
+el canvi. Si alguna de les pòlisses seleccionades ja no compleix el criteri o si
+l’ERP no pot bloquejar totes les files del lot, no s’aplica cap canvi del lot.
