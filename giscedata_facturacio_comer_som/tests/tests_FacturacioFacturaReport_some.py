@@ -7,6 +7,7 @@ from destral import testing
 from destral.transaction import Transaction
 from mako.lookup import TemplateLookup
 from mako.template import Template
+from tools.translate import TinyPoFile
 from yamlns import namespace as ns
 from yamlns.testutils import assertNsEqual
 from datetime import datetime, timedelta
@@ -1768,6 +1769,25 @@ class Tests_FacturacioFacturaReport_invoice_details_reactive(Tests_FacturacioFac
 class Tests_FacturacioFacturaReport_invoice_details_other_concepts(
     Tests_FacturacioFacturaReport_base
 ):
+    def test_request_code_translations_are_readable_by_openerp(self):
+        i18n_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "i18n")
+        for filename, translation in [
+                ("es_ES.po", u"Código de solicitud %s"),
+                ("giscedata_facturacio_comer_som.pot", u"")]:
+            matches = []
+            with open(os.path.join(i18n_path, filename), "rb") as source:
+                for row in TinyPoFile(source):
+                    row = [
+                        value.decode("utf-8") if isinstance(value, bytes) else value
+                        for value in row
+                    ]
+                    if row[3] == u"Codi sol·licitud %s":
+                        matches.append(row)
+            self.assertEqual(len(matches), 2, filename)
+            for row in matches:
+                self.assertEqual(row[0], "rml")
+                self.assertEqual(row[4], translation)
+
     def test_request_codes_from_extra_lines_only_for_selected_products(self):
         f_id = self.get_fixture("giscedata_facturacio", "factura_0008")
         fact = self.bf(f_id)
