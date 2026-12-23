@@ -2053,6 +2053,12 @@ msgstr ""
 msgid "Altres conceptes"
 msgstr ""
 
+#. module: giscedata_facturacio_comer_som
+#: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:33
+#: rml:giscedata_facturacio_comer_som/report/components/invoice_details_other_concepts/invoice_details_other_concepts.mako:50
+msgid "Codi sol·licitud %s"
+msgstr ""
+
 #: rml:giscedata_facturacio_comer_som/report/components/invoice_details_td_other_concepts/invoice_details_td_other_concepts.mako:16
 #, python-format
 msgid "Bo social (RD 7/2016 23 desembre) %s dies x %s €/dia"

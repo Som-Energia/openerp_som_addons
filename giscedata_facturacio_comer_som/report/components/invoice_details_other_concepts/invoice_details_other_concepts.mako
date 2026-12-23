@@ -44,7 +44,12 @@
     % endfor
     % for l in id_other.altres_lines:
     <div class="detail_line">
-        <div class="detail_description_line">${l['name']}</div>
+        <div class="detail_description_line">
+            ${l['name']}
+            % if l.get('request_code'):
+                - ${_(u"Codi sol·licitud %s") % l['request_code']}
+            % endif
+        </div>
         <div class="detail_description_line">&nbsp;</div>
         <div class="detail_description_subtotal">${_(u"%s €") % formatLang(l['price_subtotal'])}</div>
     </div>

@@ -27,7 +27,12 @@ TABLA_101 = {
             <td class="td_first concepte_td" rowspan="${id.header_multi}">${_(u"Altres conceptes")}</td>
             <%first_pass = False%>
         % endif
-        <td class="detall_td" colspan="${id.number_of_columns}">${l['name']}</td>
+        <td class="detall_td" colspan="${id.number_of_columns}">
+            ${l['name']}
+            % if l.get('request_code'):
+                - ${_(u"Codi sol·licitud %s") % l['request_code']}
+            % endif
+        </td>
         <td class="subtotal">${_(u"%s €") % formatLang(l['price_subtotal'])}</td>
         % if id.iva_column:
             <td class="detall_td periods_td">${_(u"%s") % (l['iva']) }</td>
