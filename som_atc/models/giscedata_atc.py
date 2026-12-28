@@ -31,6 +31,15 @@ class GiscedataAtc(osv.osv):
                 atc_ids.append(int(sw_val["ref2"].split(",")[1]))
         return atc_ids
 
+    def _get_atc_sw_from_step_info(self, cursor, uid, ids, context=None):
+        info_obj = self.pool.get('giscedata.switching.step.info')
+        if not isinstance(ids, (list, tuple)):
+            ids = [ids]
+        sw_ids = info_obj.read(cursor, uid, ids, ['sw_id'], context=context)
+        sw_ids = [x['sw_id'][0] for x in sw_ids]
+        res = self.pool.get("giscedata.atc")._trg_switching(cursor, uid, sw_ids, context=context)
+        return res
+
     _columns = {
         "tarifa": fields.related(
             "polissa_id",
@@ -78,9 +87,10 @@ class GiscedataAtc(osv.osv):
                 "giscedata.atc": (
                     lambda self, cr, uid, ids, c={}: ids,
                     ["ref", "ref2", "history_line"],
-                    10,
+                    99,
                 ),
-                "giscedata.switching": (_trg_switching, ["step_id", "step_ids"], 10),
+                "giscedata.switching": (_trg_switching, ["step_id", "step_ids"], 99),
+                'giscedata.switching.step.info': (_get_atc_sw_from_step_info, [], 99),
             },
         ),
     }
