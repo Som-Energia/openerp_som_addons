@@ -7,7 +7,7 @@ import logging
 from copy import deepcopy
 
 import pooler
-from gridfs.errors import NoFile
+from gridfs.errors import CorruptGridFile, NoFile
 
 from osv import osv
 from oorq.decorators import job
@@ -635,6 +635,8 @@ class SomHolderChangeWww(osv.osv_memory):
         process_obj = self.pool.get("giscedata.signatura.process")
         document_obj = self.pool.get("giscedata.signatura.documents")
         document_context = dict(context or {}, bin_size=False)
+        logger = logging.getLogger("openerp.{0}".format(__name__))
+        read_error_logged = False
         deadline = time.time() + 10.0
         while time.time() < deadline:
             process = process_obj.read(
@@ -644,7 +646,13 @@ class SomHolderChangeWww(osv.osv_memory):
                 documents = document_obj.read(
                     cursor, uid, process["files"], ["doc_file"], context=document_context
                 ) if process["files"] else []
-            except NoFile:
+            except (NoFile, CorruptGridFile) as error:
+                if not read_error_logged:
+                    logger.warning(
+                        "Signature documents not ready process_id=%s document_ids=%s: %s: %s",
+                        process_id, process["files"], type(error).__name__, error,
+                    )
+                    read_error_logged = True
                 documents = []
             if documents and all(document["doc_file"] for document in documents):
                 return True

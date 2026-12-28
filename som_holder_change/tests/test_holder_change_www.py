@@ -7,7 +7,7 @@ from datetime import date
 import mock
 import netsvc
 import pooler
-from gridfs.errors import NoFile
+from gridfs.errors import CorruptGridFile, NoFile
 from destral import testing
 from destral.patch import PatchNewCursors
 from destral.transaction import Transaction
@@ -655,6 +655,9 @@ class TestHolderChangeWww(testing.OOTestCase):
     def test_wait_for_signature_documents_retries_missing_gridfs_file(self):
         self._check_wait_for_signature_documents(NoFile("Not yet available"))
 
+    def test_wait_for_signature_documents_retries_corrupt_gridfs_file(self):
+        self._check_wait_for_signature_documents(CorruptGridFile("no chunk #8"))
+
     def _check_wait_for_signature_documents(self, first_result):
         process_obj = self.openerp.pool.get("giscedata.signatura.process")
         document_obj = self.openerp.pool.get("giscedata.signatura.documents")
@@ -686,6 +689,31 @@ class TestHolderChangeWww(testing.OOTestCase):
                             self.www_obj._wait_for_signature_documents(
                                 self.cursor, self.uid, 42
                             )
+
+    def test_wait_for_signature_documents_times_out_with_corrupt_gridfs_file(self):
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        document_obj = self.openerp.pool.get("giscedata.signatura.documents")
+        with mock.patch.object(process_obj, "read", return_value={"files": [1, 2]}):
+            with mock.patch.object(
+                document_obj, "read", side_effect=CorruptGridFile("no chunk #0")
+            ) as read:
+                with mock.patch(
+                    "som_holder_change.www.holder_change_www.time"
+                ) as clock:
+                    clock.time.side_effect = [0, 1, 2, 11]
+                    with mock.patch(
+                        "som_holder_change.www.holder_change_www.time.sleep"
+                    ) as sleep:
+                        with mock.patch(
+                            "som_holder_change.www.holder_change_www.logging.getLogger"
+                        ) as get_logger:
+                            with self.assertRaises(osv.except_osv):
+                                self.www_obj._wait_for_signature_documents(
+                                    self.cursor, self.uid, 42
+                                )
+        self.assertEqual(read.call_count, 2)
+        self.assertEqual(sleep.call_args_list, [mock.call(0.2), mock.call(0.2)])
+        self.assertEqual(get_logger.return_value.warning.call_count, 1)
 
     def test_sign_request_waits_for_request_pdf_even_when_state_is_ready(self):
         payload = self.payload()
@@ -732,6 +760,33 @@ class TestHolderChangeWww(testing.OOTestCase):
                         self.cursor, self.uid, result["request_id"],
                         payload["contract_info"]["cups"],
                     )
+        start.assert_not_called()
+        request = self.request_obj.read(
+            self.cursor, self.uid, result["request_id"], ["signature_process_id"]
+        )
+        self.assertTrue(request["signature_process_id"])
+
+    def test_sign_request_does_not_start_with_corrupt_documents(self):
+        payload = self.payload()
+        result = self.www_obj.create_request(self.cursor, self.uid, payload)
+        self.assertTrue(result["success"], result)
+        process_obj = self.openerp.pool.get("giscedata.signatura.process")
+        document_obj = self.openerp.pool.get("giscedata.signatura.documents")
+        with mock.patch.object(
+            document_obj, "read", side_effect=CorruptGridFile("no chunk #0")
+        ) as read:
+            with mock.patch(
+                "som_holder_change.www.holder_change_www.time"
+            ) as clock:
+                clock.time.side_effect = [0, 1, 2, 3, 4, 13]
+                with mock.patch("som_holder_change.www.holder_change_www.time.sleep"):
+                    with mock.patch.object(process_obj, "start") as start:
+                        with self.assertRaises(osv.except_osv):
+                            self.www_obj.sign_request(
+                                self.cursor, self.uid, result["request_id"],
+                                payload["contract_info"]["cups"],
+                            )
+        self.assertEqual(read.call_count, 2)
         start.assert_not_called()
         request = self.request_obj.read(
             self.cursor, self.uid, result["request_id"], ["signature_process_id"]
