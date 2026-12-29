@@ -1,4 +1,7 @@
+from __future__ import absolute_import
+
 from osv import osv
+from giscedata_polissa.giscedata_polissa import CONTRACT_STATES_ACTIVE
 
 
 class SomPolissaWebformsHelpers(osv.osv_memory):
@@ -94,6 +97,26 @@ class SomPolissaWebformsHelpers(osv.osv_memory):
             self._update_payment_lines(cursor, uid, polissa_id, context=context)
             result = True
         return result
+
+    def www_has_active_contract(self, cursor, uid, vat, context=None):
+        """Return whether the Spanish VAT holder has a current contract."""
+        vat = "".join((vat or "").split()).upper()
+        if vat.startswith("ES"):
+            vat = vat[2:]
+        if not vat:
+            return False
+
+        pol_obj = self.pool.get("giscedata.polissa")
+        return bool(pol_obj.search(
+            cursor,
+            uid,
+            [
+                ("titular.vat", "=", "ES" + vat),
+                ("state", "in", CONTRACT_STATES_ACTIVE),
+            ],
+            limit=1,
+            context=context,
+        ))
 
 
 SomPolissaWebformsHelpers()
